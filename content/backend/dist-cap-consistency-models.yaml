@@ -1,0 +1,72 @@
+id: dist-cap-consistency-models
+title: CAP and consistency models
+domain: distributed
+level: [mid, senior]
+importance: 3
+prerequisites: [db-replication-read-replicas]
+status: draft
+
+card:
+  summary: When the network partitions, a replicated system must either refuse some requests to stay consistent or keep answering and risk stale or conflicting data; consistency models describe exactly what readers can see.
+  key_points:
+    - "CAP: during a network partition you choose consistency (refuse or block) or availability (answer with possibly stale data). Without a partition you can have both."
+    - "PACELC adds: even without partitions, you trade latency against consistency."
+    - "Linearizability: every read sees the latest completed write, as if there were one copy."
+    - "Eventual consistency: replicas converge if writes stop, with no promise about when."
+    - "Useful middle grounds: read-your-writes, monotonic reads, causal consistency."
+    - "Quorums: with N replicas, write to W and read from R; R + W > N makes reads overlap the latest write (with caveats like sloppy quorums)."
+    - "Choose per feature: a bank balance needs strong consistency, a like counter can be eventual."
+  example: "A shopping cart stays available during a partition and merges both sides' items afterwards (availability). A seat booking system refuses bookings on the minority side so two people can't get the same seat (consistency)."
+
+rubric:
+  - { id: r1, text: "States CAP correctly: the choice is forced only during a partition, between consistency and availability", weight: 3, core: true }
+  - { id: r2, text: "Defines strong (linearizable) and eventual consistency accurately", weight: 3, core: true }
+  - { id: r3, text: "Chooses a consistency level per use case and justifies it", weight: 3, core: true }
+  - { id: r4, text: "Mentions intermediate models (read-your-writes, monotonic reads, causal)", weight: 1 }
+  - { id: r5, text: "Explains quorums (R + W > N) or the latency cost of consistency (PACELC)", weight: 2 }
+
+common_mistakes:
+  - "Saying you pick two of three properties all the time."
+  - "Calling a system 'CA' as if partitions can be avoided."
+  - "Treating eventual consistency as 'sometimes wrong forever'."
+  - "Using one consistency level for the whole product."
+
+follow_ups:
+  - "With 3 replicas, what R and W would you choose and why?"
+  - "How would a user notice eventual consistency in your app, and how would you hide it?"
+  - "What's the difference between linearizability and serializability?"
+
+questions:
+  - id: q1
+    prompt: "Explain the CAP theorem in your own words. How does it affect a real design decision?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      CAP says that when the network splits your replicas apart, you can't both keep every node
+      answering and guarantee everyone sees the latest data. You either refuse requests on one
+      side to stay consistent, or keep answering and accept stale or conflicting data that you
+      reconcile later. When there's no partition you can have both, so it's really a decision
+      about failure behaviour. In practice I decide per feature. For something like ticket
+      booking or payments I'd pick consistency: better to show an error than sell a seat twice.
+      For a feed, likes or a shopping cart I'd pick availability with eventual consistency,
+      because a slightly stale count is fine and downtime isn't.
+
+  - id: q2
+    prompt: "A database has 3 replicas. Explain how read and write quorums give you consistent reads."
+    difficulty: 3
+    time_sec: 120
+    rubric: [r2, r5]
+    reference_answer: >
+      With three replicas, if every write must be acknowledged by W nodes and every read asks R
+      nodes, then when R plus W is more than three, any read set overlaps any write set in at
+      least one node, so the read sees the latest value and picks the newest version. A common
+      choice is W equals two and R equals two: you tolerate one node being down for both reads
+      and writes. If you want fast reads you could do W three and R one, but then any single
+      node failure blocks writes. There are caveats: concurrent writes and sloppy quorums can
+      still give surprises, so it's not full linearizability without more work.
+
+sources:
+  - "Eric Brewer: CAP Twelve Years Later — https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapters 5 and 9"
+  - "Daniel Abadi: Consistency Tradeoffs in Modern Distributed Database System Design (PACELC), IEEE Computer 2012"

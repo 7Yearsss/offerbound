@@ -1,0 +1,75 @@
+id: dist-distributed-transactions-saga
+title: Distributed transactions and sagas
+domain: distributed
+level: [mid, senior]
+importance: 3
+prerequisites: [mq-transactional-outbox]
+status: draft
+
+card:
+  summary: When one business operation spans several services, two-phase commit gives atomicity but blocks and couples them; a saga runs local transactions in sequence and undoes earlier steps with compensations if a later one fails.
+  key_points:
+    - "Two-phase commit (2PC): a coordinator asks all participants to prepare, then commit. Atomic, but participants hold locks while waiting, and a coordinator failure can block them."
+    - "Saga: a sequence of local transactions; each step has a compensating action that semantically undoes it (refund, release reservation)."
+    - "Choreography: services react to each other's events. Simple to start, hard to follow as steps grow."
+    - "Orchestration: a central orchestrator tells each service what to do and tracks state. Easier to reason about and monitor."
+    - "Sagas give no isolation: other requests can see intermediate states, so design for it (pending states, semantic locks)."
+    - "Steps and compensations must be idempotent and retryable, since messages are delivered at least once."
+    - "Some steps can't be undone (an email was sent); order steps so irreversible ones come last."
+  example: "PlaceOrder: create order (pending) → reserve stock → charge card → confirm order. If the charge fails, the orchestrator releases the stock and marks the order cancelled."
+
+rubric:
+  - { id: r1, text: "Explains why a single ACID transaction can't span services (separate databases)", weight: 2, core: true }
+  - { id: r2, text: "Describes a saga with local transactions and compensating actions", weight: 3, core: true }
+  - { id: r3, text: "Compares orchestration and choreography, or 2PC and sagas, with trade-offs", weight: 2, core: true }
+  - { id: r4, text: "Addresses the lack of isolation (intermediate states visible, pending states)", weight: 2 }
+  - { id: r5, text: "Requires idempotent, retryable steps and compensations", weight: 2 }
+  - { id: r6, text: "Handles irreversible steps by ordering them last", weight: 1 }
+
+common_mistakes:
+  - "Assuming compensation restores the exact previous state, like a rollback."
+  - "Making compensations non-idempotent."
+  - "Using 2PC across services owned by different teams without discussing blocking."
+  - "Choreographing a long flow so no one can tell where an order is stuck."
+
+follow_ups:
+  - "The compensation itself fails. What then?"
+  - "How does a user see an order that's halfway through the saga?"
+  - "When would you accept 2PC?"
+
+questions:
+  - id: q1
+    prompt: "Placing an order touches the order, inventory and payment services, each with its own database. How do you keep them consistent?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      There's no shared transaction across three databases, and two-phase commit would couple
+      the services and block on failures, so I'd use a saga. I'd orchestrate it: an order
+      orchestrator creates the order as pending, asks inventory to reserve stock, then asks
+      payments to charge, then confirms the order. Each step is a local transaction, and each
+      has a compensation: release the reservation, refund the charge. If payment fails, the
+      orchestrator runs the compensations in reverse and cancels the order. Messages are
+      at-least-once, so every step and compensation is idempotent, keyed by order ID, and
+      published with an outbox. Since other requests can see the pending order, the UI shows
+      it as processing. Anything irreversible, like the confirmation email, goes last.
+
+  - id: q2
+    prompt: "What is two-phase commit, and why do many microservice systems avoid it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3]
+    reference_answer: >
+      In two-phase commit a coordinator first asks every participant to prepare: each one does
+      the work, holds its locks and promises it can commit. If everyone says yes, the
+      coordinator tells them all to commit, otherwise to abort. It's atomic, but participants
+      sit on locks until they hear the decision, so latency and contention go up, and if the
+      coordinator dies after prepare, participants can be stuck holding locks. It also needs
+      every database and broker to support the protocol and ties services' availability
+      together. So most microservice systems prefer sagas with compensations and accept
+      eventual consistency.
+
+sources:
+  - "Chris Richardson, microservices.io: Saga pattern — https://microservices.io/patterns/data/saga.html"
+  - "Hector Garcia-Molina and Kenneth Salem: Sagas (SIGMOD 1987)"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 9 (Atomic commit and two-phase commit)"

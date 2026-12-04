@@ -1,0 +1,68 @@
+id: api-pagination
+title: Pagination
+domain: api
+level: [junior, mid, senior]
+importance: 2
+prerequisites: [db-indexing-query-plans]
+status: draft
+
+card:
+  summary: Offset pagination is simple but slow and unstable on large or changing data; cursor (keyset) pagination stays fast and consistent by continuing from the last item seen.
+  key_points:
+    - "Offset/limit: ?page=5 becomes OFFSET 80 LIMIT 20. The database still reads and discards the skipped rows, so deep pages get slow."
+    - "Offset pages shift when rows are inserted or deleted, causing duplicates or skipped items."
+    - "Keyset (cursor): WHERE (created_at, id) < (last_created_at, last_id) ORDER BY created_at DESC, id DESC LIMIT 20, backed by an index."
+    - "Include a unique tie-breaker (like id) in the sort so the order is total."
+    - "Return an opaque cursor (encoded last key) rather than raw values, so the format can change."
+    - "Cursors can't jump to page 37; offset is fine for small admin tables that need page numbers."
+    - "Total counts are expensive on big tables; return has_more instead, or an estimate."
+  example: "An infinite-scroll feed returns {items: [...], next_cursor: 'eyJ0IjoiMjAyNi0xMi0wNFQxMDowMDowMFoiLCJpZCI6OTg3fQ'}. The client sends it back to get the next page, which is an index seek no matter how deep."
+
+rubric:
+  - { id: r1, text: "Explains offset pagination and its problems (deep-page cost, shifting results)", weight: 3, core: true }
+  - { id: r2, text: "Explains keyset/cursor pagination with a correct WHERE and ORDER BY on an indexed key", weight: 3, core: true }
+  - { id: r3, text: "Uses a unique tie-breaker so ordering is deterministic", weight: 2 }
+  - { id: r4, text: "Uses an opaque cursor and returns has_more / next cursor", weight: 1 }
+  - { id: r5, text: "Recognises when offset is still acceptable (small data, need for page numbers)", weight: 1 }
+
+common_mistakes:
+  - "Sorting by a non-unique column like created_at alone."
+  - "Returning a total count on every request for a huge table."
+  - "Thinking cursor pagination is a client-side concept with no database impact."
+
+follow_ups:
+  - "How would you support 'jump to page 50' with cursors?"
+  - "The user sorts by price. How does the cursor change?"
+  - "Why encode the cursor instead of exposing the raw values?"
+
+questions:
+  - id: q1
+    prompt: "Our activity feed uses page numbers and gets slow on later pages, and users see duplicate items while scrolling. What would you change?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Page numbers turn into OFFSET, and the database has to read and throw away all the
+      earlier rows, so page 500 is much slower than page one. And when new items are inserted
+      at the top while you scroll, everything shifts down, so the next page repeats items you
+      already saw. I'd switch to cursor pagination: sort by created_at and id descending, with an
+      index on both, and for the next page ask for rows where created_at and id are less than
+      the last item's. That's an index seek every time, and inserts at the top don't affect it.
+      The id is a tie-breaker for items with the same timestamp. I'd return an opaque next
+      cursor and a has_more flag instead of a total count.
+
+  - id: q2
+    prompt: "When is offset pagination still a reasonable choice?"
+    difficulty: 1
+    time_sec: 60
+    rubric: [r1, r5]
+    reference_answer: >
+      When the data is small and fairly static, and people need page numbers. An admin table
+      with a few thousand rows where someone wants to jump to page 12 is fine with offset: the
+      cost of skipping rows is tiny and shifting isn't a real problem. It's also simpler to build.
+      Once the table is large, or new rows arrive constantly like a feed, I'd move to cursors.
+
+sources:
+  - "Markus Winand, Use The Index, Luke: Paging Through Results — https://use-the-index-luke.com/no-offset"
+  - "Slack engineering: Evolving API Pagination at Slack — https://slack.engineering/evolving-api-pagination-at-slack/"
+  - "PostgreSQL documentation: LIMIT and OFFSET — https://www.postgresql.org/docs/current/queries-limit.html"

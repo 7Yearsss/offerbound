@@ -6,7 +6,13 @@ import yaml from 'js-yaml';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../content');
 
-const read = (file) => yaml.load(fs.readFileSync(file, 'utf8'));
+const read = (file) => {
+  try {
+    return yaml.load(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`${path.relative(root, file)}: ${e.reason ?? e.message} (line ${(e.mark?.line ?? 0) + 1})`);
+  }
+};
 
 /** @returns {{ tracks: object[], points: Map<string, {file: string, data: object, track: string}> , strays: string[] }} */
 export function loadContent() {

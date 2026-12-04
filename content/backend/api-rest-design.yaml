@@ -1,0 +1,73 @@
+id: api-rest-design
+title: REST API design
+domain: api
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: A good HTTP API models resources with nouns, uses methods and status codes for what they mean, and stays predictable for clients as it grows.
+  key_points:
+    - "Resources are nouns in the path (/orders/123/items); the method says what happens."
+    - "GET reads and is safe; PUT replaces and is idempotent; PATCH partially updates; POST creates or triggers actions; DELETE is idempotent."
+    - "Status codes: 200 OK, 201 Created (with Location), 204 No Content, 400 bad input, 401 not authenticated, 403 not allowed, 404 not found, 409 conflict, 422 validation, 429 rate limited, 5xx server errors."
+    - "Return a consistent error body (e.g. RFC 9457 problem details) with a machine-readable code."
+    - "Support filtering, sorting and pagination on collections from day one."
+    - "Actions that don't map to CRUD can be sub-resources (POST /orders/123/cancel) rather than verbs everywhere."
+    - "Design for change: additive changes only, and a versioning plan for breaking ones."
+  example: "POST /orders returns 201 with Location: /orders/987. A second identical POST with the same Idempotency-Key returns the same order. GET /orders?status=paid&limit=20 returns a page plus a next cursor."
+
+rubric:
+  - { id: r1, text: "Models resources as nouns with sensible paths and relationships", weight: 2, core: true }
+  - { id: r2, text: "Uses HTTP methods correctly, including safety and idempotency of GET, PUT, DELETE vs POST", weight: 3, core: true }
+  - { id: r3, text: "Uses appropriate status codes, including distinguishing 401/403 and 400/409/422", weight: 2, core: true }
+  - { id: r4, text: "Defines a consistent error format", weight: 1 }
+  - { id: r5, text: "Includes pagination, filtering or sorting for collections", weight: 2 }
+  - { id: r6, text: "Considers evolution: backward-compatible changes and versioning", weight: 1 }
+
+common_mistakes:
+  - "Verbs in URLs for everything (/getOrders, /createOrder)."
+  - "Returning 200 with an error message in the body."
+  - "Using POST for reads or GET for changes."
+  - "Mixing 401 and 403."
+
+follow_ups:
+  - "How would you model 'cancel an order' in REST?"
+  - "PUT or PATCH for updating a user's email, and why?"
+  - "When would you choose gRPC or GraphQL instead?"
+
+questions:
+  - id: q1
+    prompt: "Design the REST API for a simple to-do app: lists, tasks, and marking tasks done."
+    difficulty: 1
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      Two resources: lists and tasks, with tasks nested under lists. GET /lists returns the
+      user's lists, POST /lists creates one and returns 201 with its location. GET
+      /lists/{id}/tasks returns tasks, with filters like ?done=false and cursor pagination.
+      POST /lists/{id}/tasks creates a task. To mark one done I'd use PATCH /tasks/{id} with
+      done: true, since it's a partial update. DELETE /tasks/{id} removes it and returns 204,
+      and deleting again is fine because DELETE is idempotent. Errors: 400 for malformed input,
+      422 for validation like an empty title, 404 if the task doesn't exist, 403 if it belongs
+      to someone else, all with the same error body.
+
+  - id: q2
+    prompt: "What's the difference between PUT, PATCH and POST? Which are idempotent and why does it matter?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2]
+    reference_answer: >
+      PUT replaces the resource at a known URL with what you send, so sending it twice leaves
+      the same state: it's idempotent. PATCH sends a partial change; it can be idempotent, like
+      setting a field, or not, like 'add one to a counter'. POST creates something or triggers
+      an action, and sending it twice usually creates two things, so it isn't idempotent. It
+      matters for retries: clients and proxies can safely retry idempotent requests after a
+      timeout, but retrying a POST can double-charge or double-create, which is why payment
+      APIs add idempotency keys to POST.
+
+sources:
+  - "RFC 9110: HTTP Semantics (methods and status codes) — https://www.rfc-editor.org/rfc/rfc9110"
+  - "RFC 9457: Problem Details for HTTP APIs — https://www.rfc-editor.org/rfc/rfc9457"
+  - "Google Cloud API Design Guide — https://cloud.google.com/apis/design"

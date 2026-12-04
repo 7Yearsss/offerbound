@@ -46,17 +46,17 @@ domains:
   - id: distributed
     title: Distributed systems
     points:
-      - { id: dist-cap-consistency-models, priority: p0, status: todo }
-      - { id: dist-distributed-transactions-saga, priority: p0, status: todo }
+      - { id: dist-cap-consistency-models, priority: p0, status: draft }
+      - { id: dist-distributed-transactions-saga, priority: p0, status: draft }
       - { id: dist-consensus-leader-election, priority: p1, status: todo }
       - { id: dist-distributed-locks, priority: p1, status: todo }
 
   - id: api
     title: API design
     points:
-      - { id: api-rest-design, priority: p0, status: todo }
-      - { id: api-pagination, priority: p0, status: todo }
-      - { id: api-idempotency-keys, priority: p0, status: todo }
+      - { id: api-rest-design, priority: p0, status: draft }
+      - { id: api-pagination, priority: p0, status: draft }
+      - { id: api-idempotency-keys, priority: p0, status: draft }
       - { id: api-versioning, priority: p1, status: todo }
 
   - id: concurrency
