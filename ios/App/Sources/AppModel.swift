@@ -38,6 +38,7 @@ final class AppModel {
         let saved = (try? context.fetch(FetchDescriptor<Attempt>(sortBy: [SortDescriptor(\.date)]))) ?? []
         log = PracticeLog(attempts: saved.map(\.record))
         states = log.replayedStates()
+        mocks = (try? context.fetch(FetchDescriptor<MockSession>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
     }
 
     func completeOnboarding(_ profile: UserProfile) {
@@ -50,6 +51,7 @@ final class AppModel {
         profile = nil
         defaults.removeObject(forKey: Self.profileKey)
         try? context.delete(model: Attempt.self)
+        try? context.delete(model: MockSession.self)
         try? context.save()
         reload()
     }
@@ -69,6 +71,16 @@ final class AppModel {
     func point(_ id: String) -> ContentBundle.Point? { library.point(id) }
 
     func state(of pointID: String) -> KnowledgePoint.State { states[pointID] ?? .new }
+
+    /// Finished mock interviews, newest first.
+    private(set) var mocks: [MockSession] = []
+
+    func saveMock(_ report: MockInterview.Report, length: MockInterview.Length) {
+        let session = MockSession(report: report, minutes: length.rawValue)
+        context.insert(session)
+        try? context.save()
+        mocks.insert(session, at: 0)
+    }
 
     /// Today's readiness and plan; nil before onboarding.
     var today: TodaySnapshot? {

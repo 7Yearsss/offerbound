@@ -1,0 +1,148 @@
+import Foundation
+
+/// On-device mock interview (docs/09 §2, offline version): a fixed set of questions spread over the
+/// user's focus mix, one follow-up when an answer misses a key point, and a report at the end.
+/// The server interviewer (D-phase) replaces the follow-up rule and the judge; the flow stays the same.
+public enum MockInterview {
+    public enum Length: Int, CaseIterable, Sendable, Codable {
+        case short = 10, standard = 15, long = 25
+        public var questionCount: Int {
+            switch self {
+            case .short: 3
+            case .standard: 5
+            case .long: 8
+            }
+        }
+    }
+
+    public struct Slot: Sendable, Hashable, Identifiable {
+        public let point: ContentBundle.Point
+        public let question: ContentBundle.Question
+        public var id: String { question.id }
+    }
+
+    /// Questions for one session. Points are drawn in proportion to focus, favouring ones not solid yet;
+    /// difficulty follows the level. `seed` makes the pick repeatable in tests.
+    public static func pick(
+        profile: UserProfile,
+        library: ContentLibrary,
+        states: [String: KnowledgePoint.State],
+        length: Length,
+        seed: UInt64 = UInt64(Date.now.timeIntervalSince1970)
+    ) -> [Slot] {
+        var rng = SplitMix64(seed: seed)
+        let track = library.track(profile.trackID)
+        let points = (track?.domains ?? []).flatMap { $0.points.filter(\.available).compactMap { library.point($0.id) } }
+            .filter { $0.levels.contains(profile.level) && !$0.questions.isEmpty }
+
+        let preferred: ClosedRange<Int> = switch profile.level {
+        case .junior: 1...2
+        case .mid: 2...3
+        case .senior: 2...5
+        }
+
+        func weight(_ p: ContentBundle.Point) -> Double {
+            let focus = profile.focus[p.domain] ?? 10
+            let state: Double = switch states[p.id] ?? .new {
+            case .weak: 1.6
+            case .new: 1.2
+            case .familiar: 1.0
+            case .solid: 0.4
+            }
+            return max(focus, 1) * state * Double(p.importance)
+        }
+
+        var pool = points
+        var slots: [Slot] = []
+        var perDomain: [String: Int] = [:]
+        let cap = max(2, length.questionCount / 2)
+        while slots.count < length.questionCount, !pool.isEmpty {
+            let weights = pool.map { perDomain[$0.domain, default: 0] >= cap ? 0 : weight($0) }
+            let total = weights.reduce(0, +)
+            guard total > 0 else { break }
+            var target = Double(rng.next() % 1_000_000) / 1_000_000 * total
+            var index = 0
+            for (i, w) in weights.enumerated() {
+                target -= w
+                if target <= 0 { index = i; break }
+                index = i
+            }
+            let point = pool.remove(at: index)
+            let fitting = point.questions.filter { preferred.contains($0.difficulty) }
+            let options = fitting.isEmpty ? point.questions : fitting
+            let question = options[Int(rng.next() % UInt64(options.count))]
+            slots.append(Slot(point: point, question: question))
+            perDomain[point.domain, default: 0] += 1
+        }
+        // Warm up with the easiest question, then let difficulty climb.
+        return slots.sorted { $0.question.difficulty < $1.question.difficulty }
+    }
+
+    /// The follow-up to ask, if any: only when a key point was missed and the point has follow-ups.
+    public static func followUp(for slot: Slot, feedback: OfflineFeedback) -> String? {
+        guard !feedback.missedCore.isEmpty, !slot.point.followUps.isEmpty else { return nil }
+        guard let index = stableIndex(slot.question.id, count: slot.point.followUps.count) else { return nil }
+        return slot.point.followUps[index]
+    }
+
+    static func stableIndex(_ text: String, count: Int) -> Int? {
+        guard count > 0 else { return nil }
+        let sum = text.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        return sum % count
+    }
+
+    public struct Turn: Sendable, Hashable, Identifiable {
+        public let slot: Slot
+        public let answer: String
+        public let followUp: String?
+        public let followUpAnswer: String
+        public let duration: TimeInterval
+        public let feedback: OfflineFeedback
+        public var id: String { slot.id }
+
+        public init(slot: Slot, answer: String, followUp: String?, followUpAnswer: String, duration: TimeInterval, rubric: [ContentBundle.RubricItem]) {
+            self.slot = slot
+            self.answer = answer
+            self.followUp = followUp
+            self.followUpAnswer = followUpAnswer
+            self.duration = duration
+            // The follow-up gets a second chance at the same rubric.
+            self.feedback = OfflineFeedbackEngine.evaluate(transcript: answer + " " + followUpAnswer, rubric: rubric, duration: duration > 0 ? duration : nil)
+        }
+    }
+
+    public struct Report: Sendable, Hashable {
+        public let turns: [Turn]
+        public let score: Int
+        public let strengths: [String]
+        public let gaps: [String]
+        public let pace: Int?
+        public let fillers: Int
+        public let duration: TimeInterval
+
+        public init(turns: [Turn]) {
+            self.turns = turns
+            let answered = turns.filter { !$0.answer.trimmingCharacters(in: .whitespaces).isEmpty }
+            score = answered.isEmpty ? 0 : Int((turns.reduce(0) { $0 + $1.feedback.coverage } / Double(turns.count) * 100).rounded())
+            strengths = Array(turns.flatMap { $0.feedback.items.filter { $0.core && $0.covered }.map(\.text) }.prefix(3))
+            gaps = Array(turns.flatMap { $0.feedback.missedCore.map(\.text) }.prefix(4))
+            let paces = turns.compactMap(\.feedback.pace)
+            pace = paces.isEmpty ? nil : paces.reduce(0, +) / paces.count
+            fillers = turns.reduce(0) { $0 + $1.feedback.fillerCount }
+            duration = turns.reduce(0) { $0 + $1.duration }
+        }
+    }
+}
+
+/// Small deterministic generator so picks are testable.
+struct SplitMix64: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}

@@ -34,11 +34,33 @@ final class Attempt {
     }
 }
 
+/// One finished mock interview.
+@Model
+final class MockSession {
+    @Attribute(.unique) var id: UUID
+    var date: Date
+    var minutes: Int
+    var score: Int
+    var duration: TimeInterval
+    var questionIDs: [String]
+    var gaps: [String]
+
+    init(report: MockInterview.Report, minutes: Int, date: Date = .now) {
+        id = UUID()
+        self.date = date
+        self.minutes = minutes
+        score = report.score
+        duration = report.duration
+        questionIDs = report.turns.map(\.slot.question.id)
+        gaps = report.gaps
+    }
+}
+
 enum Store {
     /// The on-device container. Falls back to memory so a damaged store never blocks the app.
     @MainActor
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema([Attempt.self])
+        let schema = Schema([Attempt.self, MockSession.self])
         if !inMemory, let container = try? ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema)) {
             return container
         }

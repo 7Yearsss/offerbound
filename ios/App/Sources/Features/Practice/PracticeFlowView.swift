@@ -1,5 +1,4 @@
 import SwiftUI
-import AVFoundation
 import OfferboundCore
 
 /// Single-question practice: read or hear the question, answer out loud hands-free (or type), check the
@@ -13,7 +12,7 @@ struct PracticeFlowView: View {
     @State private var answer = ""
     @State private var duration: TimeInterval = 0
     @State private var feedback: OfflineFeedback?
-    @State private var reader = QuestionReader()
+    @State private var reader = InterviewerVoice()
     @FocusState private var typing: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -312,36 +311,5 @@ struct PracticeFlowView: View {
     private func next() {
         retry()
         index += 1
-    }
-}
-
-/// Reads the question aloud with the system voice.
-@MainActor
-@Observable
-final class QuestionReader: NSObject, AVSpeechSynthesizerDelegate {
-    private(set) var isSpeaking = false
-    private let synthesizer = AVSpeechSynthesizer()
-
-    override init() {
-        super.init()
-        synthesizer.delegate = self
-    }
-
-    func toggle(_ text: String) {
-        if isSpeaking { stop(); return }
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
-        synthesizer.speak(utterance)
-        isSpeaking = true
-    }
-
-    func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
-        isSpeaking = false
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
     }
 }

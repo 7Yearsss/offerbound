@@ -289,3 +289,51 @@ final class DailyPlannerTests: XCTestCase {
         XCTAssertEqual(start.weeklyChange, 0)
     }
 }
+
+final class MockInterviewTests: XCTestCase {
+    private func setup(level: Role.Level = .mid) throws -> (UserProfile, ContentLibrary) {
+        (UserProfile(roleID: "backend", trackID: "backend", level: level), try ContentLibrary.bundled())
+    }
+
+    func testPickIsRepeatableAndSpread() throws {
+        let (profile, library) = try setup()
+        let a = MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, seed: 7)
+        let b = MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, seed: 7)
+        XCTAssertEqual(a.map(\.id), b.map(\.id))
+        XCTAssertEqual(a.count, 5)
+        XCTAssertEqual(Set(a.map(\.point.id)).count, 5)
+        XCTAssertTrue(Dictionary(grouping: a, by: \.point.domain).values.allSatisfy { $0.count <= 2 })
+        XCTAssertEqual(a.map(\.question.difficulty), a.map(\.question.difficulty).sorted())
+    }
+
+    func testJuniorGetsEasierQuestions() throws {
+        let (profile, library) = try setup(level: .junior)
+        let slots = MockInterview.pick(profile: profile, library: library, states: [:], length: .long, seed: 3)
+        XCTAssertFalse(slots.isEmpty)
+        XCTAssertTrue(slots.allSatisfy { $0.point.levels.contains(.junior) })
+    }
+
+    func testFollowUpOnlyWhenKeyPointMissed() throws {
+        let (profile, library) = try setup()
+        let slot = try XCTUnwrap(MockInterview.pick(profile: profile, library: library, states: [:], length: .short, seed: 1).first)
+        let rubric = library.rubric(for: slot.question, in: slot.point)
+        let weak = OfflineFeedbackEngine.evaluate(transcript: "I am not sure", rubric: rubric)
+        let strong = OfflineFeedbackEngine.evaluate(transcript: slot.question.referenceAnswer, rubric: rubric)
+        XCTAssertNotNil(MockInterview.followUp(for: slot, feedback: weak))
+        XCTAssertEqual(MockInterview.followUp(for: slot, feedback: weak), MockInterview.followUp(for: slot, feedback: weak))
+        if strong.missedCore.isEmpty { XCTAssertNil(MockInterview.followUp(for: slot, feedback: strong)) }
+    }
+
+    func testReport() throws {
+        let (profile, library) = try setup()
+        let slots = MockInterview.pick(profile: profile, library: library, states: [:], length: .short, seed: 5)
+        let turns = slots.map { slot in
+            MockInterview.Turn(slot: slot, answer: slot.question.referenceAnswer, followUp: nil, followUpAnswer: "", duration: 90, rubric: library.rubric(for: slot.question, in: slot.point))
+        }
+        let report = MockInterview.Report(turns: turns)
+        XCTAssertGreaterThan(report.score, 50)
+        XCTAssertFalse(report.strengths.isEmpty)
+        XCTAssertEqual(report.duration, 270)
+        XCTAssertEqual(MockInterview.Report(turns: []).score, 0)
+    }
+}

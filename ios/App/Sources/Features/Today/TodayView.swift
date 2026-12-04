@@ -6,6 +6,7 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var showRoles = false
     @State private var practising: Practice?
+    @State private var showMock = false
 
     private struct Practice: Identifiable {
         let point: ContentBundle.Point
@@ -32,7 +33,7 @@ struct TodayView: View {
                     planHeader(snapshot).padding(.top, 10).entrance(3)
                     PlanList(items: snapshot.plan.filter { $0.id != snapshot.upNext?.id }) { open($0) }
                         .entrance(4)
-                    MockInterviewCard().padding(.top, 8).entrance(5)
+                    MockInterviewCard(lastScore: model.mocks.first?.score) { showMock = true }.padding(.top, 8).entrance(5)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -44,6 +45,7 @@ struct TodayView: View {
             RoleSheet(roles: [snapshot.role], activeID: snapshot.role.id)
                 .presentationDetents([.medium])
         }
+        .fullScreenCover(isPresented: $showMock) { MockRoomView() }
         .fullScreenCover(item: $practising) { practice in
             PracticeFlowView(point: practice.point, question: practice.question)
         }
@@ -275,14 +277,20 @@ private struct PlanList: View {
 }
 
 private struct MockInterviewCard: View {
+    let lastScore: Int?
+    let start: () -> Void
+
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Mock interview").font(.headline)
-                Text("With Alex · 15 min · 1 free").font(.footnote).foregroundStyle(Color(white: 0.65))
+                Text(lastScore.map { "With Alex · last \($0)" } ?? "With Alex · 10–25 min")
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Color(white: 0.65))
             }
             Spacer()
-            Button {} label: {
+            Button(action: start) {
                 Text("Start")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 18)
