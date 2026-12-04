@@ -1,0 +1,49 @@
+import XCTest
+@testable import OfferboundCore
+
+final class InterviewMixTests: XCTestCase {
+    func testPercentagesAddUpTo100() {
+        let mix = InterviewMix(shares: [.init(id: "a", name: "A", weight: 1), .init(id: "b", name: "B", weight: 1), .init(id: "c", name: "C", weight: 1)])
+        let p = mix.percentages()
+        XCTAssertEqual(p.values.reduce(0, +), 100)
+        XCTAssertEqual(Set(p.values), [33, 34])
+    }
+
+    func testSampleMixKeepsItsNumbers() {
+        XCTAssertEqual(SampleData.mix.percentages(), ["backend": 55, "ai": 30, "behavioral": 15])
+    }
+
+    func testZeroAndNegativeWeightsSplitEvenly() {
+        let mix = InterviewMix(shares: [.init(id: "a", name: "A", weight: 0), .init(id: "b", name: "B", weight: -5)])
+        XCTAssertEqual(mix.percentages(), ["a": 50, "b": 50])
+    }
+
+    func testSettingOneShareRescalesTheOthers() {
+        let p = SampleData.mix.setting("ai", to: 50).percentages()
+        XCTAssertEqual(p["ai"], 50)
+        XCTAssertEqual(p.values.reduce(0, +), 100)
+        // Backend and behavioral keep their 55:15 ratio within the remaining 50.
+        XCTAssertEqual(p["backend"], 39)
+        XCTAssertEqual(p["behavioral"], 11)
+    }
+
+    func testSettingClampsOutOfRange() {
+        let p = SampleData.mix.setting("backend", to: 140).percentages()
+        XCTAssertEqual(p["backend"], 100)
+        XCTAssertEqual(p["ai"], 0)
+    }
+}
+
+final class TodaySnapshotTests: XCTestCase {
+    func testUpNextPrefersWeakUnfinishedItems() {
+        let today = SampleData.today
+        XCTAssertEqual(today.doneCount, 2)
+        XCTAssertEqual(today.upNext?.id, "mq-idempotent-consumers")
+        XCTAssertEqual(today.later.map(\.id), ["db-transaction-isolation", "resilience-retries-backoff"])
+    }
+
+    func testReadinessClampsTheRing() {
+        XCTAssertEqual(Readiness(current: 140, target: 75, weeklyChange: 0, daysLeft: 1).fraction, 1)
+        XCTAssertEqual(Readiness(current: 80, target: 75, weeklyChange: 0, daysLeft: 1).gap, 0)
+    }
+}

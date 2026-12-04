@@ -1,0 +1,99 @@
+# iOS app (docs/06-ios.md). No Mac needed: everything builds on GitHub.
+#   core        every push touching ios/: OfferboundCore tests on Linux (cheap minutes)
+#   build       every push touching ios/: compile the app for the simulator, unsigned
+#   testflight  "Run workflow" with testflight ticked, or a tag ios-v*: archive, sign in the cloud, upload
+# TestFlight needs these repository secrets (same API key and team as watch-buddy works):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64  App Store Connect API key (Users and Access → Integrations), .p8 as base64
+#   APPLE_TEAM_ID                                  10-character team id
+#   OFFERBOUND_BUNDLE_ID                           the explicit App ID registered for the app, e.g. com.yourname.offerbound
+name: ios
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+    tags: ["ios-v*"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Archive and upload to TestFlight"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: OfferboundCore tests
+        run: swift test --package-path ios/Packages/OfferboundKit
+
+  build:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen generate
+      - name: Build for the simulator
+        working-directory: ios
+        shell: bash
+        run: >
+          set -o pipefail &&
+          xcodebuild build -project Offerbound.xcodeproj -scheme Offerbound
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+          | xcbeautify --renderer github-actions
+
+  testflight:
+    if: (github.event_name == 'workflow_dispatch' && inputs.testflight) || startsWith(github.ref, 'refs/tags/ios-v')
+    needs: core
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      BUNDLE_ID: ${{ secrets.OFFERBOUND_BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Check secrets
+        shell: bash
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID TEAM BUNDLE_ID; do
+            [ -n "${!v}" ] || { echo "::error::Missing secret for $v (see the top of .github/workflows/ios.yml)"; exit 1; }
+          done
+      - name: API key
+        run: echo "${{ secrets.ASC_KEY_P8_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/asc.p8"
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen generate
+      - name: Archive (cloud signing via the API key)
+        working-directory: ios
+        shell: bash
+        run: >
+          set -o pipefail &&
+          xcodebuild archive -project Offerbound.xcodeproj -scheme Offerbound
+          -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Offerbound.xcarchive"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          OFFERBOUND_TEAM="$TEAM" OFFERBOUND_BUNDLE_ID="$BUNDLE_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+          | xcbeautify --renderer github-actions
+      - name: Upload to TestFlight
+        working-directory: ios
+        run: >
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Offerbound.xcarchive"
+          -exportOptionsPlist Config/ExportOptions.plist -exportPath "$RUNNER_TEMP/export"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

@@ -1,0 +1,59 @@
+# XcodeGen: `brew install xcodegen && xcodegen generate` makes Offerbound.xcodeproj, which stays out of git (docs/06-ios.md).
+name: Offerbound
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: $(OFFERBOUND_TEAM)
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  OfferboundKit:
+    path: Packages/OfferboundKit
+
+targets:
+  Offerbound:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: OfferboundKit
+        product: OfferboundCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Offerbound
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Paper colour while launching, so there's no white flash in dark mode either.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Only HTTPS through the system: exempt, so TestFlight doesn't ask the export-compliance question per build.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OFFERBOUND_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+schemes:
+  Offerbound:
+    build:
+      targets:
+        Offerbound: all
+    archive:
+      config: Release

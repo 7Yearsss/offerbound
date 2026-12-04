@@ -1,0 +1,4 @@
+// Defaults for local and simulator builds. The TestFlight job passes the real values on the command line
+// (OFFERBOUND_TEAM and OFFERBOUND_BUNDLE_ID secrets), which override these.
+OFFERBOUND_TEAM =
+OFFERBOUND_BUNDLE_ID = com.offerbound.app
