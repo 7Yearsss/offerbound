@@ -1,0 +1,70 @@
+id: llm-prompting-vs-rag-vs-finetuning
+title: Prompting vs RAG vs fine-tuning
+domain: llm-foundations
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [rag-pipeline-basics]
+status: draft
+
+card:
+  summary: "Three ways to adapt a model: change the prompt, give it knowledge at query time with retrieval, or change its weights with fine-tuning. Start cheap and move right only when you can measure the gap."
+  key_points:
+    - "Prompting first: instructions, examples (few-shot), and a clear output format solve most problems cheaply."
+    - "RAG when the model lacks knowledge: private, fresh, or large document sets, with citations and permissions."
+    - "Fine-tuning when the model lacks behavior: a consistent style, format, or narrow task it keeps getting wrong."
+    - "Fine-tuning is poor at teaching facts; facts go stale and can't be cited or permissioned."
+    - "Fine-tuning a smaller model can cut cost and latency once a large model's outputs define the target."
+    - "Every option needs an eval set first, so you know whether the next step actually helped."
+  example: "A support bot answers from help-center articles with RAG; a separate fine-tuned small model classifies ticket intent at a tenth of the cost of prompting a large one."
+
+rubric:
+  - { id: r1, text: "Starts with prompting: instructions, few-shot examples, output format", weight: 2, core: true, keywords: ["prompt", "few-shot", "few shot", "examples", "instructions"] }
+  - { id: r2, text: "Uses RAG for knowledge: private or changing data, citations, permissions", weight: 3, core: true, keywords: ["rag", "retrieval", "retrieve", "knowledge", "documents", "fresh"] }
+  - { id: r3, text: "Uses fine-tuning for behavior: style, format, narrow tasks, not facts", weight: 3, core: true, keywords: ["fine-tun", "behavior", "style", "format", "weights"] }
+  - { id: r4, text: "Mentions cost, latency, or distilling into a smaller model", weight: 1, keywords: ["cost", "latency", "smaller model", "distill", "cheaper"] }
+  - { id: r5, text: "Measures with an eval set before and after each step", weight: 2, keywords: ["eval", "measure", "test set", "baseline"] }
+
+common_mistakes:
+  - "Fine-tuning to add knowledge that changes every week."
+  - "Jumping to fine-tuning before trying a better prompt."
+  - "No evaluation, so nobody knows whether the change helped."
+
+follow_ups:
+  - "Your prompt is already 4,000 tokens of instructions. What now?"
+  - "What data would you need to fine-tune, and how much?"
+  - "Can you combine RAG and fine-tuning? When would you?"
+
+questions:
+  - id: q1
+    prompt: "When would you use prompting, RAG, or fine-tuning to adapt an LLM?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r5, r4]
+    reference_answer: >
+      I start with prompting because it's cheapest: clear instructions, a few-shot set of examples,
+      and a strict output format fix most problems. If the model is missing knowledge, like
+      private or frequently changing documents, I use RAG: retrieve the relevant documents at
+      query time so answers stay fresh, can cite sources and respect permissions. If the model has
+      the knowledge but the behavior is wrong, like an inconsistent style or format or a narrow
+      classification task, I consider fine-tuning, which changes the weights. Fine-tuning is bad
+      at teaching facts because they go stale and can't be cited. It can also cut cost and latency
+      by distilling a large model into a smaller model. Before any of it I build an eval set as a
+      baseline, so I measure whether each step actually helped.
+
+  - id: q2
+    prompt: "A PM wants to fine-tune a model on our product docs so it can answer customer questions. What do you say?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      I'd push back gently. Fine-tuning changes the weights and is good for behavior like tone or
+      format, but it's unreliable for facts: the docs change, the model can't cite where an answer
+      came from, and we'd retrain every release. RAG fits better: index the documents, retrieve the
+      relevant sections for each question, and answer from them with links, so knowledge stays
+      fresh. If the tone is off after that, a small fine-tune for style can sit on top. I'd build
+      an eval set of real customer questions first so we can measure both options.
+
+sources:
+  - "OpenAI: Optimizing LLM accuracy — https://platform.openai.com/docs/guides/optimizing-llm-accuracy"
+  - "Anthropic: Prompt engineering overview — https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview"
+  - "Ovadia et al., Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs (2023) — https://arxiv.org/abs/2312.05934"

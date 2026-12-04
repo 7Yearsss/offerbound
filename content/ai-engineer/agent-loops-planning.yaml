@@ -1,0 +1,68 @@
+id: agent-loops-planning
+title: Agent loops and planning
+domain: agents
+level: [mid, senior]
+importance: 3
+prerequisites: [agent-tool-calling]
+status: draft
+
+card:
+  summary: "An agent is a loop: the model picks an action, code runs it, the result goes back, and it repeats until done. The engineering is in bounding that loop."
+  key_points:
+    - "The loop: observe, decide (call a tool or answer), act, append the result, repeat."
+    - "Stop conditions: a final answer, a maximum number of steps, a token or cost budget, a timeout."
+    - "Planning: ask for a plan first, or let the model re-plan after each observation (ReAct)."
+    - "Context grows every step; summarize or drop old tool results to stay within the window."
+    - "Errors are observations: return tool errors to the model so it can recover."
+    - "Human approval before irreversible actions like payments, emails, deletes."
+    - "Prefer a fixed workflow when the steps are known; use an agent when they aren't."
+  example: "A coding agent loops through read file, edit, run tests; it stops after 30 steps or when tests pass, and asks before pushing."
+
+rubric:
+  - { id: r1, text: "Describes the loop: model decides, tool runs, result fed back, repeat", weight: 3, core: true, keywords: ["loop", "observ", "tool result", "feed back", "repeat"] }
+  - { id: r2, text: "Bounds the loop: max steps, budget, timeout, stop condition", weight: 3, core: true, keywords: ["max steps", "maximum", "budget", "timeout", "stop"] }
+  - { id: r3, text: "Explains planning or re-planning (plan first, ReAct)", weight: 2, keywords: ["plan", "react", "reason"] }
+  - { id: r4, text: "Manages growing context and errors as observations", weight: 1, keywords: ["context", "summar", "error"] }
+  - { id: r5, text: "Adds human approval for risky actions, or prefers workflows when steps are known", weight: 2, keywords: ["approval", "human", "irreversible", "workflow", "confirm"] }
+
+common_mistakes:
+  - "No step limit, so a confused agent loops and burns money."
+  - "Throwing exceptions on tool errors instead of letting the model see them."
+  - "Using an agent for a process with three fixed steps."
+
+follow_ups:
+  - "Your agent keeps calling the same tool with the same arguments. What do you do?"
+  - "How would you evaluate an agent that takes different paths each run?"
+  - "How do you keep a 50-step run inside the context window?"
+
+questions:
+  - id: q1
+    prompt: "How does an LLM agent work, and how do you keep it from going off the rails?"
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      An agent is a loop. The model sees the task and the history, decides to call a tool or give
+      a final answer, my code runs the tool, and the tool result is fed back as a new observation,
+      then it repeats. To keep it on the rails I bound the loop: a maximum number of steps, a
+      token and cost budget, a timeout, and a clear stop condition. For planning I ask it to plan
+      first and re-plan after each observation, the ReAct pattern. Tool errors go back to the
+      model so it can recover, and I summarize old results as the context grows. Irreversible
+      actions need human approval, and if the steps are known I'd use a fixed workflow instead.
+
+  - id: q2
+    prompt: "Your agent sometimes loops forever, calling the same search tool again and again. How do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r1, r4]
+    reference_answer: >
+      First a hard stop: a maximum number of steps and a cost budget, so it can never loop forever.
+      Then I look at traces to see why it repeats. Often the tool result isn't useful, like an
+      empty result or an error the model can't read, so I make results and errors clearer. I can
+      detect a repeated call with the same arguments and feed back a note saying so, and tell the
+      model in the prompt to stop and answer or ask the user when search isn't helping.
+
+sources:
+  - "Yao et al., ReAct: Synergizing Reasoning and Acting in Language Models (2022) — https://arxiv.org/abs/2210.03629"
+  - "Anthropic: Building effective agents — https://www.anthropic.com/research/building-effective-agents"
+  - "OpenAI: A practical guide to building agents — https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/"

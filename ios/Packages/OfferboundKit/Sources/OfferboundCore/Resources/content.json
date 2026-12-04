@@ -33,12 +33,12 @@
       {
        "id": "llm-prompting-vs-rag-vs-finetuning",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "llm-structured-output",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -59,12 +59,12 @@
       {
        "id": "rag-vector-indexes",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "rag-failure-modes",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -80,12 +80,12 @@
       {
        "id": "agent-loops-planning",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "agent-multi-agent",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -101,7 +101,7 @@
       {
        "id": "eval-hallucination",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -122,7 +122,7 @@
       {
        "id": "prod-llm-observability",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     }
@@ -1004,6 +1004,265 @@
   }
  ],
  "points": [
+  {
+   "id": "agent-loops-planning",
+   "track": "ai-engineer",
+   "title": "Agent loops and planning",
+   "domain": "agents",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "agent-tool-calling"
+   ],
+   "card": {
+    "summary": "An agent is a loop: the model picks an action, code runs it, the result goes back, and it repeats until done. The engineering is in bounding that loop.",
+    "keyPoints": [
+     "The loop: observe, decide (call a tool or answer), act, append the result, repeat.",
+     "Stop conditions: a final answer, a maximum number of steps, a token or cost budget, a timeout.",
+     "Planning: ask for a plan first, or let the model re-plan after each observation (ReAct).",
+     "Context grows every step; summarize or drop old tool results to stay within the window.",
+     "Errors are observations: return tool errors to the model so it can recover.",
+     "Human approval before irreversible actions like payments, emails, deletes.",
+     "Prefer a fixed workflow when the steps are known; use an agent when they aren't."
+    ],
+    "example": "A coding agent loops through read file, edit, run tests; it stops after 30 steps or when tests pass, and asks before pushing."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes the loop: model decides, tool runs, result fed back, repeat",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "loop",
+      "observ",
+      "tool result",
+      "feed back",
+      "repeat"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Bounds the loop: max steps, budget, timeout, stop condition",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "max steps",
+      "maximum",
+      "budget",
+      "timeout",
+      "stop"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains planning or re-planning (plan first, ReAct)",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "plan",
+      "react",
+      "reason"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Manages growing context and errors as observations",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "context",
+      "summar",
+      "error"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Adds human approval for risky actions, or prefers workflows when steps are known",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "approval",
+      "human",
+      "irreversible",
+      "workflow",
+      "confirm"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "No step limit, so a confused agent loops and burns money.",
+    "Throwing exceptions on tool errors instead of letting the model see them.",
+    "Using an agent for a process with three fixed steps."
+   ],
+   "followUps": [
+    "Your agent keeps calling the same tool with the same arguments. What do you do?",
+    "How would you evaluate an agent that takes different paths each run?",
+    "How do you keep a 50-step run inside the context window?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does an LLM agent work, and how do you keep it from going off the rails?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "An agent is a loop. The model sees the task and the history, decides to call a tool or give a final answer, my code runs the tool, and the tool result is fed back as a new observation, then it repeats. To keep it on the rails I bound the loop: a maximum number of steps, a token and cost budget, a timeout, and a clear stop condition. For planning I ask it to plan first and re-plan after each observation, the ReAct pattern. Tool errors go back to the model so it can recover, and I summarize old results as the context grows. Irreversible actions need human approval, and if the steps are known I'd use a fixed workflow instead."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your agent sometimes loops forever, calling the same search tool again and again. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "First a hard stop: a maximum number of steps and a cost budget, so it can never loop forever. Then I look at traces to see why it repeats. Often the tool result isn't useful, like an empty result or an error the model can't read, so I make results and errors clearer. I can detect a repeated call with the same arguments and feed back a note saying so, and tell the model in the prompt to stop and answer or ask the user when search isn't helping."
+    }
+   ]
+  },
+  {
+   "id": "agent-multi-agent",
+   "track": "ai-engineer",
+   "title": "Multi-agent systems",
+   "domain": "agents",
+   "levels": [
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "agent-loops-planning"
+   ],
+   "card": {
+    "summary": "Several agents can split a task, work in parallel, or check each other, but every hand-off loses context and adds cost. Use them when one agent's context or tools genuinely get too crowded.",
+    "keyPoints": [
+     "Orchestrator and workers: one agent plans and delegates subtasks to workers, then combines results.",
+     "Benefits: parallel work, a focused context and tool set per agent, separation of roles.",
+     "Costs: more tokens, more latency, lost context at hand-offs, harder debugging.",
+     "Hand-offs need explicit briefs: goal, inputs, expected output format.",
+     "Checker or critic agents can review work, but share the same blind spots.",
+     "Start with a single agent and split only when measurements show it struggling.",
+     "Trace every agent's calls to debug the whole run."
+    ],
+    "example": "A research system has an orchestrator that spawns three searchers on different sub-questions in parallel and a writer that merges their notes with citations."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes an orchestrator delegating to worker agents",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "orchestrat",
+      "worker",
+      "delegat",
+      "sub-agent",
+      "subagent"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names benefits: parallelism, focused context and tools",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "parallel",
+      "focused",
+      "specializ",
+      "own context",
+      "separate"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Names costs: tokens, latency, lost context, debugging",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cost",
+      "tokens",
+      "latency",
+      "lose context",
+      "lost context",
+      "debug"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Starts with one agent and splits only when needed",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "single agent",
+      "one agent",
+      "start simple",
+      "only when"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses explicit hand-off briefs and tracing",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "brief",
+      "hand-off",
+      "handoff",
+      "trace"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Building five agents where one prompt would do.",
+    "Hand-offs that pass a vague one-line task.",
+    "No tracing, so nobody knows which agent went wrong."
+   ],
+   "followUps": [
+    "Two workers return contradicting results. What does the orchestrator do?",
+    "How do you control cost in a system that spawns agents dynamically?",
+    "When does a critic agent actually improve quality?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "When would you use multiple agents instead of one, and what are the trade-offs?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd start with a single agent and only split when it's clearly struggling, for example its context is overloaded with too many tools or the task has independent parts. Then an orchestrator plans the work and delegates subtasks to worker agents, which can run in parallel, each with a focused context and its own tools, and the orchestrator combines the results. The costs are real: more tokens and latency, lost context at every hand-off, and harder debugging. So each hand-off gets an explicit brief with the goal, inputs, and output format, and I trace every agent's calls."
+    },
+    {
+     "id": "q2",
+     "prompt": "Design a system that researches a topic across many sources and writes a report.",
+     "difficulty": 3,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5",
+      "r3"
+     ],
+     "referenceAnswer": "An orchestrator agent breaks the topic into sub-questions and delegates each to a worker agent, so the searches run in parallel and each worker has a focused context with only search and fetch tools. Each worker gets a brief with its question and must return notes with source citations in a fixed format. A writer agent then merges the notes into the report. I'd cap the number of workers and the tokens per worker to control cost, and trace every call so a bad section can be traced to the worker that produced it."
+    }
+   ]
+  },
   {
    "id": "agent-tool-calling",
    "track": "ai-engineer",
@@ -4441,6 +4700,138 @@
    ]
   },
   {
+   "id": "eval-hallucination",
+   "track": "ai-engineer",
+   "title": "Hallucination",
+   "domain": "evals",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "eval-llm-evaluation"
+   ],
+   "card": {
+    "summary": "Models produce fluent text that isn't true. You can't remove it entirely, but you can ground answers, let the model abstain, and measure how often it happens.",
+    "keyPoints": [
+     "Causes: missing knowledge, pressure to answer, ambiguous questions, long noisy context.",
+     "Ground answers in retrieved sources and require citations for each claim.",
+     "Give the model a way out: instruct it to say it doesn't know when the sources don't answer.",
+     "Check faithfulness: does every claim in the answer appear in the context?",
+     "Use an LLM judge or NLI model for faithfulness at scale, spot-checked by humans.",
+     "Lower temperature reduces variance but doesn't fix missing knowledge.",
+     "Show sources in the UI so users can verify."
+    ],
+    "example": "A legal assistant must quote the clause for every statement; answers with an unsupported claim are flagged by a judge model and the rate is tracked weekly."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains causes: missing knowledge, pressure to answer, noisy context",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "missing knowledge",
+      "doesn't know",
+      "pressure",
+      "plausible",
+      "noisy",
+      "fluent"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Grounds answers in sources with citations",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "ground",
+      "cite",
+      "citation",
+      "sources",
+      "retriev"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Lets the model abstain or say it doesn't know",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "abstain",
+      "don't know",
+      "not sure",
+      "say so"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Measures faithfulness with judges or checks against context",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "faithful",
+      "judge",
+      "measure",
+      "eval",
+      "supported"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions UI or decoding measures: show sources, temperature",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "temperature",
+      "ui",
+      "show sources",
+      "verify"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Believing a lower temperature cures hallucination.",
+    "No 'I don't know' path, so the model always answers.",
+    "Measuring only answer quality, not whether claims are supported."
+   ],
+   "followUps": [
+    "How do you measure hallucination rate without labeling everything by hand?",
+    "The model cites a source, but the source doesn't say that. How do you catch it?",
+    "Users want an answer every time. How do you balance abstaining?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you reduce and measure hallucinations in an LLM product?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Hallucinations happen when the model lacks the knowledge but feels pressure to answer, or the context is noisy, so it produces something fluent and plausible. To reduce them I ground answers in retrieved sources and require a citation for each claim, and I tell the model to say it doesn't know when the sources don't cover the question. To measure, I check faithfulness: is every claim supported by the context? An LLM judge can score that at scale, spot-checked by humans, tracked as a rate. In the UI I show sources so users can verify. Lowering temperature helps consistency but not missing knowledge."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our chatbot confidently invented a refund policy. What would you change?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Policy answers must be grounded, so I'd retrieve the actual policy documents and require the answer to cite them. If nothing relevant is retrieved, the model should say it doesn't know and hand off to a human. Then I'd add this case and similar ones to an eval set and measure faithfulness, checking every claim against the sources with a judge model, so we know the fix works and catch regressions."
+    }
+   ]
+  },
+  {
    "id": "eval-llm-evaluation",
    "track": "ai-engineer",
    "title": "Evaluating LLM applications",
@@ -4719,6 +5110,138 @@
    ]
   },
   {
+   "id": "llm-prompting-vs-rag-vs-finetuning",
+   "track": "ai-engineer",
+   "title": "Prompting vs RAG vs fine-tuning",
+   "domain": "llm-foundations",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "rag-pipeline-basics"
+   ],
+   "card": {
+    "summary": "Three ways to adapt a model: change the prompt, give it knowledge at query time with retrieval, or change its weights with fine-tuning. Start cheap and move right only when you can measure the gap.",
+    "keyPoints": [
+     "Prompting first: instructions, examples (few-shot), and a clear output format solve most problems cheaply.",
+     "RAG when the model lacks knowledge: private, fresh, or large document sets, with citations and permissions.",
+     "Fine-tuning when the model lacks behavior: a consistent style, format, or narrow task it keeps getting wrong.",
+     "Fine-tuning is poor at teaching facts; facts go stale and can't be cited or permissioned.",
+     "Fine-tuning a smaller model can cut cost and latency once a large model's outputs define the target.",
+     "Every option needs an eval set first, so you know whether the next step actually helped."
+    ],
+    "example": "A support bot answers from help-center articles with RAG; a separate fine-tuned small model classifies ticket intent at a tenth of the cost of prompting a large one."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Starts with prompting: instructions, few-shot examples, output format",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "prompt",
+      "few-shot",
+      "few shot",
+      "examples",
+      "instructions"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses RAG for knowledge: private or changing data, citations, permissions",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "rag",
+      "retrieval",
+      "retrieve",
+      "knowledge",
+      "documents",
+      "fresh"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses fine-tuning for behavior: style, format, narrow tasks, not facts",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "fine-tun",
+      "behavior",
+      "style",
+      "format",
+      "weights"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions cost, latency, or distilling into a smaller model",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cost",
+      "latency",
+      "smaller model",
+      "distill",
+      "cheaper"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Measures with an eval set before and after each step",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "eval",
+      "measure",
+      "test set",
+      "baseline"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Fine-tuning to add knowledge that changes every week.",
+    "Jumping to fine-tuning before trying a better prompt.",
+    "No evaluation, so nobody knows whether the change helped."
+   ],
+   "followUps": [
+    "Your prompt is already 4,000 tokens of instructions. What now?",
+    "What data would you need to fine-tune, and how much?",
+    "Can you combine RAG and fine-tuning? When would you?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "When would you use prompting, RAG, or fine-tuning to adapt an LLM?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5",
+      "r4"
+     ],
+     "referenceAnswer": "I start with prompting because it's cheapest: clear instructions, a few-shot set of examples, and a strict output format fix most problems. If the model is missing knowledge, like private or frequently changing documents, I use RAG: retrieve the relevant documents at query time so answers stay fresh, can cite sources and respect permissions. If the model has the knowledge but the behavior is wrong, like an inconsistent style or format or a narrow classification task, I consider fine-tuning, which changes the weights. Fine-tuning is bad at teaching facts because they go stale and can't be cited. It can also cut cost and latency by distilling a large model into a smaller model. Before any of it I build an eval set as a baseline, so I measure whether each step actually helped."
+    },
+    {
+     "id": "q2",
+     "prompt": "A PM wants to fine-tune a model on our product docs so it can answer customer questions. What do you say?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "I'd push back gently. Fine-tuning changes the weights and is good for behavior like tone or format, but it's unreliable for facts: the docs change, the model can't cite where an answer came from, and we'd retrain every release. RAG fits better: index the documents, retrieve the relevant sections for each question, and answer from them with links, so knowledge stays fresh. If the tone is off after that, a small fine-tune for style can sit on top. I'd build an eval set of real customer questions first so we can measure both options."
+    }
+   ]
+  },
+  {
    "id": "llm-sampling-decoding",
    "track": "ai-engineer",
    "title": "Sampling, temperature and determinism",
@@ -4847,6 +5370,135 @@
       "r5"
      ],
      "referenceAnswer": "Temperature 0 makes the model pick the top token, but it's still not fully deterministic: batching on the provider's side and floating point differences can change which token wins when two are close, and the model can change between versions. So I wouldn't rely on sampling settings for correctness. I'd use the provider's structured output or JSON schema mode so the output has to match the schema, validate it in code, and retry or repair on failure. I'd set a sensible max tokens so it doesn't get cut off mid-object, which is a common cause of broken JSON, and pin the model version."
+    }
+   ]
+  },
+  {
+   "id": "llm-structured-output",
+   "track": "ai-engineer",
+   "title": "Structured output",
+   "domain": "llm-foundations",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "llm-sampling-decoding"
+   ],
+   "card": {
+    "summary": "When code consumes a model's answer, ask for a schema, enforce it, and validate it: free text that 'looks like JSON' breaks in production.",
+    "keyPoints": [
+     "Define a JSON schema with types, enums, and required fields; describe each field.",
+     "Use the provider's structured output or tool calling, which constrains decoding to the schema.",
+     "Validate every response in code anyway (Pydantic, Zod), and retry with the error message on failure.",
+     "Keep schemas flat and small; use enums instead of free strings where values are known.",
+     "Let the model say 'unknown' with a nullable field instead of forcing it to invent a value.",
+     "Low temperature helps consistency for extraction tasks."
+    ],
+    "example": "Invoice extraction returns {vendor, date, total, currency} with currency as an enum; a failed validation is sent back with the error and retried once before going to a human queue."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines a schema with types, enums and required fields",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "schema",
+      "json schema",
+      "enum",
+      "required",
+      "types"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses constrained decoding: structured output mode or tool calling",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "structured output",
+      "json mode",
+      "tool call",
+      "function call",
+      "constrain"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Validates in code and retries with the error",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "validat",
+      "pydantic",
+      "zod",
+      "retry",
+      "parse"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Allows unknown or null instead of invented values",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "null",
+      "unknown",
+      "nullable",
+      "invent"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Keeps outputs consistent: low temperature, small flat schemas",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "temperature",
+      "flat",
+      "simple schema",
+      "consistent"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Parsing free text with regex and hoping the format holds.",
+    "Trusting structured output mode and skipping validation.",
+    "Required fields that force the model to make up values."
+   ],
+   "followUps": [
+    "The model returns valid JSON with the wrong value. How do you catch that?",
+    "How do you version a schema that downstream code depends on?",
+    "What happens to streaming when you need structured output?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You need an LLM to extract fields from invoices into your database. How do you make the output reliable?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I define a JSON schema with typed, required fields like vendor, date, total, and currency as an enum, with a description for each. I use the provider's structured output or tool calling so decoding is constrained to the schema. I still validate every response in code with something like Pydantic, and if parsing or validation fails I retry once with the error message, then send it to a human queue. Fields the invoice might not have are nullable, so the model can say unknown instead of inventing a value. I keep the schema small and flat and use a low temperature for consistent extraction."
+    },
+    {
+     "id": "q2",
+     "prompt": "Why isn't 'respond in JSON' in the prompt enough?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Because it's only a request. The model can add prose around the JSON, miss a required field, use the wrong types, or cut off mid-object at the token limit. Structured output or tool calling constrains decoding so the result follows the schema, and I still validate it in code and retry with the parse error, because valid JSON can still contain wrong values."
     }
    ]
   },
@@ -6332,6 +6984,137 @@
    ]
   },
   {
+   "id": "prod-llm-observability",
+   "track": "ai-engineer",
+   "title": "LLM observability",
+   "domain": "production",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "eval-llm-evaluation"
+   ],
+   "card": {
+    "summary": "LLM apps fail quietly: the request succeeds but the answer is bad. Trace every call, track cost and latency, and score quality on live traffic.",
+    "keyPoints": [
+     "Trace each request: prompt, model, parameters, retrieved context, tool calls, output, as one trace with spans.",
+     "Track tokens, cost, and latency per feature and per user, including time to first token.",
+     "Log the prompt version and model version so regressions can be traced to a change.",
+     "Collect user feedback (thumbs, edits, retries) as a quality signal.",
+     "Score a sample of live traffic with automated evals and alert on drops.",
+     "Redact personal data before logging; set retention.",
+     "Turn bad traces into new eval cases."
+    ],
+    "example": "A dashboard shows cost per conversation by feature; a spike traced to a new prompt version that tripled retrieved context, rolled back in an hour."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Traces each request with prompt, context, tool calls and output",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "trace",
+      "span",
+      "log",
+      "prompt",
+      "tool call"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Tracks tokens, cost and latency",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "token",
+      "cost",
+      "latency",
+      "time to first token"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Monitors quality: user feedback and evals on live traffic",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "feedback",
+      "thumbs",
+      "online eval",
+      "sample",
+      "quality",
+      "alert"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Versions prompts and models to trace regressions",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "version",
+      "regression",
+      "roll back",
+      "rollback"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles privacy: redaction, retention",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "redact",
+      "pii",
+      "personal data",
+      "retention",
+      "privacy"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Only monitoring HTTP errors, which miss bad answers entirely.",
+    "Logging prompts with personal data unredacted.",
+    "Changing prompts without recording versions."
+   ],
+   "followUps": [
+    "Which three metrics go on the on-call dashboard?",
+    "How do you sample traffic for evaluation without a big bill?",
+    "A user reports a bad answer from last Tuesday. How do you find it?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What would you monitor for an LLM feature in production?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd trace every request as one trace with spans: the prompt, model and parameters, retrieved context, each tool call, and the output. I'd track tokens, cost, and latency, including time to first token, per feature. HTTP errors miss bad answers, so for quality I collect user feedback like thumbs and retries, and run automated evals on a sample of live traffic with an alert when scores drop. Every trace records the prompt version and model version so a regression can be traced and rolled back. Personal data is redacted before logging, with a retention limit."
+    },
+    {
+     "id": "q2",
+     "prompt": "Costs for our AI feature doubled overnight with no traffic change. How do you investigate?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "I'd look at tokens per request in the dashboard, split into input and output, and find when it jumped. Then I'd compare against deploys: a new prompt version, a model change, or more retrieved context. Traces from before and after show exactly what grew, for example more tool calls per request or a loop. Once found, I roll back the version and add a cost alert."
+    }
+   ]
+  },
+  {
    "id": "prod-prompt-injection-safety",
    "track": "ai-engineer",
    "title": "Prompt injection and safety",
@@ -6604,6 +7387,136 @@
    ]
   },
   {
+   "id": "rag-failure-modes",
+   "track": "ai-engineer",
+   "title": "RAG failure modes",
+   "domain": "rag",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "rag-chunking-retrieval"
+   ],
+   "card": {
+    "summary": "RAG fails in predictable places: the answer isn't indexed, retrieval misses it, the context buries it, or the model ignores it. Diagnose by stage.",
+    "keyPoints": [
+     "Missing content: the answer isn't in the corpus, or ingestion dropped it (tables, PDFs, images).",
+     "Retrieval miss: semantic search fails on exact terms like codes and names; add keyword (hybrid) search.",
+     "Ranking miss: the right chunk is at position 15; add a reranker or raise top k.",
+     "Lost in the middle: long, noisy context buries the key chunk.",
+     "Ignored context: the model answers from its own knowledge; require citations and grounding.",
+     "Stale or conflicting documents: dedupe, prefer newer versions with metadata.",
+     "Multi-hop questions need query decomposition or several retrieval rounds."
+    ],
+    "example": "Questions about error code E1043 failed because embeddings treat codes as noise; adding BM25 to a hybrid search fixed 80% of them."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Splits failures by stage: ingestion, retrieval, ranking, generation",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "stage",
+      "ingestion",
+      "retrieval",
+      "generation",
+      "pipeline"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Fixes exact-term misses with hybrid or keyword search",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "hybrid",
+      "keyword",
+      "bm25",
+      "exact"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Fixes ranking with a reranker or top k",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "rerank",
+      "top k",
+      "ranking"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Addresses context problems: too long, noisy, lost in the middle, ignored",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "lost in the middle",
+      "noisy",
+      "too long",
+      "ignore",
+      "citation",
+      "grounding"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles stale, duplicate or multi-hop cases",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "stale",
+      "duplicate",
+      "conflict",
+      "multi-hop",
+      "decompos"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Changing the prompt when the right chunk was never retrieved.",
+    "Stuffing 30 chunks into context hoping one is right.",
+    "Ignoring that PDF tables were lost during ingestion."
+   ],
+   "followUps": [
+    "How would you build a test set to catch these failures automatically?",
+    "How do you handle a question that needs facts from two documents?",
+    "Two documents disagree. Which does the bot trust?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What are the common ways a RAG system fails, and how do you fix each?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I think about it by stage of the pipeline. At ingestion, the answer may never get indexed, for example tables in PDFs are lost, so I check what was actually stored. At retrieval, embeddings miss exact terms like product codes, which hybrid search with BM25 keyword matching fixes. At ranking, the right chunk is found but too far down, so a reranker or a larger top k helps. At generation, the context can be too long and noisy so the key chunk is lost in the middle, or the model ignores context and answers from memory, so I trim the context and require citations and grounding. Stale or duplicate documents need versioning, and multi-hop questions need query decomposition."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our RAG bot can't answer questions about specific error codes, though they're in the docs. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "Likely a retrieval problem. Embeddings capture meaning, not exact strings, so a code like E1043 looks like noise and the right chunk isn't retrieved. I'd confirm by checking what the retrieval stage returned for those questions. The fix is hybrid search: combine vector search with keyword search like BM25 so exact matches score high, then rerank the merged results so the best chunk lands in the top k. I'd also check ingestion kept the codes intact."
+    }
+   ]
+  },
+  {
    "id": "rag-pipeline-basics",
    "track": "ai-engineer",
    "title": "Retrieval-augmented generation",
@@ -6736,6 +7649,138 @@
       "r2"
      ],
      "referenceAnswer": "First I'd split the problem. For a set of failing questions, I look at what was retrieved: was the right chunk in the top results at all? If not, it's a retrieval problem: chunking that splits the answer, a query that needs keyword search, missing metadata filters, or too small a top k, and a reranker often helps. If the right chunk was retrieved but the answer is still wrong, it's generation: the prompt may not force grounding, the context may be too long and noisy, or the model is mixing in its own knowledge. I'd require citations, tell it to say it doesn't know, and build an evaluation set from these failures so fixes are measured."
+    }
+   ]
+  },
+  {
+   "id": "rag-vector-indexes",
+   "track": "ai-engineer",
+   "title": "Vector indexes",
+   "domain": "rag",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "llm-embeddings-similarity"
+   ],
+   "card": {
+    "summary": "Exact nearest-neighbor search is too slow at scale, so vector databases use approximate indexes like HNSW and IVF that trade a little recall for a lot of speed.",
+    "keyPoints": [
+     "Exact (flat) search compares the query with every vector: fine for tens of thousands, too slow for millions.",
+     "HNSW: a layered graph of neighbors; fast and high recall, but memory-hungry and slower to build.",
+     "IVF: cluster vectors and search only the nearest clusters; nprobe trades recall for speed.",
+     "Quantization (PQ, int8) shrinks vectors to fit memory at some cost in accuracy.",
+     "Measure recall@k against exact search, plus latency and memory, when tuning.",
+     "Filters on metadata interact with the index: pre-filtering can break graph search, post-filtering can return too few results.",
+     "pgvector keeps vectors next to relational data; dedicated stores scale further."
+    ],
+    "example": "Ten million chunks in HNSW with ef_search 100 reach 0.97 recall@10 at 15 ms; dropping to 40 halves latency at 0.92 recall."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains exact search doesn't scale and ANN trades recall for speed",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "approximate",
+      "ann",
+      "exact",
+      "brute force",
+      "flat",
+      "recall"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes HNSW (graph) and its trade-offs",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "hnsw",
+      "graph",
+      "neighbors",
+      "memory"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Describes IVF clustering or quantization",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "ivf",
+      "cluster",
+      "nprobe",
+      "quantiz",
+      "pq"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Tunes with recall@k, latency and memory measurements",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "recall@k",
+      "recall at k",
+      "latency",
+      "benchmark",
+      "measure"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles metadata filtering with the index",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "filter",
+      "metadata",
+      "pre-filter",
+      "post-filter"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Assuming the vector database returns the true nearest neighbors.",
+    "Tuning for speed without measuring recall.",
+    "Filtering after search and getting two results instead of ten."
+   ],
+   "followUps": [
+    "Would you use pgvector or a dedicated vector database? Why?",
+    "How do you handle updates and deletes in an HNSW index?",
+    "Recall is fine but answers are still bad. What next?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does a vector database find similar vectors quickly among millions?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Exact search compares the query with every vector, which is brute force and too slow at millions, so vector databases use approximate nearest neighbor indexes that trade a bit of recall for speed. HNSW builds a layered graph where each vector links to its neighbors and search walks the graph greedily; it's fast with high recall but uses a lot of memory. IVF clusters the vectors and only searches the closest clusters, where nprobe sets the trade-off, and quantization like PQ compresses vectors to save memory. I tune by measuring recall@k against exact search along with latency and memory. Metadata filters need care, because filtering after the search can leave too few results."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your vector search got slow as the corpus grew to 20 million chunks. What do you look at?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r4",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "First I measure where time goes: latency per query, whether the index fits in memory, and current recall@k against an exact baseline on a sample. If it's an HNSW graph that no longer fits in memory, I'd add quantization or shard it. I'd tune search parameters like ef_search or nprobe on IVF clusters while watching recall. I'd also check filters: a selective metadata filter can make the graph search do far more work, so partitioning by tenant may help."
     }
    ]
   },

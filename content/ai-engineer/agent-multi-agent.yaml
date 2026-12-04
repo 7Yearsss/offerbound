@@ -1,0 +1,69 @@
+id: agent-multi-agent
+title: Multi-agent systems
+domain: agents
+level: [senior]
+importance: 2
+prerequisites: [agent-loops-planning]
+status: draft
+
+card:
+  summary: "Several agents can split a task, work in parallel, or check each other, but every hand-off loses context and adds cost. Use them when one agent's context or tools genuinely get too crowded."
+  key_points:
+    - "Orchestrator and workers: one agent plans and delegates subtasks to workers, then combines results."
+    - "Benefits: parallel work, a focused context and tool set per agent, separation of roles."
+    - "Costs: more tokens, more latency, lost context at hand-offs, harder debugging."
+    - "Hand-offs need explicit briefs: goal, inputs, expected output format."
+    - "Checker or critic agents can review work, but share the same blind spots."
+    - "Start with a single agent and split only when measurements show it struggling."
+    - "Trace every agent's calls to debug the whole run."
+  example: "A research system has an orchestrator that spawns three searchers on different sub-questions in parallel and a writer that merges their notes with citations."
+
+rubric:
+  - { id: r1, text: "Describes an orchestrator delegating to worker agents", weight: 3, core: true, keywords: ["orchestrat", "worker", "delegat", "sub-agent", "subagent"] }
+  - { id: r2, text: "Names benefits: parallelism, focused context and tools", weight: 2, keywords: ["parallel", "focused", "specializ", "own context", "separate"] }
+  - { id: r3, text: "Names costs: tokens, latency, lost context, debugging", weight: 3, core: true, keywords: ["cost", "tokens", "latency", "lose context", "lost context", "debug"] }
+  - { id: r4, text: "Starts with one agent and splits only when needed", weight: 2, keywords: ["single agent", "one agent", "start simple", "only when"] }
+  - { id: r5, text: "Uses explicit hand-off briefs and tracing", weight: 1, keywords: ["brief", "hand-off", "handoff", "trace"] }
+
+common_mistakes:
+  - "Building five agents where one prompt would do."
+  - "Hand-offs that pass a vague one-line task."
+  - "No tracing, so nobody knows which agent went wrong."
+
+follow_ups:
+  - "Two workers return contradicting results. What does the orchestrator do?"
+  - "How do you control cost in a system that spawns agents dynamically?"
+  - "When does a critic agent actually improve quality?"
+
+questions:
+  - id: q1
+    prompt: "When would you use multiple agents instead of one, and what are the trade-offs?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd start with a single agent and only split when it's clearly struggling, for example its
+      context is overloaded with too many tools or the task has independent parts. Then an
+      orchestrator plans the work and delegates subtasks to worker agents, which can run in
+      parallel, each with a focused context and its own tools, and the orchestrator combines the
+      results. The costs are real: more tokens and latency, lost context at every hand-off, and
+      harder debugging. So each hand-off gets an explicit brief with the goal, inputs, and output
+      format, and I trace every agent's calls.
+
+  - id: q2
+    prompt: "Design a system that researches a topic across many sources and writes a report."
+    difficulty: 3
+    time_sec: 210
+    rubric: [r1, r2, r5, r3]
+    reference_answer: >
+      An orchestrator agent breaks the topic into sub-questions and delegates each to a worker
+      agent, so the searches run in parallel and each worker has a focused context with only
+      search and fetch tools. Each worker gets a brief with its question and must return notes
+      with source citations in a fixed format. A writer agent then merges the notes into the
+      report. I'd cap the number of workers and the tokens per worker to control cost, and trace
+      every call so a bad section can be traced to the worker that produced it.
+
+sources:
+  - "Anthropic: How we built our multi-agent research system — https://www.anthropic.com/engineering/built-multi-agent-research-system"
+  - "Anthropic: Building effective agents — https://www.anthropic.com/research/building-effective-agents"
+  - "Wu et al., AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation (2023) — https://arxiv.org/abs/2308.08155"

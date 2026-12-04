@@ -1,0 +1,66 @@
+id: llm-structured-output
+title: Structured output
+domain: llm-foundations
+level: [junior, mid, senior]
+importance: 2
+prerequisites: [llm-sampling-decoding]
+status: draft
+
+card:
+  summary: "When code consumes a model's answer, ask for a schema, enforce it, and validate it: free text that 'looks like JSON' breaks in production."
+  key_points:
+    - "Define a JSON schema with types, enums, and required fields; describe each field."
+    - "Use the provider's structured output or tool calling, which constrains decoding to the schema."
+    - "Validate every response in code anyway (Pydantic, Zod), and retry with the error message on failure."
+    - "Keep schemas flat and small; use enums instead of free strings where values are known."
+    - "Let the model say 'unknown' with a nullable field instead of forcing it to invent a value."
+    - "Low temperature helps consistency for extraction tasks."
+  example: "Invoice extraction returns {vendor, date, total, currency} with currency as an enum; a failed validation is sent back with the error and retried once before going to a human queue."
+
+rubric:
+  - { id: r1, text: "Defines a schema with types, enums and required fields", weight: 3, core: true, keywords: ["schema", "json schema", "enum", "required", "types"] }
+  - { id: r2, text: "Uses constrained decoding: structured output mode or tool calling", weight: 2, core: true, keywords: ["structured output", "json mode", "tool call", "function call", "constrain"] }
+  - { id: r3, text: "Validates in code and retries with the error", weight: 3, core: true, keywords: ["validat", "pydantic", "zod", "retry", "parse"] }
+  - { id: r4, text: "Allows unknown or null instead of invented values", weight: 1, keywords: ["null", "unknown", "nullable", "invent"] }
+  - { id: r5, text: "Keeps outputs consistent: low temperature, small flat schemas", weight: 1, keywords: ["temperature", "flat", "simple schema", "consistent"] }
+
+common_mistakes:
+  - "Parsing free text with regex and hoping the format holds."
+  - "Trusting structured output mode and skipping validation."
+  - "Required fields that force the model to make up values."
+
+follow_ups:
+  - "The model returns valid JSON with the wrong value. How do you catch that?"
+  - "How do you version a schema that downstream code depends on?"
+  - "What happens to streaming when you need structured output?"
+
+questions:
+  - id: q1
+    prompt: "You need an LLM to extract fields from invoices into your database. How do you make the output reliable?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I define a JSON schema with typed, required fields like vendor, date, total, and currency as
+      an enum, with a description for each. I use the provider's structured output or tool calling
+      so decoding is constrained to the schema. I still validate every response in code with
+      something like Pydantic, and if parsing or validation fails I retry once with the error
+      message, then send it to a human queue. Fields the invoice might not have are nullable, so
+      the model can say unknown instead of inventing a value. I keep the schema small and flat and
+      use a low temperature for consistent extraction.
+
+  - id: q2
+    prompt: "Why isn't 'respond in JSON' in the prompt enough?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2, r3]
+    reference_answer: >
+      Because it's only a request. The model can add prose around the JSON, miss a required field,
+      use the wrong types, or cut off mid-object at the token limit. Structured output or tool
+      calling constrains decoding so the result follows the schema, and I still validate it in
+      code and retry with the parse error, because valid JSON can still contain wrong values.
+
+sources:
+  - "OpenAI: Structured Outputs — https://platform.openai.com/docs/guides/structured-outputs"
+  - "Anthropic: Tool use — https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview"
+  - "Pydantic documentation — https://docs.pydantic.dev/latest/"

@@ -12,33 +12,33 @@ domains:
       - { id: llm-tokens-context, priority: p0, status: draft }
       - { id: llm-sampling-decoding, priority: p0, status: draft }
       - { id: llm-embeddings-similarity, priority: p0, status: draft }
-      - { id: llm-prompting-vs-rag-vs-finetuning, priority: p1, status: todo }
-      - { id: llm-structured-output, priority: p1, status: todo }
+      - { id: llm-prompting-vs-rag-vs-finetuning, priority: p1, status: draft }
+      - { id: llm-structured-output, priority: p1, status: draft }
 
   - id: rag
     title: Retrieval (RAG)
     points:
       - { id: rag-pipeline-basics, priority: p0, status: draft }
       - { id: rag-chunking-retrieval, priority: p0, status: draft }
-      - { id: rag-vector-indexes, priority: p1, status: todo }
-      - { id: rag-failure-modes, priority: p1, status: todo }
+      - { id: rag-vector-indexes, priority: p1, status: draft }
+      - { id: rag-failure-modes, priority: p1, status: draft }
 
   - id: agents
     title: Agents & tools
     points:
       - { id: agent-tool-calling, priority: p0, status: draft }
-      - { id: agent-loops-planning, priority: p1, status: todo }
-      - { id: agent-multi-agent, priority: p1, status: todo }
+      - { id: agent-loops-planning, priority: p1, status: draft }
+      - { id: agent-multi-agent, priority: p1, status: draft }
 
   - id: evals
     title: Evaluation
     points:
       - { id: eval-llm-evaluation, priority: p0, status: draft }
-      - { id: eval-hallucination, priority: p1, status: todo }
+      - { id: eval-hallucination, priority: p1, status: draft }
 
   - id: production
     title: LLMs in production
     points:
       - { id: prod-latency-cost, priority: p0, status: draft }
       - { id: prod-prompt-injection-safety, priority: p0, status: draft }
-      - { id: prod-llm-observability, priority: p1, status: todo }
+      - { id: prod-llm-observability, priority: p1, status: draft }

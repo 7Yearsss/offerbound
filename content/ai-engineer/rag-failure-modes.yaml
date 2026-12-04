@@ -1,0 +1,69 @@
+id: rag-failure-modes
+title: RAG failure modes
+domain: rag
+level: [mid, senior]
+importance: 2
+prerequisites: [rag-chunking-retrieval]
+status: draft
+
+card:
+  summary: "RAG fails in predictable places: the answer isn't indexed, retrieval misses it, the context buries it, or the model ignores it. Diagnose by stage."
+  key_points:
+    - "Missing content: the answer isn't in the corpus, or ingestion dropped it (tables, PDFs, images)."
+    - "Retrieval miss: semantic search fails on exact terms like codes and names; add keyword (hybrid) search."
+    - "Ranking miss: the right chunk is at position 15; add a reranker or raise top k."
+    - "Lost in the middle: long, noisy context buries the key chunk."
+    - "Ignored context: the model answers from its own knowledge; require citations and grounding."
+    - "Stale or conflicting documents: dedupe, prefer newer versions with metadata."
+    - "Multi-hop questions need query decomposition or several retrieval rounds."
+  example: "Questions about error code E1043 failed because embeddings treat codes as noise; adding BM25 to a hybrid search fixed 80% of them."
+
+rubric:
+  - { id: r1, text: "Splits failures by stage: ingestion, retrieval, ranking, generation", weight: 3, core: true, keywords: ["stage", "ingestion", "retrieval", "generation", "pipeline"] }
+  - { id: r2, text: "Fixes exact-term misses with hybrid or keyword search", weight: 2, core: true, keywords: ["hybrid", "keyword", "bm25", "exact"] }
+  - { id: r3, text: "Fixes ranking with a reranker or top k", weight: 2, keywords: ["rerank", "top k", "ranking"] }
+  - { id: r4, text: "Addresses context problems: too long, noisy, lost in the middle, ignored", weight: 2, keywords: ["lost in the middle", "noisy", "too long", "ignore", "citation", "grounding"] }
+  - { id: r5, text: "Handles stale, duplicate or multi-hop cases", weight: 1, keywords: ["stale", "duplicate", "conflict", "multi-hop", "decompos"] }
+
+common_mistakes:
+  - "Changing the prompt when the right chunk was never retrieved."
+  - "Stuffing 30 chunks into context hoping one is right."
+  - "Ignoring that PDF tables were lost during ingestion."
+
+follow_ups:
+  - "How would you build a test set to catch these failures automatically?"
+  - "How do you handle a question that needs facts from two documents?"
+  - "Two documents disagree. Which does the bot trust?"
+
+questions:
+  - id: q1
+    prompt: "What are the common ways a RAG system fails, and how do you fix each?"
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I think about it by stage of the pipeline. At ingestion, the answer may never get indexed,
+      for example tables in PDFs are lost, so I check what was actually stored. At retrieval,
+      embeddings miss exact terms like product codes, which hybrid search with BM25 keyword
+      matching fixes. At ranking, the right chunk is found but too far down, so a reranker or a
+      larger top k helps. At generation, the context can be too long and noisy so the key chunk
+      is lost in the middle, or the model ignores context and answers from memory, so I trim the
+      context and require citations and grounding. Stale or duplicate documents need versioning,
+      and multi-hop questions need query decomposition.
+
+  - id: q2
+    prompt: "Our RAG bot can't answer questions about specific error codes, though they're in the docs. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1, r3]
+    reference_answer: >
+      Likely a retrieval problem. Embeddings capture meaning, not exact strings, so a code like
+      E1043 looks like noise and the right chunk isn't retrieved. I'd confirm by checking what the
+      retrieval stage returned for those questions. The fix is hybrid search: combine vector search
+      with keyword search like BM25 so exact matches score high, then rerank the merged results so
+      the best chunk lands in the top k. I'd also check ingestion kept the codes intact.
+
+sources:
+  - "Barnett et al., Seven Failure Points When Engineering a RAG System (2024) — https://arxiv.org/abs/2401.05856"
+  - "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023) — https://arxiv.org/abs/2307.03172"
+  - "Anthropic: Contextual Retrieval — https://www.anthropic.com/news/contextual-retrieval"

@@ -1,0 +1,68 @@
+id: eval-hallucination
+title: Hallucination
+domain: evals
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [eval-llm-evaluation]
+status: draft
+
+card:
+  summary: "Models produce fluent text that isn't true. You can't remove it entirely, but you can ground answers, let the model abstain, and measure how often it happens."
+  key_points:
+    - "Causes: missing knowledge, pressure to answer, ambiguous questions, long noisy context."
+    - "Ground answers in retrieved sources and require citations for each claim."
+    - "Give the model a way out: instruct it to say it doesn't know when the sources don't answer."
+    - "Check faithfulness: does every claim in the answer appear in the context?"
+    - "Use an LLM judge or NLI model for faithfulness at scale, spot-checked by humans."
+    - "Lower temperature reduces variance but doesn't fix missing knowledge."
+    - "Show sources in the UI so users can verify."
+  example: "A legal assistant must quote the clause for every statement; answers with an unsupported claim are flagged by a judge model and the rate is tracked weekly."
+
+rubric:
+  - { id: r1, text: "Explains causes: missing knowledge, pressure to answer, noisy context", weight: 2, keywords: ["missing knowledge", "doesn't know", "pressure", "plausible", "noisy", "fluent"] }
+  - { id: r2, text: "Grounds answers in sources with citations", weight: 3, core: true, keywords: ["ground", "cite", "citation", "sources", "retriev"] }
+  - { id: r3, text: "Lets the model abstain or say it doesn't know", weight: 2, core: true, keywords: ["abstain", "don't know", "not sure", "say so"] }
+  - { id: r4, text: "Measures faithfulness with judges or checks against context", weight: 3, core: true, keywords: ["faithful", "judge", "measure", "eval", "supported"] }
+  - { id: r5, text: "Mentions UI or decoding measures: show sources, temperature", weight: 1, keywords: ["temperature", "ui", "show sources", "verify"] }
+
+common_mistakes:
+  - "Believing a lower temperature cures hallucination."
+  - "No 'I don't know' path, so the model always answers."
+  - "Measuring only answer quality, not whether claims are supported."
+
+follow_ups:
+  - "How do you measure hallucination rate without labeling everything by hand?"
+  - "The model cites a source, but the source doesn't say that. How do you catch it?"
+  - "Users want an answer every time. How do you balance abstaining?"
+
+questions:
+  - id: q1
+    prompt: "How do you reduce and measure hallucinations in an LLM product?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Hallucinations happen when the model lacks the knowledge but feels pressure to answer, or the
+      context is noisy, so it produces something fluent and plausible. To reduce them I ground
+      answers in retrieved sources and require a citation for each claim, and I tell the model to
+      say it doesn't know when the sources don't cover the question. To measure, I check
+      faithfulness: is every claim supported by the context? An LLM judge can score that at scale,
+      spot-checked by humans, tracked as a rate. In the UI I show sources so users can verify.
+      Lowering temperature helps consistency but not missing knowledge.
+
+  - id: q2
+    prompt: "Our chatbot confidently invented a refund policy. What would you change?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Policy answers must be grounded, so I'd retrieve the actual policy documents and require the
+      answer to cite them. If nothing relevant is retrieved, the model should say it doesn't know
+      and hand off to a human. Then I'd add this case and similar ones to an eval set and measure
+      faithfulness, checking every claim against the sources with a judge model, so we know the
+      fix works and catch regressions.
+
+sources:
+  - "Ji et al., Survey of Hallucination in Natural Language Generation (2022) — https://arxiv.org/abs/2202.03629"
+  - "Anthropic: Reduce hallucinations — https://docs.anthropic.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+  - "Es et al., RAGAS: Automated Evaluation of Retrieval Augmented Generation (2023) — https://arxiv.org/abs/2309.15217"

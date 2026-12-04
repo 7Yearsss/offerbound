@@ -1,0 +1,69 @@
+id: rag-vector-indexes
+title: Vector indexes
+domain: rag
+level: [mid, senior]
+importance: 2
+prerequisites: [llm-embeddings-similarity]
+status: draft
+
+card:
+  summary: "Exact nearest-neighbor search is too slow at scale, so vector databases use approximate indexes like HNSW and IVF that trade a little recall for a lot of speed."
+  key_points:
+    - "Exact (flat) search compares the query with every vector: fine for tens of thousands, too slow for millions."
+    - "HNSW: a layered graph of neighbors; fast and high recall, but memory-hungry and slower to build."
+    - "IVF: cluster vectors and search only the nearest clusters; nprobe trades recall for speed."
+    - "Quantization (PQ, int8) shrinks vectors to fit memory at some cost in accuracy."
+    - "Measure recall@k against exact search, plus latency and memory, when tuning."
+    - "Filters on metadata interact with the index: pre-filtering can break graph search, post-filtering can return too few results."
+    - "pgvector keeps vectors next to relational data; dedicated stores scale further."
+  example: "Ten million chunks in HNSW with ef_search 100 reach 0.97 recall@10 at 15 ms; dropping to 40 halves latency at 0.92 recall."
+
+rubric:
+  - { id: r1, text: "Explains exact search doesn't scale and ANN trades recall for speed", weight: 3, core: true, keywords: ["approximate", "ann", "exact", "brute force", "flat", "recall"] }
+  - { id: r2, text: "Describes HNSW (graph) and its trade-offs", weight: 2, core: true, keywords: ["hnsw", "graph", "neighbors", "memory"] }
+  - { id: r3, text: "Describes IVF clustering or quantization", weight: 2, keywords: ["ivf", "cluster", "nprobe", "quantiz", "pq"] }
+  - { id: r4, text: "Tunes with recall@k, latency and memory measurements", weight: 2, core: true, keywords: ["recall@k", "recall at k", "latency", "benchmark", "measure"] }
+  - { id: r5, text: "Handles metadata filtering with the index", weight: 1, keywords: ["filter", "metadata", "pre-filter", "post-filter"] }
+
+common_mistakes:
+  - "Assuming the vector database returns the true nearest neighbors."
+  - "Tuning for speed without measuring recall."
+  - "Filtering after search and getting two results instead of ten."
+
+follow_ups:
+  - "Would you use pgvector or a dedicated vector database? Why?"
+  - "How do you handle updates and deletes in an HNSW index?"
+  - "Recall is fine but answers are still bad. What next?"
+
+questions:
+  - id: q1
+    prompt: "How does a vector database find similar vectors quickly among millions?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Exact search compares the query with every vector, which is brute force and too slow at
+      millions, so vector databases use approximate nearest neighbor indexes that trade a bit of
+      recall for speed. HNSW builds a layered graph where each vector links to its neighbors and
+      search walks the graph greedily; it's fast with high recall but uses a lot of memory. IVF
+      clusters the vectors and only searches the closest clusters, where nprobe sets the trade-off,
+      and quantization like PQ compresses vectors to save memory. I tune by measuring recall@k
+      against exact search along with latency and memory. Metadata filters need care, because
+      filtering after the search can leave too few results.
+
+  - id: q2
+    prompt: "Your vector search got slow as the corpus grew to 20 million chunks. What do you look at?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r4, r2, r3, r5]
+    reference_answer: >
+      First I measure where time goes: latency per query, whether the index fits in memory, and
+      current recall@k against an exact baseline on a sample. If it's an HNSW graph that no longer
+      fits in memory, I'd add quantization or shard it. I'd tune search parameters like ef_search
+      or nprobe on IVF clusters while watching recall. I'd also check filters: a selective metadata
+      filter can make the graph search do far more work, so partitioning by tenant may help.
+
+sources:
+  - "Malkov & Yashunin, Efficient and robust approximate nearest neighbor search using HNSW graphs (2016) — https://arxiv.org/abs/1603.09320"
+  - "Faiss wiki: Guidelines to choose an index — https://github.com/facebookresearch/faiss/wiki/Guidelines-to-choose-an-index"
+  - "pgvector README — https://github.com/pgvector/pgvector"

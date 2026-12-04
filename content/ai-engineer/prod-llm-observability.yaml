@@ -1,0 +1,67 @@
+id: prod-llm-observability
+title: LLM observability
+domain: production
+level: [mid, senior]
+importance: 2
+prerequisites: [eval-llm-evaluation]
+status: draft
+
+card:
+  summary: "LLM apps fail quietly: the request succeeds but the answer is bad. Trace every call, track cost and latency, and score quality on live traffic."
+  key_points:
+    - "Trace each request: prompt, model, parameters, retrieved context, tool calls, output, as one trace with spans."
+    - "Track tokens, cost, and latency per feature and per user, including time to first token."
+    - "Log the prompt version and model version so regressions can be traced to a change."
+    - "Collect user feedback (thumbs, edits, retries) as a quality signal."
+    - "Score a sample of live traffic with automated evals and alert on drops."
+    - "Redact personal data before logging; set retention."
+    - "Turn bad traces into new eval cases."
+  example: "A dashboard shows cost per conversation by feature; a spike traced to a new prompt version that tripled retrieved context, rolled back in an hour."
+
+rubric:
+  - { id: r1, text: "Traces each request with prompt, context, tool calls and output", weight: 3, core: true, keywords: ["trace", "span", "log", "prompt", "tool call"] }
+  - { id: r2, text: "Tracks tokens, cost and latency", weight: 2, core: true, keywords: ["token", "cost", "latency", "time to first token"] }
+  - { id: r3, text: "Monitors quality: user feedback and evals on live traffic", weight: 3, core: true, keywords: ["feedback", "thumbs", "online eval", "sample", "quality", "alert"] }
+  - { id: r4, text: "Versions prompts and models to trace regressions", weight: 1, keywords: ["version", "regression", "roll back", "rollback"] }
+  - { id: r5, text: "Handles privacy: redaction, retention", weight: 1, keywords: ["redact", "pii", "personal data", "retention", "privacy"] }
+
+common_mistakes:
+  - "Only monitoring HTTP errors, which miss bad answers entirely."
+  - "Logging prompts with personal data unredacted."
+  - "Changing prompts without recording versions."
+
+follow_ups:
+  - "Which three metrics go on the on-call dashboard?"
+  - "How do you sample traffic for evaluation without a big bill?"
+  - "A user reports a bad answer from last Tuesday. How do you find it?"
+
+questions:
+  - id: q1
+    prompt: "What would you monitor for an LLM feature in production?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd trace every request as one trace with spans: the prompt, model and parameters, retrieved
+      context, each tool call, and the output. I'd track tokens, cost, and latency, including time
+      to first token, per feature. HTTP errors miss bad answers, so for quality I collect user
+      feedback like thumbs and retries, and run automated evals on a sample of live traffic with
+      an alert when scores drop. Every trace records the prompt version and model version so a
+      regression can be traced and rolled back. Personal data is redacted before logging, with a
+      retention limit.
+
+  - id: q2
+    prompt: "Costs for our AI feature doubled overnight with no traffic change. How do you investigate?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r4, r1]
+    reference_answer: >
+      I'd look at tokens per request in the dashboard, split into input and output, and find when
+      it jumped. Then I'd compare against deploys: a new prompt version, a model change, or more
+      retrieved context. Traces from before and after show exactly what grew, for example more tool
+      calls per request or a loop. Once found, I roll back the version and add a cost alert.
+
+sources:
+  - "OpenTelemetry: Semantic conventions for generative AI — https://opentelemetry.io/docs/specs/semconv/gen-ai/"
+  - "Langfuse documentation: Tracing — https://langfuse.com/docs/tracing"
+  - "Hamel Husain: Your AI Product Needs Evals — https://hamel.dev/blog/posts/evals/"
