@@ -209,7 +209,7 @@ final class SpeechSession {
         elapsed = Date.now.timeIntervalSince(startedAt)
         let silence = Date.now.timeIntervalSince(lastVoiceAt)
         isPausing = silence > 1.2 && !transcript.isEmpty
-        if isMuted { return }
+        if isMuted || !Preferences.handsFree { return }
         if silence >= Self.endOfTurnWait(after: transcript) {
             teardown()
             phase = .finished

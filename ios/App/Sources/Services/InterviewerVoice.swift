@@ -29,7 +29,7 @@ final class InterviewerVoice: NSObject, AVSpeechSynthesizerDelegate {
         try? AVAudioSession.sharedInstance().setActive(true)
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.96
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.96 * Float(Preferences.voiceRate)
         utterance.postUtteranceDelay = 0.15
         self.onFinish = onFinish
         isSpeaking = true

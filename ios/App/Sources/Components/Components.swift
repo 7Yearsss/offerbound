@@ -57,8 +57,10 @@ struct RolePill: View {
 }
 
 struct AvatarButton: View {
+    var action: () -> Void = {}
+
     var body: some View {
-        Button {} label: {
+        Button(action: action) {
             Image(systemName: "person.fill")
                 .font(.subheadline)
                 .foregroundStyle(Palette.paper)

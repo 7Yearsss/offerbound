@@ -35,11 +35,11 @@ private struct ReducibleAnimation<V: Equatable>: ViewModifier {
 /// For state-driven feedback prefer `.sensoryFeedback`.
 @MainActor
 enum Haptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func soft() { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7) }
-    static func selection() { UISelectionFeedbackGenerator().selectionChanged() }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static func tap() { guard Preferences.haptics else { return }; UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func soft() { guard Preferences.haptics else { return }; UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7) }
+    static func selection() { guard Preferences.haptics else { return }; UISelectionFeedbackGenerator().selectionChanged() }
+    static func success() { guard Preferences.haptics else { return }; UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func warning() { guard Preferences.haptics else { return }; UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
 
 /// Type scale. System fonts so Dynamic Type works everywhere; rounded digits for numbers people watch change.

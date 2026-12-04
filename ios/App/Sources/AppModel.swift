@@ -42,12 +42,23 @@ final class AppModel {
     }
 
     func completeOnboarding(_ profile: UserProfile) {
+        updateProfile(profile)
+    }
+
+    func updateProfile(_ profile: UserProfile) {
         self.profile = profile
         trackID = profile.trackID
         if let data = try? JSONEncoder().encode(profile) { defaults.set(data, forKey: Self.profileKey) }
     }
 
-    func resetProfile() {
+    /// Back to onboarding; practice history stays.
+    func restartOnboarding() {
+        profile = nil
+        defaults.removeObject(forKey: Self.profileKey)
+    }
+
+    /// Removes the profile and every saved answer and interview.
+    func deleteAllData() {
         profile = nil
         defaults.removeObject(forKey: Self.profileKey)
         try? context.delete(model: Attempt.self)

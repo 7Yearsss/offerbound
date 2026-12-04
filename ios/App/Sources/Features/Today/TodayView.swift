@@ -7,6 +7,7 @@ struct TodayView: View {
     @State private var showRoles = false
     @State private var practising: Practice?
     @State private var showMock = false
+    @State private var showSettings = false
 
     private struct Practice: Identifiable {
         let point: ContentBundle.Point
@@ -46,6 +47,7 @@ struct TodayView: View {
                 .presentationDetents([.medium])
         }
         .fullScreenCover(isPresented: $showMock) { MockRoomView() }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .fullScreenCover(item: $practising) { practice in
             PracticeFlowView(point: practice.point, question: practice.question)
         }
@@ -71,7 +73,7 @@ struct TodayView: View {
             }
             Spacer()
             RolePill(role: snapshot.role) { showRoles = true }
-            AvatarButton()
+            AvatarButton { showSettings = true }
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)

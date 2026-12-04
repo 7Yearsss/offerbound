@@ -57,7 +57,13 @@ struct PracticeFlowView: View {
         }
         .motion(Motion.smooth, value: phase)
         .sensoryFeedback(.impact(weight: .light), trigger: phase)
-        .onAppear { speech.onTurnEnd = { finishAnswer(from: .speech) } }
+        .onAppear {
+            speech.onTurnEnd = { finishAnswer(from: .speech) }
+            if Preferences.autoRead { reader.speak(question.prompt) }
+        }
+        .onChange(of: index) { _, _ in
+            if Preferences.autoRead { reader.speak(question.prompt) }
+        }
         .onDisappear {
             speech.reset()
             reader.stop()
