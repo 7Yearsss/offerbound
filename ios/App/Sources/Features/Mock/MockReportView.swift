@@ -6,7 +6,7 @@ struct MockReportView: View {
     let report: MockInterview.Report
     let done: () -> Void
     @State private var shown = 0
-    @State private var open: String?
+    @State private var open: Int?
     @State private var retry: MockInterview.Slot?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,10 +29,11 @@ struct MockReportView: View {
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Questions").font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
-                        ForEach(Array(report.turns.enumerated()), id: \.element.id) { index, turn in
+                        // Keyed by position: the same question can come up twice in one session.
+                        ForEach(Array(report.turns.enumerated()), id: \.offset) { index, turn in
                             TurnCard(number: index + 1, turn: turn, isOpen: Binding(
-                                get: { open == turn.id },
-                                set: { open = $0 ? turn.id : nil }
+                                get: { open == index },
+                                set: { open = $0 ? index : nil }
                             )) { retry = turn.slot }
                         }
                     }
