@@ -28,6 +28,15 @@ final class ScreenshotTests: XCTestCase {
             settle()
         }
 
+        let search = app.textFields["Search topics"]
+        if search.waitForExistence(timeout: 3) {
+            search.tap()
+            search.typeText("cache")
+            settle()
+            snap("04b-path-search", app)
+            app.buttons["Clear search"].tap()
+        }
+
         tab("Progress", app)
         snap("05-progress", app)
         app.swipeUp()
