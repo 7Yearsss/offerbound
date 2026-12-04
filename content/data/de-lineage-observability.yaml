@@ -1,0 +1,64 @@
+id: de-lineage-observability
+title: Lineage and data observability
+domain: de-quality
+level: [mid, senior]
+importance: 2
+prerequisites: [de-data-quality-contracts]
+status: draft
+
+card:
+  summary: "When a dashboard number looks wrong, lineage shows every upstream table and job that fed it, and observability tells you which one changed: freshness, volume, schema or distribution."
+  key_points:
+    - "Lineage: a graph from sources through transformations to dashboards, ideally column-level."
+    - "Use it for impact analysis before changes and root cause after incidents."
+    - "Five pillars of data observability: freshness, volume, schema, distribution, lineage."
+    - "Collect lineage automatically from dbt, the orchestrator, or query logs (OpenLineage)."
+    - "Alert owners on anomalies, with downstream consumers listed."
+    - "A catalog with owners, descriptions and lineage helps people trust data."
+  example: "Revenue dropped on a dashboard; lineage showed one upstream source table whose volume fell 40% after a schema change, found in ten minutes."
+
+rubric:
+  - { id: r1, text: "Explains lineage as a graph from sources to consumers", weight: 3, core: true, keywords: ["lineage", "upstream", "downstream", "graph"] }
+  - { id: r2, text: "Uses lineage for impact analysis and root cause", weight: 2, keywords: ["impact analysis", "root cause", "before changing", "what breaks"] }
+  - { id: r3, text: "Names observability signals: freshness, volume, schema, distribution", weight: 3, core: true, keywords: ["freshness", "volume", "schema change", "distribution", "anomal"] }
+  - { id: r4, text: "Collects lineage automatically (dbt, OpenLineage)", weight: 1, keywords: ["openlineage", "dbt", "query log", "automatic"] }
+  - { id: r5, text: "Uses owners, catalogs and alerts", weight: 1, keywords: ["owner", "catalog", "alert"] }
+
+common_mistakes:
+  - "Hand-drawn lineage diagrams that go stale."
+  - "Changing a table without knowing who uses it."
+  - "Alerts with no owner."
+
+follow_ups:
+  - "Why does column-level lineage matter?"
+  - "How would you roll out ownership across hundreds of tables?"
+  - "What would you alert on first?"
+
+questions:
+  - id: q1
+    prompt: "A key metric on a dashboard looks wrong. How do you find the cause quickly?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd follow the lineage graph upstream from the dashboard through each transformation to the
+      sources, which is root cause analysis, and check observability signals at each step:
+      freshness, did a job run late; volume, did row counts drop; schema change, did a column
+      change; and distribution, did values shift. An anomaly in one upstream table usually explains
+      it. Lineage collected automatically from dbt or OpenLineage keeps the graph current, and the
+      catalog shows the owner to alert.
+
+  - id: q2
+    prompt: "You want to drop a column from a widely used table. How do you do it safely?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1, r5]
+    reference_answer: >
+      First impact analysis: use column-level lineage to find every downstream model, dashboard and
+      job that reads it. Then contact each owner from the catalog, agree on a migration, mark the
+      column deprecated with a date, and only drop it once lineage shows nothing reads it any more.
+
+sources:
+  - "OpenLineage documentation — https://openlineage.io/docs/"
+  - "Barr Moses: What is data observability? — https://www.montecarlodata.com/blog-what-is-data-observability/"
+  - "dbt: Documentation and lineage — https://docs.getdbt.com/docs/collaborate/documentation"

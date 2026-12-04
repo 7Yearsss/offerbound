@@ -1,0 +1,65 @@
+id: pm-technical-tradeoffs
+title: Working with engineering on trade-offs
+domain: pm-technical
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Technical PM questions test whether you can understand engineering constraints well enough to make good product trade-offs: speed versus quality, build versus buy, and when tech debt matters to users."
+  key_points:
+    - "Understand the options and their costs; ask engineers for the trade-offs, not just estimates."
+    - "Translate technical choices into user and business impact (latency, reliability, time to market)."
+    - "Build vs buy: core differentiator, cost, time, control, vendor risk."
+    - "Tech debt matters when it slows delivery or hurts users; quantify it."
+    - "MVP: what is the minimum that tests the riskiest assumption."
+    - "Decide with engineering, document the decision and its reasons."
+  example: "Engineering proposed rebuilding search; the PM quantified that slow search cost 4% of conversions, and they agreed on a vendor search service in three weeks instead of a six-month rebuild."
+
+rubric:
+  - { id: r1, text: "Seeks engineers' options and trade-offs, not only estimates", weight: 2, core: true, keywords: ["engineer", "options", "trade-off", "tradeoff", "ask"] }
+  - { id: r2, text: "Translates technical choices into user and business impact", weight: 3, core: true, keywords: ["user impact", "business impact", "conversion", "latency", "reliability", "time to market"] }
+  - { id: r3, text: "Weighs build vs buy", weight: 2, keywords: ["build vs buy", "build or buy", "vendor", "third-party", "differentiat"] }
+  - { id: r4, text: "Treats tech debt by its impact on delivery or users", weight: 2, keywords: ["tech debt", "technical debt", "slows", "quantif"] }
+  - { id: r5, text: "Defines an MVP or documents the decision", weight: 1, keywords: ["mvp", "minimum", "document", "decision"] }
+
+common_mistakes:
+  - "Treating estimates as negotiations."
+  - "Ignoring tech debt until delivery grinds to a halt."
+  - "Building something that could be bought in a week."
+
+follow_ups:
+  - "Engineering wants a quarter for a rewrite. How do you decide?"
+  - "How technical does a PM need to be?"
+  - "How do you push back on an estimate you think is too high?"
+
+questions:
+  - id: q1
+    prompt: "Engineering wants to spend a quarter paying down tech debt. How do you decide?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r4, r2, r5]
+    reference_answer: >
+      I'd ask the engineers which tech debt it is and what options exist, the trade-offs between a
+      full rewrite and targeted fixes. Then I try to quantify the impact: does it slow delivery,
+      like features taking twice as long, or does it hurt users through latency, reliability or
+      incidents, and what's that worth in business impact? If it's real, I'd rather fund it as a
+      steady share of capacity, or tie it to the next feature that touches that code. We make the
+      decision together and document it.
+
+  - id: q2
+    prompt: "Should we build our own analytics system or buy one?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r2, r1]
+    reference_answer: >
+      Build vs buy depends on whether it's a differentiator. Analytics usually isn't our core
+      product, so I'd lean towards a vendor: faster time to market and lower cost than engineers
+      building and maintaining it. I'd check with engineering the trade-offs around data control,
+      privacy and lock-in, and build only if a vendor can't meet a real requirement.
+
+sources:
+  - "Marty Cagan, Inspired: Product managers and engineers — https://www.svpg.com/inspired-how-to-create-products-customers-love/"
+  - "Martin Fowler: Technical Debt Quadrant — https://martinfowler.com/bliki/TechnicalDebtQuadrant.html"
+  - "Exponent: Technical PM interview questions — https://www.tryexponent.com/blog/technical-product-manager-interview-questions"

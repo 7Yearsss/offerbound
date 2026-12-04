@@ -1,0 +1,66 @@
+id: pm-favorite-product
+title: "Your favorite product"
+domain: pm-product-sense
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "'What's your favorite product?' tests whether you can explain why a product works: who it serves, the problem it solves better than alternatives, the design choices behind that, and what you'd improve."
+  key_points:
+    - "Pick a product you use and know well, not the most impressive one."
+    - "Name the target user and their core problem."
+    - "Explain why it wins against alternatives: specific design decisions, not 'it's simple'."
+    - "Connect to the business: how it grows and makes money."
+    - "Show critical thinking: one thing you'd improve and how you'd measure it."
+  example: "Duolingo: for casual learners whose problem is staying consistent; streaks, tiny lessons and reminders turn learning into a habit; growth from a free tier; I'd improve speaking practice, measured by speaking exercises completed per week."
+
+rubric:
+  - { id: r1, text: "Names the target user and their problem", weight: 3, core: true, keywords: ["user", "for people", "audience", "problem", "pain point"] }
+  - { id: r2, text: "Explains specific design decisions that make it work", weight: 3, core: true, keywords: ["design", "feature", "decision", "onboarding", "streak", "experience"] }
+  - { id: r3, text: "Compares with alternatives or competitors", weight: 2, keywords: ["alternative", "competitor", "compared", "better than", "instead of"] }
+  - { id: r4, text: "Connects to the business model or growth", weight: 1, keywords: ["business model", "monetiz", "revenue", "subscription", "growth", "free tier"] }
+  - { id: r5, text: "Suggests an improvement with a metric", weight: 2, keywords: ["improve", "would change", "metric", "measure"] }
+
+common_mistakes:
+  - "Gushing without explaining why it works."
+  - "Choosing an obscure product without explaining it."
+  - "No improvement, which looks uncritical."
+
+follow_ups:
+  - "Who is this product not for?"
+  - "How would a competitor beat it?"
+  - "What would you build next if you were the PM?"
+
+questions:
+  - id: q1
+    prompt: "What's your favorite product, and why?"
+    difficulty: 1
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Duolingo. Its target user is the casual learner, and their real problem isn't content, it's
+      staying consistent. Compared with alternatives like textbooks or classes, its design decisions
+      attack that directly: lessons are a few minutes long, the streak makes skipping a day feel
+      costly, and reminders arrive at the time you usually practise. The onboarding gets you
+      answering within a minute. The business model is a free tier that drives growth, with a
+      subscription removing ads and limits. I'd improve speaking practice, which is thin, and
+      measure it by speaking exercises completed per learner per week.
+
+  - id: q2
+    prompt: "Pick a product you think is poorly designed. What would you change?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      Most parking payment apps. The user is a driver standing next to the car in a hurry, and the
+      problem is paying in under a minute. The design makes them create an account, verify an email
+      and type a long zone code first. I'd change the first experience: scan the sign, pay with
+      Apple Pay, and offer an account afterwards. I'd measure time from opening the app to a paid
+      session and the share of first sessions completed.
+
+sources:
+  - "Exponent: How to answer 'What is your favorite product?' — https://www.tryexponent.com/blog/how-to-answer-what-is-your-favorite-product"
+  - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"
+  - "Cracking the PM Interview — https://www.crackingthepminterview.com/"

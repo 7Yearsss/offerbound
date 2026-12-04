@@ -1,0 +1,67 @@
+id: pm-market-entry
+title: Market entry and strategy
+domain: pm-strategy
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "'Should we enter market X?' tests structured strategic thinking: size the opportunity, understand customers and competitors, check fit with the company's strengths, and propose how to test before betting big."
+  key_points:
+    - "Clarify the company's goal: growth, defense, new revenue."
+    - "Market size: TAM, SAM, SOM, with a quick estimate."
+    - "Customers: segments and unmet needs."
+    - "Competition and the company's advantage: assets, brand, distribution."
+    - "Build, buy or partner."
+    - "Risks: regulation, cannibalization, focus."
+    - "Recommend with a small experiment and success criteria."
+  example: "Should Spotify enter audiobooks? Large market, existing listeners and distribution as advantages, licensing as the risk; test with bundled hours in premium in three markets."
+
+rubric:
+  - { id: r1, text: "Clarifies the goal and sizes the market", weight: 3, core: true, keywords: ["market size", "tam", "sizing", "how big", "goal"] }
+  - { id: r2, text: "Analyzes customers and competitors", weight: 2, keywords: ["customer", "segment", "competitor", "competition"] }
+  - { id: r3, text: "Checks fit with company strengths", weight: 3, core: true, keywords: ["advantage", "strength", "distribution", "brand", "existing users", "fit"] }
+  - { id: r4, text: "Considers build, buy or partner and risks", weight: 1, keywords: ["build, buy", "partner", "acquire", "risk", "cannibaliz", "regulation"] }
+  - { id: r5, text: "Recommends with a test and success criteria", weight: 2, keywords: ["recommend", "experiment", "pilot", "success criteria"] }
+
+common_mistakes:
+  - "Jumping to yes or no without structure."
+  - "Market size with no thought about why this company would win."
+  - "No recommendation at the end."
+
+follow_ups:
+  - "How would you size that market in two minutes?"
+  - "What would make you say no?"
+  - "Build or buy, and why?"
+
+questions:
+  - id: q1
+    prompt: "Should Uber enter the grocery delivery market?"
+    difficulty: 3
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First the goal: I'd assume growth in order frequency per user. Market size is large: groceries
+      are a big share of household spending and online penetration is still growing. Customers
+      split into stock-up shoppers and top-up shoppers who want something in thirty minutes;
+      competitors like Instacart serve stock-up well. Uber's advantage is fit with its strengths:
+      existing users, a courier network and distribution through the Eats app, best suited to
+      top-up orders. Partner with stores rather than build warehouses, given the risk. I'd recommend
+      a pilot in three cities with success criteria of repeat orders and margin per order.
+
+  - id: q2
+    prompt: "How do you decide whether a company should launch in a new country?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r3, r5]
+    reference_answer: >
+      Start from the goal, then size the market in that country: how many potential customers and
+      how much they'd pay. Then fit: does our advantage, like brand or distribution, carry over, or
+      do local competitors and regulation cancel it? I'd recommend a small experiment first, like
+      a limited launch in one city with clear success criteria for activation and retention.
+
+sources:
+  - "Exponent: Product strategy interview questions — https://www.tryexponent.com/blog/product-strategy-interview-questions"
+  - "Hamilton Helmer, 7 Powers — https://7powers.com/"
+  - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"

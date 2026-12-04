@@ -1,4 +1,4 @@
-# Data engineer track: p0 written, p1 next.
+# Data engineer track: every point written.
 id: data
 title: Data Engineer
 levels: [junior, mid, senior]
@@ -9,7 +9,7 @@ domains:
     points:
       - { id: de-sql-window-functions, priority: p0, status: draft }
       - { id: de-dimensional-modeling, priority: p0, status: draft }
-      - { id: de-slowly-changing-dimensions, priority: p1, status: todo }
+      - { id: de-slowly-changing-dimensions, priority: p1, status: draft }
   - id: de-pipelines
     title: Pipelines
     points:
@@ -21,14 +21,14 @@ domains:
     points:
       - { id: de-warehouse-lakehouse, priority: p0, status: draft }
       - { id: de-columnar-partitioning, priority: p0, status: draft }
-      - { id: de-table-formats-iceberg-delta, priority: p1, status: todo }
+      - { id: de-table-formats-iceberg-delta, priority: p1, status: draft }
   - id: de-processing
     title: Distributed processing
     points:
       - { id: de-spark-shuffles-skew, priority: p0, status: draft }
-      - { id: de-kafka-streaming-semantics, priority: p1, status: todo }
+      - { id: de-kafka-streaming-semantics, priority: p1, status: draft }
   - id: de-quality
     title: Data quality
     points:
       - { id: de-data-quality-contracts, priority: p0, status: draft }
-      - { id: de-lineage-observability, priority: p1, status: todo }
+      - { id: de-lineage-observability, priority: p1, status: draft }

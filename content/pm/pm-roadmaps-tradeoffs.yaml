@@ -1,0 +1,67 @@
+id: pm-roadmaps-tradeoffs
+title: Roadmaps and trade-offs
+domain: pm-execution
+level: [mid, senior]
+importance: 2
+prerequisites: [pm-prioritization-frameworks]
+status: draft
+
+card:
+  summary: "A roadmap communicates priorities and intent, not a list of promised dates. Organize it around outcomes, keep it honest about uncertainty, and make trade-offs explicit when things change."
+  key_points:
+    - "Outcome-based: themes and problems to solve, tied to company goals."
+    - "Now, next, later instead of exact dates far out."
+    - "Confidence drops with distance; commit firmly only to near-term work."
+    - "Balance new features, tech debt, and reliability; reserve capacity."
+    - "When scope or time slips, trade scope first, then date; quality last."
+    - "Communicate changes early, with the reason and the impact."
+    - "Different audiences need different views: executives, engineers, customers."
+  example: "A roadmap with Now (reduce checkout drop-off), Next (repeat purchases), Later (marketplace), plus 20% reserved for reliability, reviewed monthly."
+
+rubric:
+  - { id: r1, text: "Builds the roadmap around outcomes and goals", weight: 3, core: true, keywords: ["outcome", "goal", "theme", "objective", "okr"] }
+  - { id: r2, text: "Handles uncertainty: now/next/later, firm only near-term", weight: 2, keywords: ["now, next, later", "now next later", "uncertain", "confidence", "near-term", "dates"] }
+  - { id: r3, text: "Balances features with tech debt and reliability", weight: 2, keywords: ["tech debt", "technical debt", "reliability", "capacity", "reserve"] }
+  - { id: r4, text: "Makes trade-offs explicit: scope vs time vs quality", weight: 3, core: true, keywords: ["scope", "trade-off", "tradeoff", "cut", "deadline"] }
+  - { id: r5, text: "Communicates changes to stakeholders", weight: 1, keywords: ["communicat", "stakeholder", "audience", "explain"] }
+
+common_mistakes:
+  - "A roadmap of features with dates a year out."
+  - "No capacity for tech debt or bugs."
+  - "Telling stakeholders about a slip on the deadline day."
+
+follow_ups:
+  - "Sales promised a customer a feature that isn't on the roadmap. Now what?"
+  - "How do you decide how much capacity goes to tech debt?"
+  - "How often should a roadmap change?"
+
+questions:
+  - id: q1
+    prompt: "How do you build and maintain a product roadmap?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I build it around outcomes tied to company goals, problems to solve rather than a feature
+      list. It's organized as now, next, later, because confidence drops with distance, so only
+      near-term work gets firm dates. I reserve capacity for tech debt and reliability, around a
+      fifth. When things change, I make the trade-off explicit: cut scope first, then move the
+      deadline, and protect quality. I communicate changes early to stakeholders with the reason,
+      and keep different views for executives, engineering and customers.
+
+  - id: q2
+    prompt: "Halfway through a project, engineering says it will take twice as long. What do you do?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r4, r5, r1]
+    reference_answer: >
+      First understand why: what we learned and which parts grew. Then look at the trade-off
+      between scope, time and quality, against the goal we're trying to hit. Usually I'd cut scope
+      to the part that delivers most of the outcome and ship that by the original deadline, with
+      the rest following. Then I communicate the decision to stakeholders right away, with the
+      reason and the new plan.
+
+sources:
+  - "Marty Cagan, Inspired (2nd ed.) — https://www.svpg.com/inspired-how-to-create-products-customers-love/"
+  - "ProductPlan: Now-Next-Later roadmap — https://www.productplan.com/glossary/now-next-later-roadmap/"
+  - "Teresa Torres, Continuous Discovery Habits — https://www.producttalk.org/continuous-discovery-habits/"

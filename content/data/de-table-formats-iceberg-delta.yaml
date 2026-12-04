@@ -1,0 +1,67 @@
+id: de-table-formats-iceberg-delta
+title: Table formats (Iceberg, Delta)
+domain: de-storage
+level: [mid, senior]
+importance: 2
+prerequisites: [de-warehouse-lakehouse, de-columnar-partitioning]
+status: draft
+
+card:
+  summary: "A folder of Parquet files isn't a table: no transactions, no safe schema changes, slow listing. Table formats add a metadata layer that tracks exactly which files make up each version of the table."
+  key_points:
+    - "Metadata and snapshots record the files in each table version."
+    - "ACID commits: readers never see half-written data; concurrent writers use optimistic concurrency."
+    - "Schema evolution: add, rename, drop columns safely."
+    - "Time travel: query the table as of a snapshot; roll back bad writes."
+    - "Hidden partitioning (Iceberg) and partition evolution without rewriting data."
+    - "Row-level updates and deletes via MERGE (copy-on-write or merge-on-read)."
+    - "Maintenance: compaction, expiring old snapshots, removing orphan files."
+  example: "A bad job wrote duplicate rows to an Iceberg table; the team rolled back to the previous snapshot in one command."
+
+rubric:
+  - { id: r1, text: "Explains the metadata layer and snapshots tracking files", weight: 3, core: true, keywords: ["metadata", "snapshot", "manifest", "transaction log", "which files"] }
+  - { id: r2, text: "Names ACID transactions and concurrent writes", weight: 3, core: true, keywords: ["acid", "atomic", "concurren", "half-written", "commit"] }
+  - { id: r3, text: "Names schema evolution and time travel", weight: 2, keywords: ["schema evolution", "time travel", "roll back", "rollback", "as of"] }
+  - { id: r4, text: "Mentions row-level updates or partition evolution", weight: 1, keywords: ["merge", "update", "delete", "hidden partition", "partition evolution"] }
+  - { id: r5, text: "Mentions maintenance: compaction, expiring snapshots", weight: 1, keywords: ["compaction", "compact", "expire", "orphan", "vacuum"] }
+
+common_mistakes:
+  - "Two jobs writing the same Parquet folder at once."
+  - "Never expiring snapshots, so storage grows forever."
+  - "Thinking Iceberg is a query engine."
+
+follow_ups:
+  - "Iceberg or Delta: how would you choose?"
+  - "What happens when two writers commit at the same time?"
+  - "Copy-on-write or merge-on-read for frequent updates?"
+
+questions:
+  - id: q1
+    prompt: "What problems do table formats like Iceberg or Delta Lake solve?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      A folder of Parquet files has no transactions: readers can see half-written data, concurrent
+      writers clash, and schema changes are risky. Table formats add a metadata layer, snapshots or a
+      transaction log that record exactly which files belong to each version. That gives ACID
+      commits with optimistic concurrency, schema evolution, and time travel, so you can query as of
+      a snapshot or roll back a bad write. They also support MERGE for row-level updates and deletes,
+      and Iceberg has hidden partitioning. They need maintenance: compaction and expiring old
+      snapshots.
+
+  - id: q2
+    prompt: "A job wrote bad data into a lakehouse table an hour ago. How do you recover?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r1]
+    reference_answer: >
+      With Iceberg or Delta, every write creates a new snapshot in the metadata, so I'd find the
+      snapshot before the bad job and roll back to it, or query the table as of that snapshot with
+      time travel to compare. Then fix the job and rerun it. That only works if snapshots haven't
+      been expired yet, so retention should cover a few days.
+
+sources:
+  - "Apache Iceberg: Specification — https://iceberg.apache.org/spec/"
+  - "Delta Lake documentation — https://docs.delta.io/latest/index.html"
+  - "Armbrust et al., Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores (VLDB 2020) — https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf"

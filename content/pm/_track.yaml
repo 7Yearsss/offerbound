@@ -1,4 +1,4 @@
-# Product manager track: p0 written, p1 next.
+# Product manager track: every point written.
 id: pm
 title: Product Manager
 levels: [junior, mid, senior]
@@ -9,12 +9,12 @@ domains:
     points:
       - { id: pm-design-a-product, priority: p0, status: draft }
       - { id: pm-improve-a-product, priority: p0, status: draft }
-      - { id: pm-favorite-product, priority: p1, status: todo }
+      - { id: pm-favorite-product, priority: p1, status: draft }
   - id: pm-execution
     title: Execution
     points:
       - { id: pm-prioritization-frameworks, priority: p0, status: draft }
-      - { id: pm-roadmaps-tradeoffs, priority: p1, status: todo }
+      - { id: pm-roadmaps-tradeoffs, priority: p1, status: draft }
   - id: pm-metrics
     title: Metrics & analytics
     points:
@@ -24,9 +24,9 @@ domains:
   - id: pm-strategy
     title: Strategy
     points:
-      - { id: pm-market-entry, priority: p1, status: todo }
-      - { id: pm-pricing-monetization, priority: p1, status: todo }
+      - { id: pm-market-entry, priority: p1, status: draft }
+      - { id: pm-pricing-monetization, priority: p1, status: draft }
   - id: pm-technical
     title: Working with engineering
     points:
-      - { id: pm-technical-tradeoffs, priority: p1, status: todo }
+      - { id: pm-technical-tradeoffs, priority: p1, status: draft }

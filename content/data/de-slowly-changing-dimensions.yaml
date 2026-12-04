@@ -1,0 +1,66 @@
+id: de-slowly-changing-dimensions
+title: Slowly changing dimensions
+domain: de-sql-modeling
+level: [mid, senior]
+importance: 2
+prerequisites: [de-dimensional-modeling]
+status: draft
+
+card:
+  summary: "Dimension attributes change over time: a customer moves, a product changes category. SCD types decide whether history is overwritten or kept, which changes what historical reports say."
+  key_points:
+    - "Type 1: overwrite; no history; reports show the current value for all time."
+    - "Type 2: add a new row per change with valid_from, valid_to and is_current; facts join to the version valid at the time."
+    - "Type 3: keep a previous-value column; limited history."
+    - "Type 2 needs surrogate keys, since the natural key repeats."
+    - "Facts store the surrogate key of the version current when the event happened."
+    - "Implement with MERGE or dbt snapshots."
+    - "Choose per attribute: does the business need 'as it was' or 'as it is'?"
+  example: "A customer moved from London to Paris in March; with SCD Type 2, January orders still count towards London revenue."
+
+rubric:
+  - { id: r1, text: "Explains Type 1 overwrite and Type 2 versioned rows", weight: 3, core: true, keywords: ["type 1", "type 2", "overwrite", "new row", "history"] }
+  - { id: r2, text: "Uses validity dates or a current flag", weight: 2, keywords: ["valid_from", "valid from", "valid_to", "is_current", "effective date", "current flag"] }
+  - { id: r3, text: "Uses surrogate keys so facts join to the right version", weight: 2, core: true, keywords: ["surrogate", "version", "at the time"] }
+  - { id: r4, text: "Implements with MERGE or dbt snapshots", weight: 1, keywords: ["merge", "dbt snapshot", "snapshot"] }
+  - { id: r5, text: "Chooses by whether reports need history", weight: 2, keywords: ["as it was", "as it is", "historical report", "business need", "per attribute"] }
+
+common_mistakes:
+  - "Overwriting attributes that historical reports depend on."
+  - "Joining facts on the natural key of a Type 2 dimension, duplicating rows."
+  - "Versioning every attribute, exploding the table."
+
+follow_ups:
+  - "How do you query 'revenue by customer region as of the order date'?"
+  - "How do you handle late-arriving changes?"
+  - "What's a Type 6?"
+
+questions:
+  - id: q1
+    prompt: "A customer changes address. How should the data warehouse handle it?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      It depends on the business need per attribute: do reports want the value as it was or as it
+      is? Type 1 overwrites the address, simple but losing history, so last year's sales move to the
+      new region. Type 2 keeps history: close the current row by setting valid_to and is_current
+      false, and insert a new row with a new surrogate key and valid_from. Facts store the surrogate
+      key of the version current at the time of the order, so historical reports stay correct. I'd
+      implement it with a MERGE or a dbt snapshot.
+
+  - id: q2
+    prompt: "After a customer moved, last year's regional revenue report changed. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3]
+    reference_answer: >
+      The customer dimension uses Type 1, overwrite, so the address change rewrote history and all
+      their past orders now show the new region. If reports need history, the region should be Type
+      2: a new row per change, and facts joined on the surrogate key of the version valid at the
+      time of each order.
+
+sources:
+  - "Kimball Group: Slowly Changing Dimensions — https://www.kimballgroup.com/2008/08/slowly-changing-dimensions/"
+  - "dbt: Snapshots — https://docs.getdbt.com/docs/build/snapshots"
+  - "Kimball & Ross, The Data Warehouse Toolkit (3rd ed.) — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/"
