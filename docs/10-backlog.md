@@ -1,0 +1,59 @@
+# 10 · 开发待办（按顺序做，做完一项提交一次）
+
+规则：
+- 从上往下做。做完一项：勾掉、提交（一个功能一个 commit）。
+- 体验优先：参考优秀 iOS App 的组件和动效（Apple 原生 App、Things、Duolingo、Headspace、Speak、Elevate），界面上不放解释性文案。
+- 每个页面都有：加载中、空状态、出错、浅色 / 深色、动态字体、减弱动态效果。
+
+## A. 基础设施
+
+- [x] A1 iOS 壳子 + TestFlight 流水线
+- [ ] A2 题库校验脚本（schema 检查 + 来源 + 引用的 rubric id 存在）并加入 CI
+- [ ] A3 题库打包：YAML → JSON，打进 App（离线可用，后端没好之前 App 就能跑）
+- [ ] A4 后端骨架：Spring Boot 3 + Java 21 模块化单体，Postgres + Flyway，健康检查，CI 构建镜像
+- [ ] A5 后端 catalog：启动时导入题库
+
+## B. 题库（content/）
+
+- [x] B1 Backend 前 3 个知识点（草稿）
+- [ ] B2 Backend p0：databases、caching
+- [ ] B3 Backend p0：messaging、resilience
+- [ ] B4 Backend p0：distributed、api、concurrency
+- [ ] B5 Backend p0：networking、security、observability
+- [ ] B6 Backend p0：system design（语音版）
+- [ ] B7 AI 工程师方向：_track.yaml + p0 知识点（LLM 基础、RAG、Agent / 工具调用、评测、生产化）
+- [ ] B8 行为面试方向：_track.yaml + 话题（冲突、失败、影响力、优先级……），评分维度用 STAR + 信号
+- [ ] B9 其余方向的 _track.yaml（前端、iOS、数据工程、SRE、产品经理）：先列知识点，内容后补
+
+## C. iOS 体验（按用户路径）
+
+- [ ] C1 设计系统补全：字体层级、间距、触感反馈、转场、按钮 / 卡片 / 进度组件、骨架屏
+- [ ] C2 题库接入：从打包的 JSON 读 Track / 知识点 / 题目，替换示例数据
+- [ ] C3 单题练习：题目 → 免手持作答（端侧识别 + 实时字幕 + 声波）→ 文字确认 → 反馈 → 参考答案
+- [ ] C4 知识卡片和路线详情：领域 → 知识点 → 卡片 → 练这题
+- [ ] C5 引导流程：欢迎 → 方向 → 简历 / JD → 比例 → 日期 → 自评 → 诊断题 → 计划
+- [ ] C6 本地存储（SwiftData）：作答记录、掌握度、计划
+- [ ] C7 掌握度 + 计划引擎（OfferboundCore，确定性、带测试）
+- [ ] C8 模拟面试间：面试官说话 / 用户作答两种状态、打断、计时、结束
+- [ ] C9 面试报告：分阶段出现、逐题分数、证据、改进版回答、再答一次
+- [ ] C10 进度页：准备度趋势、各领域、连续天数
+- [ ] C11 付费墙（StoreKit 2）+ 免费额度
+- [ ] C12 我的 / 设置：角色、面试日期、声音、按住说话开关、记忆管理、删除数据
+- [ ] C13 小组件 + 每日提醒
+
+## D. AI 服务（server/）
+
+- [ ] D1 ai 模块：LLM / STT / TTS 端口和适配器，经 new-api 网关
+- [ ] D2 单题评分 Judge：带锚点、证据、3 次采样中位数
+- [ ] D3 实时面试 WebSocket：流式 STT、轮次判断、Speaker 流式 TTS、打断
+- [ ] D4 面试官大脑：Planner / Listener / Conductor / Speaker
+- [ ] D5 报告与 Coach：分阶段推送
+- [ ] D6 简历 / JD 解析 → 比例
+- [ ] D7 评测：校准集、模拟候选人、CI 回归
+- [ ] D8 iOS 接入后端（登录、同步、实时面试）
+
+## E. 上线
+
+- [ ] E1 隐私政策、数据删除、AI 数据告知
+- [ ] E2 商店素材（截图、预览视频）
+- [ ] E3 内测反馈循环

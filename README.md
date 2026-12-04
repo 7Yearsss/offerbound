@@ -34,6 +34,7 @@
 - [竞品体验](docs/07-competitors-ux.md)：竞品的交互拆解
 - [流程和页面](docs/08-flows-pages.md)：引导流程和各页面
 - [AI 架构](docs/09-ai-architecture.md)：AI 环节、评分、评测、成本
+- [开发待办](docs/10-backlog.md)：按顺序的功能清单
 
 ## 仓库结构（计划）
 
