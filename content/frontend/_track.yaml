@@ -1,0 +1,43 @@
+# Frontend track: outline only; knowledge points are written next.
+id: frontend
+title: Frontend Engineer
+levels: [junior, mid, senior]
+
+domains:
+  - id: fe-javascript
+    title: JavaScript & TypeScript
+    points:
+      - { id: fe-event-loop-async, priority: p0, status: todo }
+      - { id: fe-closures-scope-this, priority: p0, status: todo }
+      - { id: fe-typescript-types, priority: p1, status: todo }
+  - id: fe-browser
+    title: The browser
+    points:
+      - { id: fe-rendering-pipeline, priority: p0, status: todo }
+      - { id: fe-dom-events, priority: p1, status: todo }
+      - { id: fe-storage-cookies, priority: p1, status: todo }
+  - id: fe-frameworks
+    title: React & state
+    points:
+      - { id: fe-react-rendering-reconciliation, priority: p0, status: todo }
+      - { id: fe-react-hooks-effects, priority: p0, status: todo }
+      - { id: fe-state-management, priority: p0, status: todo }
+      - { id: fe-ssr-hydration, priority: p1, status: todo }
+  - id: fe-performance
+    title: Performance
+    points:
+      - { id: fe-core-web-vitals, priority: p0, status: todo }
+      - { id: fe-bundle-size-code-splitting, priority: p0, status: todo }
+      - { id: fe-caching-cdn, priority: p1, status: todo }
+  - id: fe-quality
+    title: Quality & accessibility
+    points:
+      - { id: fe-accessibility, priority: p0, status: todo }
+      - { id: fe-testing-strategy, priority: p1, status: todo }
+      - { id: fe-security-xss-csp, priority: p1, status: todo }
+  - id: fe-system-design
+    title: Frontend system design
+    points:
+      - { id: fe-sd-autocomplete, priority: p0, status: todo }
+      - { id: fe-sd-infinite-feed, priority: p1, status: todo }
+      - { id: fe-sd-design-system, priority: p1, status: todo }

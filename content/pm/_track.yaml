@@ -1,0 +1,32 @@
+# Product manager track: outline only; knowledge points are written next.
+id: pm
+title: Product Manager
+levels: [junior, mid, senior]
+
+domains:
+  - id: pm-product-sense
+    title: Product sense
+    points:
+      - { id: pm-design-a-product, priority: p0, status: todo }
+      - { id: pm-improve-a-product, priority: p0, status: todo }
+      - { id: pm-favorite-product, priority: p1, status: todo }
+  - id: pm-execution
+    title: Execution
+    points:
+      - { id: pm-prioritization-frameworks, priority: p0, status: todo }
+      - { id: pm-roadmaps-tradeoffs, priority: p1, status: todo }
+  - id: pm-metrics
+    title: Metrics & analytics
+    points:
+      - { id: pm-north-star-metrics, priority: p0, status: todo }
+      - { id: pm-metric-dropped-diagnosis, priority: p0, status: todo }
+      - { id: pm-ab-testing, priority: p0, status: todo }
+  - id: pm-strategy
+    title: Strategy
+    points:
+      - { id: pm-market-entry, priority: p1, status: todo }
+      - { id: pm-pricing-monetization, priority: p1, status: todo }
+  - id: pm-technical
+    title: Working with engineering
+    points:
+      - { id: pm-technical-tradeoffs, priority: p1, status: todo }

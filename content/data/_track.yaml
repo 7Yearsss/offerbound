@@ -1,0 +1,34 @@
+# Data engineer track: outline only; knowledge points are written next.
+id: data
+title: Data Engineer
+levels: [junior, mid, senior]
+
+domains:
+  - id: de-sql-modeling
+    title: SQL & modeling
+    points:
+      - { id: de-sql-window-functions, priority: p0, status: todo }
+      - { id: de-dimensional-modeling, priority: p0, status: todo }
+      - { id: de-slowly-changing-dimensions, priority: p1, status: todo }
+  - id: de-pipelines
+    title: Pipelines
+    points:
+      - { id: de-batch-vs-streaming, priority: p0, status: todo }
+      - { id: de-etl-elt-orchestration, priority: p0, status: todo }
+      - { id: de-idempotent-backfills, priority: p0, status: todo }
+  - id: de-storage
+    title: Storage & formats
+    points:
+      - { id: de-warehouse-lakehouse, priority: p0, status: todo }
+      - { id: de-columnar-partitioning, priority: p0, status: todo }
+      - { id: de-table-formats-iceberg-delta, priority: p1, status: todo }
+  - id: de-processing
+    title: Distributed processing
+    points:
+      - { id: de-spark-shuffles-skew, priority: p0, status: todo }
+      - { id: de-kafka-streaming-semantics, priority: p1, status: todo }
+  - id: de-quality
+    title: Data quality
+    points:
+      - { id: de-data-quality-contracts, priority: p0, status: todo }
+      - { id: de-lineage-observability, priority: p1, status: todo }

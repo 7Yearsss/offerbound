@@ -126,6 +126,11 @@ public struct ContentLibrary: Sendable {
         return track.domains + bundle.tracks.filter { $0.kind == .behavioral }.flatMap(\.domains)
     }
 
+    /// Whether a track has anything written to practise yet.
+    public func hasContent(_ trackID: String) -> Bool {
+        track(trackID)?.domains.contains { $0.points.contains(where: \.available) } ?? false
+    }
+
     /// Whether a domain belongs to a behavioral track.
     public func isBehavioral(domain id: String) -> Bool {
         bundle.tracks.contains { $0.kind == .behavioral && $0.domains.contains { $0.id == id } }

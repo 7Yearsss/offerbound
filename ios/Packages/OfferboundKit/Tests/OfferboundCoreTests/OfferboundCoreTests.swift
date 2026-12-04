@@ -394,3 +394,14 @@ final class BehavioralMixTests: XCTestCase {
         XCTAssertEqual(plan.startReadiness, DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).readiness().current)
     }
 }
+
+final class TrackOutlineTests: XCTestCase {
+    func testOutlinedTracksHaveNoContentYet() throws {
+        let library = try ContentLibrary.bundled()
+        XCTAssertTrue(library.hasContent("backend"))
+        XCTAssertTrue(library.hasContent("ai-engineer"))
+        XCTAssertNotNil(library.track("frontend"))
+        XCTAssertFalse(library.hasContent("frontend"))
+        XCTAssertFalse(library.hasContent("nope"))
+    }
+}

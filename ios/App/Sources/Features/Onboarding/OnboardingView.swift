@@ -150,7 +150,7 @@ struct OnboardingView: View {
             header("What's the role?")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(Array(RoleOption.all.enumerated()), id: \.element.id) { index, option in
-                    RoleCard(option: option, selected: roleID == option.id, available: model.library.track(option.trackID) != nil) {
+                    RoleCard(option: option, selected: roleID == option.id, available: model.library.hasContent(option.trackID)) {
                         roleID = option.id
                     }
                     .entrance(index + 1)
@@ -318,10 +318,15 @@ private struct RoleCard: View {
     let selected: Bool
     let available: Bool
     let action: () -> Void
+    @State private var nudges = 0
 
     var body: some View {
         Button {
-            guard available else { Haptics.warning(); return }
+            guard available else {
+                Haptics.warning()
+                nudges += 1
+                return
+            }
             Haptics.selection()
             action()
         } label: {
@@ -354,6 +359,16 @@ private struct RoleCard: View {
             .opacity(available ? 1 : 0.5)
         }
         .buttonStyle(PressStyle())
+        .keyframeAnimator(initialValue: 0.0, trigger: nudges) { content, x in
+            content.offset(x: x)
+        } keyframes: { _ in
+            KeyframeTrack {
+                SpringKeyframe(-7, duration: 0.07)
+                SpringKeyframe(6, duration: 0.07)
+                SpringKeyframe(-4, duration: 0.07)
+                SpringKeyframe(0, duration: 0.12)
+            }
+        }
         .motion(Motion.snappy, value: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(available ? "" : "Coming soon")

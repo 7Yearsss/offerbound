@@ -516,6 +516,491 @@
      ]
     }
    ]
+  },
+  {
+   "id": "data",
+   "title": "Data Engineer",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "de-sql-modeling",
+     "title": "SQL & modeling",
+     "points": [
+      {
+       "id": "de-sql-window-functions",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-dimensional-modeling",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-slowly-changing-dimensions",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "de-pipelines",
+     "title": "Pipelines",
+     "points": [
+      {
+       "id": "de-batch-vs-streaming",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-etl-elt-orchestration",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-idempotent-backfills",
+       "priority": "p0",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "de-storage",
+     "title": "Storage & formats",
+     "points": [
+      {
+       "id": "de-warehouse-lakehouse",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-columnar-partitioning",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-table-formats-iceberg-delta",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "de-processing",
+     "title": "Distributed processing",
+     "points": [
+      {
+       "id": "de-spark-shuffles-skew",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-kafka-streaming-semantics",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "de-quality",
+     "title": "Data quality",
+     "points": [
+      {
+       "id": "de-data-quality-contracts",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "de-lineage-observability",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "frontend",
+   "title": "Frontend Engineer",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "fe-javascript",
+     "title": "JavaScript & TypeScript",
+     "points": [
+      {
+       "id": "fe-event-loop-async",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-closures-scope-this",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-typescript-types",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "fe-browser",
+     "title": "The browser",
+     "points": [
+      {
+       "id": "fe-rendering-pipeline",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-dom-events",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "fe-storage-cookies",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "fe-frameworks",
+     "title": "React & state",
+     "points": [
+      {
+       "id": "fe-react-rendering-reconciliation",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-react-hooks-effects",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-state-management",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-ssr-hydration",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "fe-performance",
+     "title": "Performance",
+     "points": [
+      {
+       "id": "fe-core-web-vitals",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-bundle-size-code-splitting",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-caching-cdn",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "fe-quality",
+     "title": "Quality & accessibility",
+     "points": [
+      {
+       "id": "fe-accessibility",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-testing-strategy",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "fe-security-xss-csp",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "fe-system-design",
+     "title": "Frontend system design",
+     "points": [
+      {
+       "id": "fe-sd-autocomplete",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "fe-sd-infinite-feed",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "fe-sd-design-system",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ios",
+   "title": "iOS Engineer",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "ios-swift",
+     "title": "Swift",
+     "points": [
+      {
+       "id": "ios-value-reference-types",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-memory-arc-retain-cycles",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-protocols-generics",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "ios-concurrency",
+     "title": "Concurrency",
+     "points": [
+      {
+       "id": "ios-async-await-tasks",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-actors-sendable",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-main-thread-ui",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "ios-ui",
+     "title": "SwiftUI & UIKit",
+     "points": [
+      {
+       "id": "ios-swiftui-state-data-flow",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-view-lifecycle-identity",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-uikit-interop",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "ios-architecture",
+     "title": "Architecture",
+     "points": [
+      {
+       "id": "ios-app-architecture-patterns",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-dependency-injection-testing",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "ios-modularization",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "ios-data",
+     "title": "Data & networking",
+     "points": [
+      {
+       "id": "ios-networking-caching",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-persistence-swiftdata-coredata",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-offline-sync",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "ios-performance",
+     "title": "Performance & release",
+     "points": [
+      {
+       "id": "ios-performance-instruments",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "ios-app-launch-size",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "ios-release-crash-monitoring",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pm",
+   "title": "Product Manager",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "pm-product-sense",
+     "title": "Product sense",
+     "points": [
+      {
+       "id": "pm-design-a-product",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "pm-improve-a-product",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "pm-favorite-product",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "pm-execution",
+     "title": "Execution",
+     "points": [
+      {
+       "id": "pm-prioritization-frameworks",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "pm-roadmaps-tradeoffs",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "pm-metrics",
+     "title": "Metrics & analytics",
+     "points": [
+      {
+       "id": "pm-north-star-metrics",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "pm-metric-dropped-diagnosis",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "pm-ab-testing",
+       "priority": "p0",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "pm-strategy",
+     "title": "Strategy",
+     "points": [
+      {
+       "id": "pm-market-entry",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "pm-pricing-monetization",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "pm-technical",
+     "title": "Working with engineering",
+     "points": [
+      {
+       "id": "pm-technical-tradeoffs",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "points": [

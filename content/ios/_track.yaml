@@ -1,0 +1,42 @@
+# iOS track: outline only; knowledge points are written next.
+id: ios
+title: iOS Engineer
+levels: [junior, mid, senior]
+
+domains:
+  - id: ios-swift
+    title: Swift
+    points:
+      - { id: ios-value-reference-types, priority: p0, status: todo }
+      - { id: ios-memory-arc-retain-cycles, priority: p0, status: todo }
+      - { id: ios-protocols-generics, priority: p1, status: todo }
+  - id: ios-concurrency
+    title: Concurrency
+    points:
+      - { id: ios-async-await-tasks, priority: p0, status: todo }
+      - { id: ios-actors-sendable, priority: p0, status: todo }
+      - { id: ios-main-thread-ui, priority: p1, status: todo }
+  - id: ios-ui
+    title: SwiftUI & UIKit
+    points:
+      - { id: ios-swiftui-state-data-flow, priority: p0, status: todo }
+      - { id: ios-view-lifecycle-identity, priority: p0, status: todo }
+      - { id: ios-uikit-interop, priority: p1, status: todo }
+  - id: ios-architecture
+    title: Architecture
+    points:
+      - { id: ios-app-architecture-patterns, priority: p0, status: todo }
+      - { id: ios-dependency-injection-testing, priority: p1, status: todo }
+      - { id: ios-modularization, priority: p1, status: todo }
+  - id: ios-data
+    title: Data & networking
+    points:
+      - { id: ios-networking-caching, priority: p0, status: todo }
+      - { id: ios-persistence-swiftdata-coredata, priority: p0, status: todo }
+      - { id: ios-offline-sync, priority: p1, status: todo }
+  - id: ios-performance
+    title: Performance & release
+    points:
+      - { id: ios-performance-instruments, priority: p0, status: todo }
+      - { id: ios-app-launch-size, priority: p1, status: todo }
+      - { id: ios-release-crash-monitoring, priority: p1, status: todo }
