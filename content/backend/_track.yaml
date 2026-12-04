@@ -89,8 +89,8 @@ domains:
   - id: system-design
     title: System design (voice only)
     points:
-      - { id: sd-url-shortener, priority: p0, status: todo }
-      - { id: sd-rate-limiter, priority: p0, status: todo }
-      - { id: sd-notification-service, priority: p0, status: todo }
-      - { id: sd-job-scheduler, priority: p1, status: todo }
-      - { id: sd-news-feed, priority: p1, status: todo }
+      - { id: sd-url-shortener, priority: p0, status: draft }
+      - { id: sd-rate-limiter, priority: p0, status: draft }
+      - { id: sd-notification-service, priority: p0, status: draft }
+      - { id: sd-job-scheduler, priority: p1, status: draft }
+      - { id: sd-news-feed, priority: p1, status: draft }

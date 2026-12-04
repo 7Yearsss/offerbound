@@ -1,0 +1,76 @@
+id: sd-rate-limiter
+title: "Design: distributed rate limiter"
+domain: system-design
+level: [mid, senior]
+importance: 3
+prerequisites: [resilience-rate-limiting]
+status: draft
+
+card:
+  summary: "Count requests per key in a shared fast store, decide in a millisecond or two, and fail in a way that doesn't take the API down with it."
+  key_points:
+    - "Clarify: what is limited (user, API key, IP), the limits, where it runs (gateway or each service), and whether limits must be exact."
+    - "Algorithms: token bucket (allows bursts), sliding window log (exact, memory heavy), sliding window counter (close and cheap), fixed window (simple, bursty at edges)."
+    - "Counters live in Redis so every gateway instance sees the same count; check and update atomically with a Lua script or INCR plus EXPIRE."
+    - "Latency budget is tiny: keep it to one round trip, shard Redis by key, and consider a local pre-check."
+    - "Respond 429 with Retry-After and rate-limit headers so clients can back off."
+    - "Decide the failure mode: if Redis is down, fail open (allow) for most APIs, fail closed for abuse-sensitive ones like login."
+    - "Rules (limits per tier) come from config that services cache and refresh."
+  example: "A token bucket per API key holds 100 tokens and refills at 10 a second. A Lua script in Redis refills based on elapsed time, takes a token if there is one, and returns the remaining count in one call."
+
+rubric:
+  - { id: r1, text: "Clarifies what to limit and where the limiter runs", weight: 2, core: true, keywords: ["per user", "api key", "per ip", "gateway", "middleware", "requirements"] }
+  - { id: r2, text: "Chooses and justifies an algorithm (token bucket, sliding window)", weight: 3, core: true, keywords: ["token bucket", "sliding window", "fixed window", "leaky bucket", "burst"] }
+  - { id: r3, text: "Shares counts across instances with an atomic operation in a fast store", weight: 3, core: true, keywords: ["redis", "atomic", "lua", "incr", "race", "shared"] }
+  - { id: r4, text: "Returns 429 with Retry-After or limit headers", weight: 1, keywords: ["429", "retry-after", "retry after", "headers", "too many requests"] }
+  - { id: r5, text: "Decides the failure mode when the store is unavailable (fail open or closed)", weight: 2, keywords: ["fail open", "fail closed", "redis is down", "unavailable", "fallback"] }
+  - { id: r6, text: "Addresses latency and scale: sharding, local caching, configurable rules", weight: 1, keywords: ["shard", "latency", "local", "config", "rules", "tier"] }
+
+common_mistakes:
+  - "Keeping counters in each server's memory, so the real limit multiplies by the number of servers."
+  - "Read-then-write without atomicity, letting concurrent requests slip through."
+  - "Making every request wait on a slow limiter, or failing closed and taking the API down."
+
+follow_ups:
+  - "Why does a fixed window allow twice the limit at the boundary?"
+  - "How would you limit across two data centres?"
+  - "What happens when Redis goes down?"
+
+questions:
+  - id: q1
+    prompt: "Design a rate limiter for a public API that runs on many gateway servers."
+    difficulty: 3
+    time_sec: 360
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      First, what we limit: requests per API key, maybe per IP for anonymous traffic, with
+      limits by plan, enforced at the gateway so services don't each do it. For the algorithm
+      I'd use a token bucket: it allows short bursts but holds the average rate, and it's cheap,
+      two numbers per key. Because there are many gateways, counts must be shared, so they live
+      in Redis. The check has to be atomic or concurrent requests slip through, so a Lua script
+      refills the bucket from the elapsed time, takes a token and returns what's left, all in one
+      round trip. If there's no token we return 429 with Retry-After and the remaining-limit
+      headers. Redis is sharded by key to spread load, and the rules per plan come from config
+      the gateways cache. If Redis is unavailable I'd fail open for normal endpoints so the API
+      stays up, maybe with a local in-memory limit as a backstop, but fail closed for things like
+      login where abuse matters more.
+
+  - id: q2
+    prompt: "Compare fixed window, sliding window and token bucket rate limiting."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r3]
+    reference_answer: >
+      A fixed window counts requests per clock minute. It's one counter with INCR and EXPIRE in
+      Redis, but a client can send the full limit at the end of one minute and again at the start
+      of the next, so twice the limit in a short time. A sliding window log keeps a timestamp per
+      request and counts the last sixty seconds exactly, but memory grows with traffic. A sliding
+      window counter blends the current and previous window weighted by time, which is nearly
+      exact and cheap. A token bucket refills at a steady rate up to a capacity, so it allows
+      controlled bursts and is easy to reason about; it's what most API gateways use. Whichever
+      I pick, the update has to be atomic.
+
+sources:
+  - "System Design Interview, Alex Xu, chapter 4: Design a Rate Limiter"
+  - "Stripe engineering: Scaling your API with rate limiters — https://stripe.com/blog/rate-limiters"
+  - "Cloudflare blog: How we built rate limiting capable of scaling to millions of domains — https://blog.cloudflare.com/counting-things-a-lot-of-different-things/"

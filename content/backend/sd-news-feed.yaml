@@ -1,0 +1,75 @@
+id: sd-news-feed
+title: "Design: news feed"
+domain: system-design
+level: [mid, senior]
+importance: 2
+prerequisites: [cache-patterns-aside-through, mq-delivery-semantics]
+status: draft
+
+card:
+  summary: "Build each user's feed by pushing new posts into followers' feeds on write, pulling them on read, or a hybrid that pushes for most users and pulls for celebrities."
+  key_points:
+    - "Clarify: chronological or ranked, read and write volume, typical and maximum follower counts, freshness."
+    - "Fan-out on write (push): when someone posts, insert the post ID into each follower's feed cache; reads are fast, writes are expensive for accounts with millions of followers."
+    - "Fan-out on read (pull): build the feed at read time from the people you follow; cheap writes, slow reads."
+    - "Hybrid: push for normal accounts, pull for celebrities and merge at read time."
+    - "Feed caches hold post IDs (Redis lists or sorted sets); post bodies and user data are fetched and cached separately."
+    - "Fan-out runs asynchronously through a queue and workers."
+    - "Pagination uses cursors; ranking can be a later stage that scores candidate posts."
+  example: "A user with 200 followers posts: 200 cache inserts through a queue. A celebrity with 50 million followers posts: nothing is pushed; followers' reads merge the celebrity's recent posts in."
+
+rubric:
+  - { id: r1, text: "Clarifies requirements and scale (follower counts, read versus write volume, ranking)", weight: 2, core: true, keywords: ["requirements", "followers", "reads", "writes", "chronological", "ranked", "scale"] }
+  - { id: r2, text: "Explains fan-out on write versus fan-out on read and their costs", weight: 3, core: true, keywords: ["fan-out", "fan out", "fanout", "push", "pull", "on write", "on read"] }
+  - { id: r3, text: "Handles celebrities with a hybrid approach", weight: 3, core: true, keywords: ["celebrity", "hybrid", "millions of followers", "hot user", "influencer"] }
+  - { id: r4, text: "Stores feeds as cached ID lists with post data fetched separately", weight: 2, keywords: ["redis", "cache", "sorted set", "post ids", "list", "hydrate"] }
+  - { id: r5, text: "Runs fan-out asynchronously and paginates with cursors", weight: 1, keywords: ["queue", "async", "workers", "cursor", "pagination"] }
+  - { id: r6, text: "Mentions ranking as a separate stage", weight: 1, keywords: ["ranking", "rank", "score", "relevance", "machine learning"] }
+
+common_mistakes:
+  - "Pure fan-out on write, which breaks when a celebrity posts."
+  - "Storing full post objects in every follower's feed."
+  - "Building the feed with a huge SQL join at read time for every request."
+
+follow_ups:
+  - "A celebrity with 50 million followers posts. Walk me through what happens."
+  - "How do you handle a post being deleted after it was fanned out?"
+  - "How would ranking change the design?"
+
+questions:
+  - id: q1
+    prompt: "Design the home feed for a social app where users follow each other."
+    difficulty: 3
+    time_sec: 420
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      I'd ask whether the feed is chronological or ranked, how many users, how many follows on
+      average and at most, and the read to write ratio, which is usually very read heavy. There
+      are two basic approaches. Fan-out on write pushes each new post ID into every follower's
+      feed when it's created, so reading is just fetching a precomputed list, but a user with
+      millions of followers makes each post very expensive. Fan-out on read builds the feed when
+      it's requested from the people you follow, which is cheap to write but slow to read. I'd do
+      a hybrid: push for normal users, and for celebrities skip the push and merge their recent
+      posts at read time. Feeds are Redis sorted sets of post IDs per user, trimmed to a few
+      hundred, and post content is fetched from a separate post cache. Fan-out runs
+      asynchronously through a queue and workers. Pages use a cursor. If it's ranked, the feed
+      provides candidates and a ranking service scores them.
+
+  - id: q2
+    prompt: "What's the difference between fan-out on write and fan-out on read for a feed, and when does each break?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r3]
+    reference_answer: >
+      Fan-out on write does the work when someone posts: the post ID is pushed into every
+      follower's feed, so reads are a quick fetch of a precomputed list. It breaks on accounts
+      with millions of followers, where one post means millions of writes and the feed lags.
+      Fan-out on read does the work when someone opens the app: collect recent posts from
+      everyone they follow and merge them. Writes are free, but it breaks for users who follow
+      thousands of accounts, and it makes every read slow. Most real systems use a hybrid: push
+      for regular accounts, pull for celebrities, and merge at read time.
+
+sources:
+  - "System Design Interview, Alex Xu, chapter 11: Design a News Feed System"
+  - "Twitter engineering: Timelines at scale (QCon talk, Raffi Krikorian) — https://www.infoq.com/presentations/Twitter-Timeline-Scalability/"
+  - "Designing Data-Intensive Applications, Martin Kleppmann, chapter 1 (Twitter home timeline example)"

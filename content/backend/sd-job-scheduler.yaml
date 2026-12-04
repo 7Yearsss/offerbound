@@ -1,0 +1,75 @@
+id: sd-job-scheduler
+title: "Design: distributed job scheduler"
+domain: system-design
+level: [mid, senior]
+importance: 2
+prerequisites: [mq-delivery-semantics]
+status: draft
+
+card:
+  summary: "Store jobs with their next run time, have schedulers claim due jobs without double-claiming, hand them to workers through a queue, and recover jobs whose worker died."
+  key_points:
+    - "Clarify: one-off and recurring (cron) jobs, how many, how precise the timing, and whether a job may run twice."
+    - "Jobs table: id, schedule, next_run_at, status, attempts, lease owner and lease expiry; index on next_run_at."
+    - "Schedulers poll for due jobs and claim them atomically (SELECT … FOR UPDATE SKIP LOCKED, or a conditional update) so two schedulers don't take the same job."
+    - "Claimed jobs go onto a queue; a pool of workers executes them and reports success or failure."
+    - "Leases with heartbeats: if a worker dies, its lease expires and the job is picked up again; so jobs should be idempotent."
+    - "Retries with backoff and a maximum attempt count; failed jobs go to a dead letter list with alerting."
+    - "Recurring jobs compute the next run time after each run; time zones and daylight saving need care."
+  example: "Two scheduler instances both run SELECT … WHERE next_run_at <= now() FOR UPDATE SKIP LOCKED LIMIT 100. Each gets a different set of jobs, marks them claimed, and pushes them to the queue."
+
+rubric:
+  - { id: r1, text: "Clarifies job types, scale, timing precision and run-once expectations", weight: 2, core: true, keywords: ["cron", "recurring", "one-off", "requirements", "precision", "how many jobs"] }
+  - { id: r2, text: "Stores jobs with next run time and indexes it for efficient polling", weight: 2, keywords: ["next run", "next_run_at", "jobs table", "index", "poll"] }
+  - { id: r3, text: "Prevents two schedulers or workers from claiming the same job", weight: 3, core: true, keywords: ["skip locked", "for update", "claim", "lock", "conditional update", "leader election", "double"] }
+  - { id: r4, text: "Recovers from worker crashes with leases or heartbeats and makes jobs idempotent", weight: 3, core: true, keywords: ["lease", "heartbeat", "visibility timeout", "crash", "idempotent", "timeout"] }
+  - { id: r5, text: "Handles retries, backoff, dead letters and monitoring", weight: 1, keywords: ["retry", "backoff", "dead letter", "max attempts", "alert"] }
+  - { id: r6, text: "Separates scheduling from execution with a queue and worker pool", weight: 1, keywords: ["queue", "worker pool", "workers", "kafka", "sqs"] }
+
+common_mistakes:
+  - "Running cron on every server so the job fires once per server."
+  - "Marking a job done before it finishes, so a crash loses it."
+  - "Assuming exactly-once execution without idempotent jobs."
+
+follow_ups:
+  - "How do you make sure a daily billing job doesn't charge anyone twice?"
+  - "What happens if a job runs longer than its lease?"
+  - "How would you scale to 10 million scheduled jobs?"
+
+questions:
+  - id: q1
+    prompt: "Design a distributed job scheduler that runs millions of scheduled and recurring jobs."
+    difficulty: 3
+    time_sec: 420
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      I'd clarify one-off versus recurring cron jobs, how many, whether a minute of delay is OK,
+      and whether running twice is acceptable. Jobs live in a table with the schedule,
+      next_run_at, status, attempts and a lease, with an index on next_run_at. Several scheduler
+      instances poll for due jobs and claim them atomically, for example SELECT FOR UPDATE SKIP
+      LOCKED, so two schedulers never take the same job, and they push claimed jobs onto a queue.
+      Workers consume the queue and execute. Each claim has a lease, and the worker sends
+      heartbeats; if the worker dies, the lease expires and the job becomes due again. That means
+      a job can run more than once, so jobs must be idempotent, for example keyed by job ID and
+      run time. Failures retry with backoff up to a limit, then land in a dead letter list with
+      an alert. For recurring jobs the scheduler computes the next run time after each run. To
+      scale, partition jobs by ID across shards and schedulers.
+
+  - id: q2
+    prompt: "We run a cron job on each of our five app servers and the nightly report is being sent five times. How would you fix it?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Every server runs its own copy of cron, so the job fires five times. The job needs a single
+      owner per run. The simplest fix is a lock: each server tries to claim the run in the
+      database, with a unique row for this job and date, or a lock in Redis with an expiry, and
+      only the one that wins runs the job. Leader election does the same at the scheduler level.
+      Even so, a crash halfway can cause a retry, so the job itself should be idempotent: record
+      that tonight's report was sent and skip if it already was. A proper scheduler service with
+      claimed jobs and leases is the longer-term answer.
+
+sources:
+  - "PostgreSQL documentation: SELECT … FOR UPDATE SKIP LOCKED — https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE"
+  - "AWS: Amazon SQS visibility timeout — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+  - "Martin Kleppmann: How to do distributed locking — https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"

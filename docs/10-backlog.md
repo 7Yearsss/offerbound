@@ -20,7 +20,7 @@
 - [x] B3 Backend p0：messaging、resilience
 - [x] B4 Backend p0：distributed、api、concurrency
 - [x] B5 Backend p0：networking、security、observability
-- [ ] B6 Backend p0：system design（语音版）
+- [x] B6 Backend p0：system design（语音版）
 - [ ] B7 AI 工程师方向：_track.yaml + p0 知识点（LLM 基础、RAG、Agent / 工具调用、评测、生产化）
 - [ ] B8 行为面试方向：_track.yaml + 话题（冲突、失败、影响力、优先级……），评分维度用 STAR + 信号
 - [ ] B9 其余方向的 _track.yaml（前端、iOS、数据工程、SRE、产品经理）：先列知识点，内容后补

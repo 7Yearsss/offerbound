@@ -1,0 +1,78 @@
+id: sd-url-shortener
+title: "Design: URL shortener"
+domain: system-design
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [cache-patterns-aside-through]
+status: draft
+
+card:
+  summary: "A read-heavy key-value system: generate a short unique code for each long URL, store the mapping, and serve redirects fast from a cache."
+  key_points:
+    - "Clarify first: custom aliases, expiry, analytics, scale (for example 100M new links a month, reads 100 times writes)."
+    - "Estimate: about 40 writes a second, 4,000 redirects a second, a few hundred GB over five years; storage is small, reads dominate."
+    - "Code generation: base62 of a unique counter (short, no collisions, but guessable) or a random or hashed code with a collision check."
+    - "A distributed counter can hand out ID ranges to each server so they don't coordinate on every write."
+    - "Storage: a key-value or SQL table keyed by code; reads are by primary key, so it shards cleanly by code."
+    - "Redirects are served from a cache (Redis, plus a CDN at the edge); popular links are a tiny fraction of all links."
+    - "301 lets browsers cache the redirect; 302 keeps every click hitting you, which analytics needs."
+    - "Analytics go through a queue so counting clicks never slows the redirect."
+  example: "With 7 base62 characters there are 62^7, about 3.5 trillion codes. Each app server reserves a block of 10,000 IDs from a counter service and encodes them, so writes never collide."
+
+rubric:
+  - { id: r1, text: "Clarifies requirements and estimates scale, noting the read-to-write ratio", weight: 2, core: true, keywords: ["requirements", "read heavy", "reads per second", "per second", "estimate", "ratio", "how many"] }
+  - { id: r2, text: "Chooses a code generation scheme and handles collisions or uniqueness", weight: 3, core: true, keywords: ["base62", "base 62", "counter", "hash", "collision", "unique id", "random"] }
+  - { id: r3, text: "Defines the API and data model (code to long URL, owner, expiry)", weight: 2, keywords: ["post", "api", "table", "key-value", "schema", "expiry", "primary key"] }
+  - { id: r4, text: "Serves redirects from a cache or CDN and discusses 301 versus 302", weight: 3, core: true, keywords: ["cache", "redis", "cdn", "301", "302", "redirect"] }
+  - { id: r5, text: "Scales storage and writes: sharding by code, ID ranges, replication", weight: 2, keywords: ["shard", "partition", "id range", "replica", "replication", "block of ids"] }
+  - { id: r6, text: "Keeps analytics off the hot path with a queue or async processing", weight: 1, keywords: ["analytics", "queue", "kafka", "async", "click count"] }
+
+common_mistakes:
+  - "Jumping to the design without asking about scale or features."
+  - "Hashing the long URL and truncating it with no collision handling."
+  - "Updating a click counter in the database on every redirect."
+  - "Using 301 and then wondering why click counts are low."
+
+follow_ups:
+  - "How do you stop people guessing other users' links?"
+  - "Two servers try to use the same code at once. What happens?"
+  - "A single link gets a million clicks a minute. What breaks?"
+
+questions:
+  - id: q1
+    prompt: "Design a URL shortener like bit.ly."
+    difficulty: 2
+    time_sec: 420
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      I'd start with requirements: create a short link, redirect, maybe custom aliases and
+      expiry, and click analytics. Say 100 million new links a month and a hundred reads per
+      write. That's about 40 writes and 4,000 redirects a second, so it's read heavy and storage
+      is only a few hundred gigabytes. The API is a POST that takes a long URL and returns a
+      code, and a GET on the code that redirects. The data model is a table keyed by code with
+      the long URL, owner and expiry. For codes I'd base62-encode a unique ID: seven characters
+      give trillions of codes. Each app server reserves a block of IDs from a counter service,
+      so there are no collisions and no coordination per write. Redirects check Redis first,
+      with a CDN in front for hot links, and fall back to the database, which is sharded by code
+      and replicated. I'd use a 302 if we need analytics, so every click reaches us, and publish
+      click events to Kafka to count them asynchronously instead of writing on each redirect.
+
+  - id: q2
+    prompt: "How would you generate the short codes, and what are the trade-offs?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r2, r5]
+    reference_answer: >
+      One option is to hash the long URL, say MD5, and take the first seven base62 characters.
+      It's stateless, but truncation causes collisions, so I'd have to check the database and
+      retry, and the same URL always gets the same code, which may or may not be wanted. The
+      other option is a unique counter encoded in base62. No collisions and very short codes,
+      but a single counter is a bottleneck, so each server takes a range of IDs, a block of ten
+      thousand, from a coordinator like a database sequence or ZooKeeper. The downside is the
+      codes are sequential and guessable, so if links are private I'd use random codes with a
+      unique constraint and retry on conflict, or shuffle the ID before encoding.
+
+sources:
+  - "System Design Interview, Alex Xu, chapter 8: Design a URL Shortener"
+  - "Grokking the System Design Interview: Designing a URL Shortening Service — https://www.designgurus.io/course/grokking-the-system-design-interview"
+  - "MDN: Redirections in HTTP — https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections"

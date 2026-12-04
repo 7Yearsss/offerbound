@@ -1,0 +1,76 @@
+id: sd-notification-service
+title: "Design: notification service"
+domain: system-design
+level: [mid, senior]
+importance: 3
+prerequisites: [mq-delivery-semantics, mq-idempotent-consumers]
+status: draft
+
+card:
+  summary: "Accept notification requests from many services, fan them out over push, email and SMS through queues, respect user preferences, and survive slow or failing providers without sending duplicates."
+  key_points:
+    - "Clarify channels (push, email, SMS, in-app), volume, latency needs (an OTP must arrive in seconds, a digest can wait) and delivery guarantees."
+    - "An API accepts requests, validates them, checks user preferences and opt-outs, renders templates and enqueues one message per channel."
+    - "Separate queues per channel and priority, so a slow email provider or a marketing blast doesn't delay password resets."
+    - "Workers call third-party providers (APNs, FCM, an email or SMS gateway) with retries, backoff and a dead letter queue."
+    - "At-least-once delivery means duplicates are possible; an idempotency key per notification lets workers skip repeats."
+    - "Rate limit per user and per provider; collapse or batch noisy notifications."
+    - "Track status (queued, sent, delivered, opened) for support and analytics; device tokens expire and must be cleaned up."
+  example: "A sale goes out to 5 million users through the bulk queue at a rate the email provider allows, while a login code on the high-priority queue is delivered in under two seconds."
+
+rubric:
+  - { id: r1, text: "Clarifies channels, volume, latency and priority requirements", weight: 2, core: true, keywords: ["push", "email", "sms", "channels", "requirements", "priority", "otp"] }
+  - { id: r2, text: "Decouples with queues per channel or priority and worker pools", weight: 3, core: true, keywords: ["separate queue", "queues per", "queue per", "per channel", "high-priority queue", "priority queue", "split queues", "kafka", "sqs", "worker pool", "decouple"] }
+  - { id: r3, text: "Handles provider failures with retries, backoff and a dead letter queue", weight: 2, core: true, keywords: ["retry", "backoff", "dead letter", "dlq", "provider", "apns", "fcm"] }
+  - { id: r4, text: "Prevents duplicates with idempotency or deduplication", weight: 2, keywords: ["idempotency", "idempotent", "dedup", "duplicate", "at least once", "at-least-once"] }
+  - { id: r5, text: "Respects user preferences, opt-outs, templates and per-user rate limits", weight: 2, keywords: ["preferences", "opt out", "opt-out", "unsubscribe", "template", "rate limit", "quiet hours"] }
+  - { id: r6, text: "Tracks delivery status and handles device tokens", weight: 1, keywords: ["status", "delivered", "tracking", "device token", "analytics"] }
+
+common_mistakes:
+  - "Calling the email provider synchronously from the request path."
+  - "One shared queue, so a bulk campaign blocks time-critical messages."
+  - "No deduplication, so retries send the same push twice."
+  - "Ignoring opt-outs and per-user limits."
+
+follow_ups:
+  - "How do you make sure a one-time code arrives quickly during a marketing blast?"
+  - "A worker crashes after calling the provider but before acknowledging. What happens?"
+  - "How would you send a notification to 10 million users?"
+
+questions:
+  - id: q1
+    prompt: "Design a notification service that other teams can use to send push, email and SMS."
+    difficulty: 3
+    time_sec: 420
+    rubric: [r1, r2, r3, r4, r5, r6]
+    reference_answer: >
+      I'd clarify channels, push, email, SMS and in-app, the volume, and priorities: login codes
+      must arrive in seconds, marketing can wait. Services call an API with a user, a template
+      and data. The service validates, checks user preferences and opt-outs, applies a per-user
+      rate limit, renders the template, and enqueues one message per channel. I'd use separate
+      queues per channel and priority on Kafka or SQS, so a big campaign can't delay a password
+      reset. Worker pools consume each queue and call the providers, APNs and FCM for push, an
+      email and an SMS gateway, with retries and exponential backoff, and a dead letter queue
+      after too many failures. Delivery is at least once, so each notification has an idempotency
+      key that workers check before sending, so a retry doesn't send twice. Status, queued, sent,
+      delivered, is stored for support and analytics, and invalid device tokens reported by the
+      providers get removed.
+
+  - id: q2
+    prompt: "A marketing campaign to millions of users is going out and login codes start arriving minutes late. What's wrong with the design, and how do you fix it?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r2, r5, r3]
+    reference_answer: >
+      The login codes are sitting in the same queue behind millions of campaign messages, and
+      the workers are also probably hitting the provider's rate limit. I'd split queues by
+      priority: a high-priority queue for transactional messages like codes, with its own
+      workers and reserved provider capacity, and a bulk queue for campaigns that's throttled to
+      a rate the provider allows. Campaigns can be sent gradually or batched. Retries with
+      backoff on the bulk path shouldn't eat capacity from the urgent path either. And I'd alert
+      on queue age for the high-priority queue, so this shows up before users complain.
+
+sources:
+  - "System Design Interview, Alex Xu, chapter 10: Design a Notification System"
+  - "Apple: Sending notification requests to APNs — https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns"
+  - "AWS: Amazon SQS dead-letter queues — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"

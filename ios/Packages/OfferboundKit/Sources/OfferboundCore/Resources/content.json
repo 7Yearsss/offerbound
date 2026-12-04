@@ -278,27 +278,27 @@
       {
        "id": "sd-url-shortener",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "sd-rate-limiter",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "sd-notification-service",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "sd-job-scheduler",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "sd-news-feed",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     }
@@ -4215,6 +4215,771 @@
       "r4"
      ],
      "referenceAnswer": "Each inner call has to finish within what's left of the outer budget, otherwise B keeps calling C after A has already returned an error. So A passes its deadline down, either an absolute time or the remaining milliseconds in a header, like gRPC does. B checks how much is left, subtracts a small margin for its own work, and uses that as the timeout for C. If B wants to retry C, the retry only happens if there's still enough budget. And every service checks the deadline before doing expensive work, so nothing computes answers no one will read."
+    }
+   ]
+  },
+  {
+   "id": "sd-job-scheduler",
+   "track": "backend",
+   "title": "Design: distributed job scheduler",
+   "domain": "system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "mq-delivery-semantics"
+   ],
+   "card": {
+    "summary": "Store jobs with their next run time, have schedulers claim due jobs without double-claiming, hand them to workers through a queue, and recover jobs whose worker died.",
+    "keyPoints": [
+     "Clarify: one-off and recurring (cron) jobs, how many, how precise the timing, and whether a job may run twice.",
+     "Jobs table: id, schedule, next_run_at, status, attempts, lease owner and lease expiry; index on next_run_at.",
+     "Schedulers poll for due jobs and claim them atomically (SELECT … FOR UPDATE SKIP LOCKED, or a conditional update) so two schedulers don't take the same job.",
+     "Claimed jobs go onto a queue; a pool of workers executes them and reports success or failure.",
+     "Leases with heartbeats: if a worker dies, its lease expires and the job is picked up again; so jobs should be idempotent.",
+     "Retries with backoff and a maximum attempt count; failed jobs go to a dead letter list with alerting.",
+     "Recurring jobs compute the next run time after each run; time zones and daylight saving need care."
+    ],
+    "example": "Two scheduler instances both run SELECT … WHERE next_run_at <= now() FOR UPDATE SKIP LOCKED LIMIT 100. Each gets a different set of jobs, marks them claimed, and pushes them to the queue."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies job types, scale, timing precision and run-once expectations",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cron",
+      "recurring",
+      "one-off",
+      "requirements",
+      "precision",
+      "how many jobs"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Stores jobs with next run time and indexes it for efficient polling",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "next run",
+      "next_run_at",
+      "jobs table",
+      "index",
+      "poll"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Prevents two schedulers or workers from claiming the same job",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "skip locked",
+      "for update",
+      "claim",
+      "lock",
+      "conditional update",
+      "leader election",
+      "double"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Recovers from worker crashes with leases or heartbeats and makes jobs idempotent",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "lease",
+      "heartbeat",
+      "visibility timeout",
+      "crash",
+      "idempotent",
+      "timeout"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles retries, backoff, dead letters and monitoring",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "retry",
+      "backoff",
+      "dead letter",
+      "max attempts",
+      "alert"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Separates scheduling from execution with a queue and worker pool",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "queue",
+      "worker pool",
+      "workers",
+      "kafka",
+      "sqs"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Running cron on every server so the job fires once per server.",
+    "Marking a job done before it finishes, so a crash loses it.",
+    "Assuming exactly-once execution without idempotent jobs."
+   ],
+   "followUps": [
+    "How do you make sure a daily billing job doesn't charge anyone twice?",
+    "What happens if a job runs longer than its lease?",
+    "How would you scale to 10 million scheduled jobs?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a distributed job scheduler that runs millions of scheduled and recurring jobs.",
+     "difficulty": 3,
+     "timeSec": 420,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "I'd clarify one-off versus recurring cron jobs, how many, whether a minute of delay is OK, and whether running twice is acceptable. Jobs live in a table with the schedule, next_run_at, status, attempts and a lease, with an index on next_run_at. Several scheduler instances poll for due jobs and claim them atomically, for example SELECT FOR UPDATE SKIP LOCKED, so two schedulers never take the same job, and they push claimed jobs onto a queue. Workers consume the queue and execute. Each claim has a lease, and the worker sends heartbeats; if the worker dies, the lease expires and the job becomes due again. That means a job can run more than once, so jobs must be idempotent, for example keyed by job ID and run time. Failures retry with backoff up to a limit, then land in a dead letter list with an alert. For recurring jobs the scheduler computes the next run time after each run. To scale, partition jobs by ID across shards and schedulers."
+    },
+    {
+     "id": "q2",
+     "prompt": "We run a cron job on each of our five app servers and the nightly report is being sent five times. How would you fix it?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Every server runs its own copy of cron, so the job fires five times. The job needs a single owner per run. The simplest fix is a lock: each server tries to claim the run in the database, with a unique row for this job and date, or a lock in Redis with an expiry, and only the one that wins runs the job. Leader election does the same at the scheduler level. Even so, a crash halfway can cause a retry, so the job itself should be idempotent: record that tonight's report was sent and skip if it already was. A proper scheduler service with claimed jobs and leases is the longer-term answer."
+    }
+   ]
+  },
+  {
+   "id": "sd-news-feed",
+   "track": "backend",
+   "title": "Design: news feed",
+   "domain": "system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "cache-patterns-aside-through",
+    "mq-delivery-semantics"
+   ],
+   "card": {
+    "summary": "Build each user's feed by pushing new posts into followers' feeds on write, pulling them on read, or a hybrid that pushes for most users and pulls for celebrities.",
+    "keyPoints": [
+     "Clarify: chronological or ranked, read and write volume, typical and maximum follower counts, freshness.",
+     "Fan-out on write (push): when someone posts, insert the post ID into each follower's feed cache; reads are fast, writes are expensive for accounts with millions of followers.",
+     "Fan-out on read (pull): build the feed at read time from the people you follow; cheap writes, slow reads.",
+     "Hybrid: push for normal accounts, pull for celebrities and merge at read time.",
+     "Feed caches hold post IDs (Redis lists or sorted sets); post bodies and user data are fetched and cached separately.",
+     "Fan-out runs asynchronously through a queue and workers.",
+     "Pagination uses cursors; ranking can be a later stage that scores candidate posts."
+    ],
+    "example": "A user with 200 followers posts: 200 cache inserts through a queue. A celebrity with 50 million followers posts: nothing is pushed; followers' reads merge the celebrity's recent posts in."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies requirements and scale (follower counts, read versus write volume, ranking)",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "requirements",
+      "followers",
+      "reads",
+      "writes",
+      "chronological",
+      "ranked",
+      "scale"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains fan-out on write versus fan-out on read and their costs",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "fan-out",
+      "fan out",
+      "fanout",
+      "push",
+      "pull",
+      "on write",
+      "on read"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Handles celebrities with a hybrid approach",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "celebrity",
+      "hybrid",
+      "millions of followers",
+      "hot user",
+      "influencer"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Stores feeds as cached ID lists with post data fetched separately",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "redis",
+      "cache",
+      "sorted set",
+      "post ids",
+      "list",
+      "hydrate"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Runs fan-out asynchronously and paginates with cursors",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "queue",
+      "async",
+      "workers",
+      "cursor",
+      "pagination"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Mentions ranking as a separate stage",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "ranking",
+      "rank",
+      "score",
+      "relevance",
+      "machine learning"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Pure fan-out on write, which breaks when a celebrity posts.",
+    "Storing full post objects in every follower's feed.",
+    "Building the feed with a huge SQL join at read time for every request."
+   ],
+   "followUps": [
+    "A celebrity with 50 million followers posts. Walk me through what happens.",
+    "How do you handle a post being deleted after it was fanned out?",
+    "How would ranking change the design?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design the home feed for a social app where users follow each other.",
+     "difficulty": 3,
+     "timeSec": 420,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "I'd ask whether the feed is chronological or ranked, how many users, how many follows on average and at most, and the read to write ratio, which is usually very read heavy. There are two basic approaches. Fan-out on write pushes each new post ID into every follower's feed when it's created, so reading is just fetching a precomputed list, but a user with millions of followers makes each post very expensive. Fan-out on read builds the feed when it's requested from the people you follow, which is cheap to write but slow to read. I'd do a hybrid: push for normal users, and for celebrities skip the push and merge their recent posts at read time. Feeds are Redis sorted sets of post IDs per user, trimmed to a few hundred, and post content is fetched from a separate post cache. Fan-out runs asynchronously through a queue and workers. Pages use a cursor. If it's ranked, the feed provides candidates and a ranking service scores them."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between fan-out on write and fan-out on read for a feed, and when does each break?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Fan-out on write does the work when someone posts: the post ID is pushed into every follower's feed, so reads are a quick fetch of a precomputed list. It breaks on accounts with millions of followers, where one post means millions of writes and the feed lags. Fan-out on read does the work when someone opens the app: collect recent posts from everyone they follow and merge them. Writes are free, but it breaks for users who follow thousands of accounts, and it makes every read slow. Most real systems use a hybrid: push for regular accounts, pull for celebrities, and merge at read time."
+    }
+   ]
+  },
+  {
+   "id": "sd-notification-service",
+   "track": "backend",
+   "title": "Design: notification service",
+   "domain": "system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "mq-delivery-semantics",
+    "mq-idempotent-consumers"
+   ],
+   "card": {
+    "summary": "Accept notification requests from many services, fan them out over push, email and SMS through queues, respect user preferences, and survive slow or failing providers without sending duplicates.",
+    "keyPoints": [
+     "Clarify channels (push, email, SMS, in-app), volume, latency needs (an OTP must arrive in seconds, a digest can wait) and delivery guarantees.",
+     "An API accepts requests, validates them, checks user preferences and opt-outs, renders templates and enqueues one message per channel.",
+     "Separate queues per channel and priority, so a slow email provider or a marketing blast doesn't delay password resets.",
+     "Workers call third-party providers (APNs, FCM, an email or SMS gateway) with retries, backoff and a dead letter queue.",
+     "At-least-once delivery means duplicates are possible; an idempotency key per notification lets workers skip repeats.",
+     "Rate limit per user and per provider; collapse or batch noisy notifications.",
+     "Track status (queued, sent, delivered, opened) for support and analytics; device tokens expire and must be cleaned up."
+    ],
+    "example": "A sale goes out to 5 million users through the bulk queue at a rate the email provider allows, while a login code on the high-priority queue is delivered in under two seconds."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies channels, volume, latency and priority requirements",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "push",
+      "email",
+      "sms",
+      "channels",
+      "requirements",
+      "priority",
+      "otp"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Decouples with queues per channel or priority and worker pools",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "separate queue",
+      "queues per",
+      "queue per",
+      "per channel",
+      "high-priority queue",
+      "priority queue",
+      "split queues",
+      "kafka",
+      "sqs",
+      "worker pool",
+      "decouple"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Handles provider failures with retries, backoff and a dead letter queue",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "retry",
+      "backoff",
+      "dead letter",
+      "dlq",
+      "provider",
+      "apns",
+      "fcm"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prevents duplicates with idempotency or deduplication",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "idempotency",
+      "idempotent",
+      "dedup",
+      "duplicate",
+      "at least once",
+      "at-least-once"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Respects user preferences, opt-outs, templates and per-user rate limits",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "preferences",
+      "opt out",
+      "opt-out",
+      "unsubscribe",
+      "template",
+      "rate limit",
+      "quiet hours"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Tracks delivery status and handles device tokens",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "status",
+      "delivered",
+      "tracking",
+      "device token",
+      "analytics"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Calling the email provider synchronously from the request path.",
+    "One shared queue, so a bulk campaign blocks time-critical messages.",
+    "No deduplication, so retries send the same push twice.",
+    "Ignoring opt-outs and per-user limits."
+   ],
+   "followUps": [
+    "How do you make sure a one-time code arrives quickly during a marketing blast?",
+    "A worker crashes after calling the provider but before acknowledging. What happens?",
+    "How would you send a notification to 10 million users?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a notification service that other teams can use to send push, email and SMS.",
+     "difficulty": 3,
+     "timeSec": 420,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "I'd clarify channels, push, email, SMS and in-app, the volume, and priorities: login codes must arrive in seconds, marketing can wait. Services call an API with a user, a template and data. The service validates, checks user preferences and opt-outs, applies a per-user rate limit, renders the template, and enqueues one message per channel. I'd use separate queues per channel and priority on Kafka or SQS, so a big campaign can't delay a password reset. Worker pools consume each queue and call the providers, APNs and FCM for push, an email and an SMS gateway, with retries and exponential backoff, and a dead letter queue after too many failures. Delivery is at least once, so each notification has an idempotency key that workers check before sending, so a retry doesn't send twice. Status, queued, sent, delivered, is stored for support and analytics, and invalid device tokens reported by the providers get removed."
+    },
+    {
+     "id": "q2",
+     "prompt": "A marketing campaign to millions of users is going out and login codes start arriving minutes late. What's wrong with the design, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r2",
+      "r5",
+      "r3"
+     ],
+     "referenceAnswer": "The login codes are sitting in the same queue behind millions of campaign messages, and the workers are also probably hitting the provider's rate limit. I'd split queues by priority: a high-priority queue for transactional messages like codes, with its own workers and reserved provider capacity, and a bulk queue for campaigns that's throttled to a rate the provider allows. Campaigns can be sent gradually or batched. Retries with backoff on the bulk path shouldn't eat capacity from the urgent path either. And I'd alert on queue age for the high-priority queue, so this shows up before users complain."
+    }
+   ]
+  },
+  {
+   "id": "sd-rate-limiter",
+   "track": "backend",
+   "title": "Design: distributed rate limiter",
+   "domain": "system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "resilience-rate-limiting"
+   ],
+   "card": {
+    "summary": "Count requests per key in a shared fast store, decide in a millisecond or two, and fail in a way that doesn't take the API down with it.",
+    "keyPoints": [
+     "Clarify: what is limited (user, API key, IP), the limits, where it runs (gateway or each service), and whether limits must be exact.",
+     "Algorithms: token bucket (allows bursts), sliding window log (exact, memory heavy), sliding window counter (close and cheap), fixed window (simple, bursty at edges).",
+     "Counters live in Redis so every gateway instance sees the same count; check and update atomically with a Lua script or INCR plus EXPIRE.",
+     "Latency budget is tiny: keep it to one round trip, shard Redis by key, and consider a local pre-check.",
+     "Respond 429 with Retry-After and rate-limit headers so clients can back off.",
+     "Decide the failure mode: if Redis is down, fail open (allow) for most APIs, fail closed for abuse-sensitive ones like login.",
+     "Rules (limits per tier) come from config that services cache and refresh."
+    ],
+    "example": "A token bucket per API key holds 100 tokens and refills at 10 a second. A Lua script in Redis refills based on elapsed time, takes a token if there is one, and returns the remaining count in one call."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies what to limit and where the limiter runs",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "per user",
+      "api key",
+      "per ip",
+      "gateway",
+      "middleware",
+      "requirements"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses and justifies an algorithm (token bucket, sliding window)",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "token bucket",
+      "sliding window",
+      "fixed window",
+      "leaky bucket",
+      "burst"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Shares counts across instances with an atomic operation in a fast store",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "redis",
+      "atomic",
+      "lua",
+      "incr",
+      "race",
+      "shared"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Returns 429 with Retry-After or limit headers",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "429",
+      "retry-after",
+      "retry after",
+      "headers",
+      "too many requests"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Decides the failure mode when the store is unavailable (fail open or closed)",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "fail open",
+      "fail closed",
+      "redis is down",
+      "unavailable",
+      "fallback"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Addresses latency and scale: sharding, local caching, configurable rules",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "shard",
+      "latency",
+      "local",
+      "config",
+      "rules",
+      "tier"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Keeping counters in each server's memory, so the real limit multiplies by the number of servers.",
+    "Read-then-write without atomicity, letting concurrent requests slip through.",
+    "Making every request wait on a slow limiter, or failing closed and taking the API down."
+   ],
+   "followUps": [
+    "Why does a fixed window allow twice the limit at the boundary?",
+    "How would you limit across two data centres?",
+    "What happens when Redis goes down?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a rate limiter for a public API that runs on many gateway servers.",
+     "difficulty": 3,
+     "timeSec": 360,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "First, what we limit: requests per API key, maybe per IP for anonymous traffic, with limits by plan, enforced at the gateway so services don't each do it. For the algorithm I'd use a token bucket: it allows short bursts but holds the average rate, and it's cheap, two numbers per key. Because there are many gateways, counts must be shared, so they live in Redis. The check has to be atomic or concurrent requests slip through, so a Lua script refills the bucket from the elapsed time, takes a token and returns what's left, all in one round trip. If there's no token we return 429 with Retry-After and the remaining-limit headers. Redis is sharded by key to spread load, and the rules per plan come from config the gateways cache. If Redis is unavailable I'd fail open for normal endpoints so the API stays up, maybe with a local in-memory limit as a backstop, but fail closed for things like login where abuse matters more."
+    },
+    {
+     "id": "q2",
+     "prompt": "Compare fixed window, sliding window and token bucket rate limiting.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "A fixed window counts requests per clock minute. It's one counter with INCR and EXPIRE in Redis, but a client can send the full limit at the end of one minute and again at the start of the next, so twice the limit in a short time. A sliding window log keeps a timestamp per request and counts the last sixty seconds exactly, but memory grows with traffic. A sliding window counter blends the current and previous window weighted by time, which is nearly exact and cheap. A token bucket refills at a steady rate up to a capacity, so it allows controlled bursts and is easy to reason about; it's what most API gateways use. Whichever I pick, the update has to be atomic."
+    }
+   ]
+  },
+  {
+   "id": "sd-url-shortener",
+   "track": "backend",
+   "title": "Design: URL shortener",
+   "domain": "system-design",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "cache-patterns-aside-through"
+   ],
+   "card": {
+    "summary": "A read-heavy key-value system: generate a short unique code for each long URL, store the mapping, and serve redirects fast from a cache.",
+    "keyPoints": [
+     "Clarify first: custom aliases, expiry, analytics, scale (for example 100M new links a month, reads 100 times writes).",
+     "Estimate: about 40 writes a second, 4,000 redirects a second, a few hundred GB over five years; storage is small, reads dominate.",
+     "Code generation: base62 of a unique counter (short, no collisions, but guessable) or a random or hashed code with a collision check.",
+     "A distributed counter can hand out ID ranges to each server so they don't coordinate on every write.",
+     "Storage: a key-value or SQL table keyed by code; reads are by primary key, so it shards cleanly by code.",
+     "Redirects are served from a cache (Redis, plus a CDN at the edge); popular links are a tiny fraction of all links.",
+     "301 lets browsers cache the redirect; 302 keeps every click hitting you, which analytics needs.",
+     "Analytics go through a queue so counting clicks never slows the redirect."
+    ],
+    "example": "With 7 base62 characters there are 62^7, about 3.5 trillion codes. Each app server reserves a block of 10,000 IDs from a counter service and encodes them, so writes never collide."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies requirements and estimates scale, noting the read-to-write ratio",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "requirements",
+      "read heavy",
+      "reads per second",
+      "per second",
+      "estimate",
+      "ratio",
+      "how many"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses a code generation scheme and handles collisions or uniqueness",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "base62",
+      "base 62",
+      "counter",
+      "hash",
+      "collision",
+      "unique id",
+      "random"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Defines the API and data model (code to long URL, owner, expiry)",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "post",
+      "api",
+      "table",
+      "key-value",
+      "schema",
+      "expiry",
+      "primary key"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Serves redirects from a cache or CDN and discusses 301 versus 302",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cache",
+      "redis",
+      "cdn",
+      "301",
+      "302",
+      "redirect"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Scales storage and writes: sharding by code, ID ranges, replication",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "shard",
+      "partition",
+      "id range",
+      "replica",
+      "replication",
+      "block of ids"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Keeps analytics off the hot path with a queue or async processing",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "analytics",
+      "queue",
+      "kafka",
+      "async",
+      "click count"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Jumping to the design without asking about scale or features.",
+    "Hashing the long URL and truncating it with no collision handling.",
+    "Updating a click counter in the database on every redirect.",
+    "Using 301 and then wondering why click counts are low."
+   ],
+   "followUps": [
+    "How do you stop people guessing other users' links?",
+    "Two servers try to use the same code at once. What happens?",
+    "A single link gets a million clicks a minute. What breaks?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a URL shortener like bit.ly.",
+     "difficulty": 2,
+     "timeSec": 420,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "I'd start with requirements: create a short link, redirect, maybe custom aliases and expiry, and click analytics. Say 100 million new links a month and a hundred reads per write. That's about 40 writes and 4,000 redirects a second, so it's read heavy and storage is only a few hundred gigabytes. The API is a POST that takes a long URL and returns a code, and a GET on the code that redirects. The data model is a table keyed by code with the long URL, owner and expiry. For codes I'd base62-encode a unique ID: seven characters give trillions of codes. Each app server reserves a block of IDs from a counter service, so there are no collisions and no coordination per write. Redirects check Redis first, with a CDN in front for hot links, and fall back to the database, which is sharded by code and replicated. I'd use a 302 if we need analytics, so every click reaches us, and publish click events to Kafka to count them asynchronously instead of writing on each redirect."
+    },
+    {
+     "id": "q2",
+     "prompt": "How would you generate the short codes, and what are the trade-offs?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "One option is to hash the long URL, say MD5, and take the first seven base62 characters. It's stateless, but truncation causes collisions, so I'd have to check the database and retry, and the same URL always gets the same code, which may or may not be wanted. The other option is a unique counter encoded in base62. No collisions and very short codes, but a single counter is a bottleneck, so each server takes a range of IDs, a block of ten thousand, from a coordinator like a database sequence or ZooKeeper. The downside is the codes are sequential and guessable, so if links are private I'd use random codes with a unique constraint and retry on conflict, or shuffle the ID before encoding."
     }
    ]
   },
