@@ -118,9 +118,9 @@ struct PracticeFlowView: View {
         return VStack(alignment: .leading, spacing: 14) {
             if !compact {
                 HStack(spacing: 8) {
-                    DifficultyDots(level: question.difficulty)
                     Chip(text: point.title)
                     Chip(text: Duration.seconds(question.timeSec).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated)))
+                    DifficultyDots(level: question.difficulty)
                 }
                 .transition(.opacity)
             }
@@ -194,8 +194,10 @@ struct PracticeFlowView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("\(OfflineFeedbackEngine.words(in: answer).count) words")
-                Text("·")
-                Text(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
+                if duration >= 1 {
+                    Text("·")
+                    Text(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
+                }
             }
             .font(.footnote.weight(.semibold))
             .monospacedDigit()

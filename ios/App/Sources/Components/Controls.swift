@@ -108,7 +108,7 @@ struct ProgressBar: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.mute)
-                Capsule().fill(tint).frame(width: max(height, geo.size.width * shown))
+                Capsule().fill(tint).frame(width: shown > 0 ? max(height, geo.size.width * shown) : 0)
             }
         }
         .frame(height: height)

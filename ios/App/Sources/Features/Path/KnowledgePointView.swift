@@ -213,13 +213,15 @@ struct DifficultyDots: View {
     let level: Int
 
     var body: some View {
-        HStack(spacing: 3) {
+        // Ascending bars, like signal strength: reads as "how hard", never as a "more" menu.
+        HStack(alignment: .bottom, spacing: 2) {
             ForEach(1...3, id: \.self) { i in
-                Circle()
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                     .fill(i <= level ? Palette.ink : Palette.mute)
-                    .frame(width: 6, height: 6)
+                    .frame(width: 4, height: 4 + CGFloat(i) * 3)
             }
         }
+        .frame(height: 13, alignment: .bottom)
         .accessibilityElement()
         .accessibilityLabel(["Easy", "Medium", "Hard"][max(0, min(2, level - 1))])
     }
