@@ -1,0 +1,66 @@
+id: fe-storage-cookies
+title: Browser storage and cookies
+domain: fe-browser
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Cookies go to the server with every request; localStorage, sessionStorage and IndexedDB stay in the browser. Choose by who needs the data, how much, and how sensitive it is."
+  key_points:
+    - "Cookies: small (about 4 KB), sent with every request to their domain; set expiry and scope."
+    - "Cookie flags: HttpOnly (no JavaScript access), Secure (HTTPS only), SameSite (CSRF protection)."
+    - "localStorage: about 5 MB, synchronous, persists; sessionStorage: per tab, cleared on close."
+    - "IndexedDB: large, async, structured data for offline apps."
+    - "Never put auth tokens in localStorage: any XSS can read them; prefer an HttpOnly cookie."
+    - "Cache API for offline responses with service workers."
+  example: "Session tokens moved from localStorage to an HttpOnly, Secure, SameSite=Lax cookie, so an injected script could no longer steal them."
+
+rubric:
+  - { id: r1, text: "Explains cookies are sent with requests, with size limits", weight: 2, core: true, keywords: ["cookie", "sent with every request", "every request", "4 kb", "sent to the server"] }
+  - { id: r2, text: "Names HttpOnly, Secure, SameSite flags", weight: 3, core: true, keywords: ["httponly", "secure", "samesite"] }
+  - { id: r3, text: "Compares localStorage, sessionStorage, IndexedDB", weight: 2, keywords: ["localstorage", "sessionstorage", "indexeddb", "synchronous"] }
+  - { id: r4, text: "Keeps tokens out of localStorage because of XSS", weight: 3, core: true, keywords: ["xss", "token", "steal", "javascript can read"] }
+  - { id: r5, text: "Mentions offline storage: IndexedDB or Cache API", weight: 1, keywords: ["offline", "cache api", "service worker"] }
+
+common_mistakes:
+  - "Storing JWTs in localStorage."
+  - "Cookies without SameSite or Secure."
+  - "Large synchronous localStorage reads on startup."
+
+follow_ups:
+  - "If the token is in an HttpOnly cookie, how do you protect against CSRF?"
+  - "How would you store data for an offline-first app?"
+  - "What happens to storage in private browsing?"
+
+questions:
+  - id: q1
+    prompt: "Where would you store an authentication token in a web app, and why?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r4, r2, r1, r3]
+    reference_answer: >
+      In a cookie set by the server with the HttpOnly, Secure and SameSite flags. HttpOnly means
+      JavaScript can't read it, so an XSS attack can't steal the token, which is the problem with
+      localStorage: any injected script can read everything there. Secure keeps it on HTTPS, and
+      SameSite limits cross-site requests, which helps against CSRF. The cookie is sent with every
+      request to the server automatically, so it should stay small. localStorage and sessionStorage
+      are fine for non-sensitive preferences.
+
+  - id: q2
+    prompt: "Compare cookies, localStorage, sessionStorage and IndexedDB."
+    difficulty: 1
+    time_sec: 150
+    rubric: [r1, r3, r5, r2]
+    reference_answer: >
+      Cookies are small, around 4 KB, and sent to the server with every request, so they suit
+      session identifiers, with HttpOnly, Secure and SameSite flags. localStorage holds about 5 MB,
+      persists, but is synchronous and readable by any script. sessionStorage is the same but per
+      tab and cleared when it closes. IndexedDB is asynchronous and stores large structured data,
+      the right choice for offline apps, together with the Cache API in a service worker.
+
+sources:
+  - "MDN: Using HTTP cookies — https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies"
+  - "MDN: Web Storage API — https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API"
+  - "OWASP: HTML5 Security Cheat Sheet (local storage) — https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"

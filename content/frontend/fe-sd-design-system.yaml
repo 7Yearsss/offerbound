@@ -1,0 +1,67 @@
+id: fe-sd-design-system
+title: "Design: a component library"
+domain: fe-system-design
+level: [senior]
+importance: 2
+prerequisites: [fe-accessibility]
+status: draft
+
+card:
+  summary: "A design system is shared tokens, accessible components, documentation and a release process. Its success is measured by adoption, so design the API for the teams using it."
+  key_points:
+    - "Design tokens: colors, spacing, type, radii as variables; themes swap token values."
+    - "Components accessible by default: keyboard, focus, ARIA, contrast built in."
+    - "Composable APIs: small primitives and slots instead of dozens of props."
+    - "Documentation with live examples (Storybook) and usage guidelines."
+    - "Semantic versioning, changelogs, codemods for breaking changes."
+    - "Visual regression and accessibility tests in CI."
+    - "Measure adoption and collect feedback; partner with designers."
+  example: "Tokens in one JSON file generate CSS variables and iOS colors; a Button primitive with variants replaced eleven button implementations across four apps."
+
+rubric:
+  - { id: r1, text: "Uses design tokens and theming", weight: 3, core: true, keywords: ["token", "theme", "variable", "spacing"] }
+  - { id: r2, text: "Builds accessibility into components", weight: 2, core: true, keywords: ["accessib", "keyboard", "focus", "aria", "contrast"] }
+  - { id: r3, text: "Designs composable component APIs", weight: 2, keywords: ["composable", "compos", "primitive", "slot", "props", "variant"] }
+  - { id: r4, text: "Documents with Storybook and versions releases", weight: 2, keywords: ["storybook", "documentation", "semver", "semantic version", "changelog", "codemod"] }
+  - { id: r5, text: "Tests visually and measures adoption", weight: 1, keywords: ["visual regression", "adoption", "feedback", "ci"] }
+
+common_mistakes:
+  - "Components with forty boolean props."
+  - "Breaking changes without migration paths."
+  - "Building in isolation from the designers and product teams."
+
+follow_ups:
+  - "How do you get teams to adopt it?"
+  - "How do you handle a team that needs a variant you don't support?"
+  - "How would you support dark mode?"
+
+questions:
+  - id: q1
+    prompt: "How would you build a design system and component library for several product teams?"
+    difficulty: 3
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd start with design tokens, colors, spacing, typography and radii as variables, so themes
+      like dark mode just swap token values. Components are accessible by default: keyboard
+      support, focus management, ARIA and contrast built in. APIs are composable, small primitives
+      with slots and a few variants instead of dozens of props. Every component is documented in
+      Storybook with usage guidance, released with semantic versioning, changelogs and codemods for
+      breaking changes. CI runs visual regression and accessibility tests, and I'd measure adoption
+      and gather feedback from teams.
+
+  - id: q2
+    prompt: "Teams keep forking our Button component. What's wrong?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r3, r5]
+    reference_answer: >
+      The API probably doesn't fit what they need, so forking is easier than asking. I'd collect
+      feedback on why each fork exists, then make the component more composable: variants for
+      common needs, slots for icons and content, and a way to pass through props, instead of
+      piling on booleans. Tracking adoption shows whether the forks go away.
+
+sources:
+  - "Brad Frost, Atomic Design — https://atomicdesign.bradfrost.com/"
+  - "W3C Design Tokens Community Group: Format — https://design-tokens.github.io/community-group/format/"
+  - "Storybook documentation — https://storybook.js.org/docs"

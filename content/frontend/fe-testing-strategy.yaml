@@ -1,0 +1,67 @@
+id: fe-testing-strategy
+title: Frontend testing strategy
+domain: fe-quality
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Test the way users use the app. Most confidence per minute comes from integration tests of components with Testing Library, backed by a few end-to-end tests of critical flows."
+  key_points:
+    - "Testing trophy: static types and lint, many integration tests, some unit tests, few end-to-end tests."
+    - "Testing Library: query by role and label, interact like a user, avoid implementation details."
+    - "Mock the network at the boundary (MSW), not your own modules."
+    - "End-to-end tests (Playwright, Cypress) for sign-up, checkout and other critical paths."
+    - "Visual regression tests catch layout changes."
+    - "Flaky tests: avoid fixed sleeps, wait for conditions, isolate test data."
+    - "Run in CI on every pull request."
+  example: "Checkout tests render the cart with MSW returning fake prices, click 'Pay' by its role, and assert the confirmation text; one Playwright test covers the real flow nightly."
+
+rubric:
+  - { id: r1, text: "Describes a balanced strategy: unit, integration, end-to-end", weight: 3, core: true, keywords: ["unit", "integration", "end-to-end", "e2e", "trophy", "pyramid"] }
+  - { id: r2, text: "Tests behavior like a user, not implementation details", weight: 3, core: true, keywords: ["testing library", "user", "role", "implementation detail", "behavior"] }
+  - { id: r3, text: "Mocks the network at the boundary", weight: 2, keywords: ["msw", "mock the network", "mock service worker", "boundary", "fake api"] }
+  - { id: r4, text: "Uses end-to-end tools for critical flows", weight: 1, keywords: ["playwright", "cypress", "critical flow", "checkout", "sign-up"] }
+  - { id: r5, text: "Handles flakiness and runs in CI", weight: 1, keywords: ["flak", "ci", "pull request", "sleep", "wait for"] }
+
+common_mistakes:
+  - "Testing component state instead of what the user sees."
+  - "Hundreds of slow, flaky end-to-end tests."
+  - "Snapshot tests nobody reads."
+
+follow_ups:
+  - "How do you deal with a flaky end-to-end test?"
+  - "What would you test in a date picker component?"
+  - "How do you test accessibility automatically?"
+
+questions:
+  - id: q1
+    prompt: "How would you set up testing for a React application?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd follow the testing trophy: TypeScript and lint as the base, then mostly integration tests,
+      some unit tests for pure logic, and a few end-to-end tests. Component tests use Testing
+      Library, finding elements by role and label and clicking like a user, so tests check behavior
+      and don't break on implementation details. I mock the network at the boundary with MSW
+      instead of mocking my own modules. Critical flows like sign-up and checkout get Playwright
+      end-to-end tests. Everything runs in CI on each pull request, and flaky tests get fixed by
+      waiting for conditions, not sleeps.
+
+  - id: q2
+    prompt: "Our component tests break every time we refactor, even when nothing changed for users. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2]
+    reference_answer: >
+      They're testing implementation details: internal state, component instance methods, or CSS
+      class names. A refactor changes those without changing behavior. I'd rewrite them with
+      Testing Library, querying by role, label and visible text, and asserting what the user sees,
+      so the tests only fail when behavior breaks.
+
+sources:
+  - "Kent C. Dodds: The Testing Trophy and Testing Classifications — https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications"
+  - "Testing Library: Guiding principles — https://testing-library.com/docs/guiding-principles"
+  - "Playwright documentation: Best practices — https://playwright.dev/docs/best-practices"

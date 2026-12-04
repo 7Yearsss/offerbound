@@ -1,0 +1,67 @@
+id: fe-security-xss-csp
+title: XSS, CSRF and CSP
+domain: fe-quality
+level: [mid, senior]
+importance: 2
+prerequisites: [fe-storage-cookies]
+status: draft
+
+card:
+  summary: "XSS runs an attacker's script in your page; CSRF makes the user's browser send a request they didn't intend. Escape output, avoid raw HTML, add a Content Security Policy, and protect state-changing requests."
+  key_points:
+    - "XSS: untrusted input rendered as HTML or script (stored, reflected, DOM-based)."
+    - "Frameworks escape text by default; danger is innerHTML, dangerouslySetInnerHTML, eval, javascript: URLs."
+    - "Sanitize HTML you must render with a library like DOMPurify."
+    - "CSP restricts script sources; nonces or hashes block inline injected scripts."
+    - "CSRF: a cross-site request carries the user's cookies; defend with SameSite cookies and CSRF tokens."
+    - "HttpOnly cookies limit what a successful XSS can steal."
+    - "Keep dependencies updated; supply-chain attacks are XSS too."
+  example: "A comment field rendered with dangerouslySetInnerHTML allowed a script tag; sanitizing with DOMPurify and adding a nonce-based CSP closed it."
+
+rubric:
+  - { id: r1, text: "Explains XSS: untrusted input executed as script", weight: 3, core: true, keywords: ["xss", "cross-site scripting", "inject", "untrusted", "script"] }
+  - { id: r2, text: "Prevents XSS: escaping, avoiding raw HTML, sanitizing", weight: 3, core: true, keywords: ["escap", "innerhtml", "dangerouslysetinnerhtml", "sanitiz", "dompurify"] }
+  - { id: r3, text: "Uses a Content Security Policy", weight: 2, keywords: ["csp", "content security policy", "nonce"] }
+  - { id: r4, text: "Explains CSRF and its defenses", weight: 2, keywords: ["csrf", "samesite", "csrf token", "cross-site request"] }
+  - { id: r5, text: "Mentions HttpOnly cookies or dependency hygiene", weight: 1, keywords: ["httponly", "dependenc", "supply chain"] }
+
+common_mistakes:
+  - "Assuming React makes XSS impossible."
+  - "Sanitizing on input only, then rendering raw HTML elsewhere."
+  - "A CSP with unsafe-inline, which blocks nothing."
+
+follow_ups:
+  - "How would you roll out a CSP on an existing site without breaking it?"
+  - "Is a JSON API vulnerable to CSRF?"
+  - "How can a URL in an href be dangerous?"
+
+questions:
+  - id: q1
+    prompt: "How do you protect a web app against XSS and CSRF?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      XSS is cross-site scripting: untrusted input ends up executed as script in our page. React
+      escapes text by default, so the risks are innerHTML, dangerouslySetInnerHTML, eval and
+      javascript URLs; when I must render HTML, I sanitize it with DOMPurify. A Content Security
+      Policy with nonces blocks injected inline scripts as a second layer. CSRF is a cross-site
+      request riding on the user's cookies, so I use SameSite cookies and CSRF tokens for
+      state-changing requests. Session cookies are HttpOnly so an XSS can't read them, and I keep
+      dependencies updated.
+
+  - id: q2
+    prompt: "We let users write comments with formatting. How do you render them safely?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r1]
+    reference_answer: >
+      Ideally store a safe format like Markdown and render it with a renderer that escapes HTML.
+      If we must accept HTML, sanitize it with DOMPurify against an allowlist of tags before using
+      dangerouslySetInnerHTML, never raw, because otherwise a script tag or onerror attribute is
+      stored XSS. A Content Security Policy then limits damage if something slips through.
+
+sources:
+  - "OWASP: Cross Site Scripting Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+  - "OWASP: Cross-Site Request Forgery Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+  - "MDN: Content Security Policy — https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP"

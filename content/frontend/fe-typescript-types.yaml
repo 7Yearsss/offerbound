@@ -1,0 +1,67 @@
+id: fe-typescript-types
+title: TypeScript types
+domain: fe-javascript
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "TypeScript catches mistakes before runtime by describing the shape of data. The useful parts are unions with narrowing, generics, and keeping any out of the codebase."
+  key_points:
+    - "Types are erased at runtime; validate external data (API responses) separately, e.g. with Zod."
+    - "Union types plus narrowing (typeof, in, discriminant fields) model states safely."
+    - "Discriminated unions make impossible states impossible: { status: 'loading' } | { status: 'done', data }."
+    - "Generics keep types connected: function first<T>(items: T[]): T | undefined."
+    - "Prefer unknown over any; unknown forces a check before use."
+    - "Utility types: Partial, Pick, Omit, Record, ReturnType."
+    - "interface vs type: mostly interchangeable; interfaces merge, types handle unions."
+  example: "A fetch hook returns { status: 'error', error } | { status: 'success', data }, so the compiler stops code that reads data before checking status."
+
+rubric:
+  - { id: r1, text: "Explains types are compile-time only and runtime data needs validation", weight: 2, core: true, keywords: ["compile time", "compile-time", "erased", "runtime", "validat", "zod"] }
+  - { id: r2, text: "Uses union types and narrowing or discriminated unions", weight: 3, core: true, keywords: ["union", "narrow", "discriminat", "typeof", "impossible state"] }
+  - { id: r3, text: "Uses generics", weight: 2, keywords: ["generic", "type parameter", "first<t>"] }
+  - { id: r4, text: "Prefers unknown over any", weight: 2, keywords: ["unknown", "any"] }
+  - { id: r5, text: "Mentions utility types or interface vs type", weight: 1, keywords: ["partial", "pick", "omit", "record", "utility type", "interface"] }
+
+common_mistakes:
+  - "Casting API responses with 'as' and trusting them."
+  - "Sprinkling any to make errors go away."
+  - "Booleans like isLoading and isError that allow impossible combinations."
+
+follow_ups:
+  - "How would you type a function that returns different types based on its argument?"
+  - "What's the difference between unknown and never?"
+  - "How do you share types between frontend and backend?"
+
+questions:
+  - id: q1
+    prompt: "How do you use TypeScript to prevent bugs in a frontend codebase?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Types are checked at compile time and erased at runtime, so data from an API still needs
+      validation, for example with Zod, which also gives me the type. Inside the app I model state
+      with discriminated unions, like loading, error and success each with their own fields, and
+      narrowing on the status field means the compiler won't let me read data before checking it,
+      making impossible states impossible. Generics keep reusable functions type-safe, and I use
+      unknown instead of any so values must be checked before use. Utility types like Partial,
+      Pick and Omit derive types instead of copying them.
+
+  - id: q2
+    prompt: "What's the difference between any and unknown?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r4, r2]
+    reference_answer: >
+      Both accept any value, but any turns off type checking, so you can call anything on it and
+      errors only show at runtime. unknown is the safe version: you can't use the value until you
+      narrow it, with typeof, instanceof, or a validation function, so the compiler makes you
+      check first. I use unknown for data from outside, like parsed JSON or caught errors.
+
+sources:
+  - "TypeScript Handbook: Narrowing — https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+  - "TypeScript Handbook: Generics — https://www.typescriptlang.org/docs/handbook/2/generics.html"
+  - "Zod documentation — https://zod.dev/"

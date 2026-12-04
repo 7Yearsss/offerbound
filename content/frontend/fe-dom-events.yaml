@@ -1,0 +1,67 @@
+id: fe-dom-events
+title: DOM events and delegation
+domain: fe-browser
+level: [junior, mid]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Events travel down the DOM (capture), hit the target, then bubble back up. Delegation uses bubbling to handle events for many children with one listener."
+  key_points:
+    - "Three phases: capture from window to target, target, bubble back up."
+    - "addEventListener listens in bubble phase by default; pass { capture: true } for capture."
+    - "Event delegation: one listener on a parent, use event.target.closest() to find the item."
+    - "Delegation handles dynamically added children and saves memory."
+    - "stopPropagation stops the event travelling; preventDefault stops the browser's default action."
+    - "Passive listeners ({ passive: true }) on scroll and touch keep scrolling smooth."
+    - "Remove listeners when components unmount to avoid leaks."
+  example: "A list of 5,000 rows used one click listener on the list instead of 5,000, and new rows worked without extra code."
+
+rubric:
+  - { id: r1, text: "Explains capture, target and bubble phases", weight: 3, core: true, keywords: ["bubbl", "capture", "propagat", "phase"] }
+  - { id: r2, text: "Explains event delegation and its benefits", weight: 3, core: true, keywords: ["delegat", "one listener", "single listener", "parent", "dynamic"] }
+  - { id: r3, text: "Distinguishes stopPropagation and preventDefault", weight: 2, keywords: ["stoppropagation", "preventdefault", "default action"] }
+  - { id: r4, text: "Mentions passive listeners or cleanup", weight: 1, keywords: ["passive", "remove", "cleanup", "removeeventlistener", "leak"] }
+  - { id: r5, text: "Uses event.target or closest to find the element", weight: 1, keywords: ["event.target", "target", "closest"] }
+
+common_mistakes:
+  - "Using stopPropagation to fix a bug, breaking other listeners."
+  - "Attaching listeners to every item in a long list."
+  - "Forgetting to remove listeners on unmount."
+
+follow_ups:
+  - "Why might delegation fail for focus events?"
+  - "What's the difference between target and currentTarget?"
+  - "How does React's event system relate to delegation?"
+
+questions:
+  - id: q1
+    prompt: "Explain event bubbling and event delegation."
+    difficulty: 1
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      When an event fires, it propagates in phases: capture from the window down to the target,
+      the target itself, then bubbling back up through each ancestor. Listeners run in the bubble
+      phase by default. Event delegation uses bubbling: instead of a listener on every child, put
+      one listener on the parent and use event.target with closest to find which item was clicked.
+      It saves memory and works for dynamically added children. stopPropagation stops the event
+      travelling further, while preventDefault stops the browser's default action like following a
+      link. Scroll listeners should be passive, and listeners removed on cleanup.
+
+  - id: q2
+    prompt: "Clicks on buttons inside a newly added table row don't work. Why, and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r5]
+    reference_answer: >
+      The listeners were probably attached to existing buttons when the page loaded, so new rows
+      have none. The fix is event delegation: attach one listener to the table, a parent that
+      exists from the start, and in the handler use event.target.closest('button') to find the
+      clicked button and its row. Because clicks bubble up, it works for rows added at any time.
+
+sources:
+  - "MDN: Event bubbling — https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling"
+  - "MDN: EventTarget.addEventListener() — https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener"
+  - "javascript.info: Event delegation — https://javascript.info/event-delegation"

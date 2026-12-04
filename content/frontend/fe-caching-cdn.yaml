@@ -1,0 +1,66 @@
+id: fe-caching-cdn
+title: HTTP caching and CDNs
+domain: fe-performance
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "The fastest request is the one never made. Give hashed assets a long cache life, revalidate HTML, and serve both from a CDN close to users."
+  key_points:
+    - "Cache-Control: max-age, no-cache (revalidate every time), no-store (never store), immutable."
+    - "Hashed filenames (app.3f9a.js) can be cached for a year; a new build gets a new name."
+    - "HTML should revalidate (no-cache with ETag) so users get new asset references."
+    - "ETag and Last-Modified allow 304 Not Modified responses."
+    - "A CDN caches at edge locations near users; s-maxage controls the shared cache."
+    - "stale-while-revalidate serves cached content while refreshing in the background."
+    - "Service workers add an app-controlled cache for offline use."
+  example: "Assets moved to hashed names with max-age one year and immutable; repeat visits loaded with zero asset requests, and HTML revalidated with an ETag."
+
+rubric:
+  - { id: r1, text: "Uses Cache-Control directives correctly", weight: 3, core: true, keywords: ["cache-control", "max-age", "no-cache", "no-store", "immutable"] }
+  - { id: r2, text: "Uses hashed filenames for long-lived assets and revalidates HTML", weight: 3, core: true, keywords: ["hash", "fingerprint", "content hash", "filename", "html"] }
+  - { id: r3, text: "Explains validation with ETag or 304", weight: 2, keywords: ["etag", "304", "not modified", "last-modified", "revalidat"] }
+  - { id: r4, text: "Uses a CDN at the edge", weight: 2, keywords: ["cdn", "edge", "s-maxage", "close to users"] }
+  - { id: r5, text: "Mentions stale-while-revalidate or service workers", weight: 1, keywords: ["stale-while-revalidate", "service worker", "offline"] }
+
+common_mistakes:
+  - "Caching index.html for a day, so users run an old build."
+  - "Short cache times on hashed assets."
+  - "Confusing no-cache with no-store."
+
+follow_ups:
+  - "A deploy went out but some users still see the old app. Why?"
+  - "How do you purge a CDN safely?"
+  - "Where does a service worker sit relative to the HTTP cache?"
+
+questions:
+  - id: q1
+    prompt: "How would you set up caching for a single-page app's assets?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Build assets get hashed filenames, a content hash in the name, so they can have Cache-Control
+      max-age of a year and immutable: a new build produces new names. The HTML is different: it
+      uses no-cache with an ETag, so the browser revalidates every time and gets a cheap 304 Not
+      Modified when nothing changed, but always picks up new asset references after a deploy.
+      Everything is served from a CDN at the edge close to users, with s-maxage for the shared
+      cache, and stale-while-revalidate for content that can be slightly old.
+
+  - id: q2
+    prompt: "After a deploy, some users still see the old version for hours. What's wrong?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1, r4]
+    reference_answer: >
+      Most likely the HTML is cached, by the browser or the CDN, with a long max-age, so users keep
+      the old page that points at old asset filenames. HTML should be no-cache so it's revalidated,
+      while hashed assets keep long cache times. I'd fix the headers and purge the HTML from the
+      CDN after each deploy. A service worker serving a stale shell can cause the same thing.
+
+sources:
+  - "MDN: HTTP caching — https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching"
+  - "web.dev: Prevent unnecessary network requests with the HTTP Cache — https://web.dev/articles/http-cache"
+  - "Jake Archibald: Caching best practices & max-age gotchas — https://jakearchibald.com/2016/caching-best-practices/"

@@ -651,7 +651,7 @@
       {
        "id": "fe-typescript-types",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -667,12 +667,12 @@
       {
        "id": "fe-dom-events",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-storage-cookies",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -698,7 +698,7 @@
       {
        "id": "fe-ssr-hydration",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -719,7 +719,7 @@
       {
        "id": "fe-caching-cdn",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -735,12 +735,12 @@
       {
        "id": "fe-testing-strategy",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-security-xss-csp",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -756,12 +756,12 @@
       {
        "id": "fe-sd-infinite-feed",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-sd-design-system",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     }
@@ -6678,6 +6678,133 @@
    ]
   },
   {
+   "id": "fe-caching-cdn",
+   "track": "frontend",
+   "title": "HTTP caching and CDNs",
+   "domain": "fe-performance",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "The fastest request is the one never made. Give hashed assets a long cache life, revalidate HTML, and serve both from a CDN close to users.",
+    "keyPoints": [
+     "Cache-Control: max-age, no-cache (revalidate every time), no-store (never store), immutable.",
+     "Hashed filenames (app.3f9a.js) can be cached for a year; a new build gets a new name.",
+     "HTML should revalidate (no-cache with ETag) so users get new asset references.",
+     "ETag and Last-Modified allow 304 Not Modified responses.",
+     "A CDN caches at edge locations near users; s-maxage controls the shared cache.",
+     "stale-while-revalidate serves cached content while refreshing in the background.",
+     "Service workers add an app-controlled cache for offline use."
+    ],
+    "example": "Assets moved to hashed names with max-age one year and immutable; repeat visits loaded with zero asset requests, and HTML revalidated with an ETag."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses Cache-Control directives correctly",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cache-control",
+      "max-age",
+      "no-cache",
+      "no-store",
+      "immutable"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses hashed filenames for long-lived assets and revalidates HTML",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "hash",
+      "fingerprint",
+      "content hash",
+      "filename",
+      "html"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains validation with ETag or 304",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "etag",
+      "304",
+      "not modified",
+      "last-modified",
+      "revalidat"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses a CDN at the edge",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "cdn",
+      "edge",
+      "s-maxage",
+      "close to users"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions stale-while-revalidate or service workers",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "stale-while-revalidate",
+      "service worker",
+      "offline"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Caching index.html for a day, so users run an old build.",
+    "Short cache times on hashed assets.",
+    "Confusing no-cache with no-store."
+   ],
+   "followUps": [
+    "A deploy went out but some users still see the old app. Why?",
+    "How do you purge a CDN safely?",
+    "Where does a service worker sit relative to the HTTP cache?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you set up caching for a single-page app's assets?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Build assets get hashed filenames, a content hash in the name, so they can have Cache-Control max-age of a year and immutable: a new build produces new names. The HTML is different: it uses no-cache with an ETag, so the browser revalidates every time and gets a cheap 304 Not Modified when nothing changed, but always picks up new asset references after a deploy. Everything is served from a CDN at the edge close to users, with s-maxage for the shared cache, and stale-while-revalidate for content that can be slightly old."
+    },
+    {
+     "id": "q2",
+     "prompt": "After a deploy, some users still see the old version for hours. What's wrong?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "Most likely the HTML is cached, by the browser or the CDN, with a long max-age, so users keep the old page that points at old asset filenames. HTML should be no-cache so it's revalidated, while hashed assets keep long cache times. I'd fix the headers and purge the HTML from the CDN after each deploy. A service worker serving a stale shell can cause the same thing."
+    }
+   ]
+  },
+  {
    "id": "fe-closures-scope-this",
    "track": "frontend",
    "title": "Closures, scope and this",
@@ -6934,6 +7061,130 @@
       "r1"
      ],
      "referenceAnswer": "First I check field data for real users and find the LCP element, usually the hero image. Then I break the time down: server response, resource load delay, load time, render delay. Common fixes: a faster server response or CDN caching, preload the hero image with fetchpriority high and never lazy-load it, serve a smaller modern format, and remove render-blocking CSS and scripts that delay rendering."
+    }
+   ]
+  },
+  {
+   "id": "fe-dom-events",
+   "track": "frontend",
+   "title": "DOM events and delegation",
+   "domain": "fe-browser",
+   "levels": [
+    "junior",
+    "mid"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Events travel down the DOM (capture), hit the target, then bubble back up. Delegation uses bubbling to handle events for many children with one listener.",
+    "keyPoints": [
+     "Three phases: capture from window to target, target, bubble back up.",
+     "addEventListener listens in bubble phase by default; pass { capture: true } for capture.",
+     "Event delegation: one listener on a parent, use event.target.closest() to find the item.",
+     "Delegation handles dynamically added children and saves memory.",
+     "stopPropagation stops the event travelling; preventDefault stops the browser's default action.",
+     "Passive listeners ({ passive: true }) on scroll and touch keep scrolling smooth.",
+     "Remove listeners when components unmount to avoid leaks."
+    ],
+    "example": "A list of 5,000 rows used one click listener on the list instead of 5,000, and new rows worked without extra code."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains capture, target and bubble phases",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "bubbl",
+      "capture",
+      "propagat",
+      "phase"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains event delegation and its benefits",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "delegat",
+      "one listener",
+      "single listener",
+      "parent",
+      "dynamic"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Distinguishes stopPropagation and preventDefault",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "stoppropagation",
+      "preventdefault",
+      "default action"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions passive listeners or cleanup",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "passive",
+      "remove",
+      "cleanup",
+      "removeeventlistener",
+      "leak"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses event.target or closest to find the element",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "event.target",
+      "target",
+      "closest"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using stopPropagation to fix a bug, breaking other listeners.",
+    "Attaching listeners to every item in a long list.",
+    "Forgetting to remove listeners on unmount."
+   ],
+   "followUps": [
+    "Why might delegation fail for focus events?",
+    "What's the difference between target and currentTarget?",
+    "How does React's event system relate to delegation?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain event bubbling and event delegation.",
+     "difficulty": 1,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "When an event fires, it propagates in phases: capture from the window down to the target, the target itself, then bubbling back up through each ancestor. Listeners run in the bubble phase by default. Event delegation uses bubbling: instead of a listener on every child, put one listener on the parent and use event.target with closest to find which item was clicked. It saves memory and works for dynamically added children. stopPropagation stops the event travelling further, while preventDefault stops the browser's default action like following a link. Scroll listeners should be passive, and listeners removed on cleanup."
+    },
+    {
+     "id": "q2",
+     "prompt": "Clicks on buttons inside a newly added table row don't work. Why, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "The listeners were probably attached to existing buttons when the page loaded, so new rows have none. The fix is event delegation: attach one listener to the table, a parent that exists from the start, and in the handler use event.target.closest('button') to find the clicked button and its row. Because clicks bubble up, it works for rows added at any time."
     }
    ]
   },
@@ -7580,6 +7831,522 @@
    ]
   },
   {
+   "id": "fe-sd-design-system",
+   "track": "frontend",
+   "title": "Design: a component library",
+   "domain": "fe-system-design",
+   "levels": [
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "fe-accessibility"
+   ],
+   "card": {
+    "summary": "A design system is shared tokens, accessible components, documentation and a release process. Its success is measured by adoption, so design the API for the teams using it.",
+    "keyPoints": [
+     "Design tokens: colors, spacing, type, radii as variables; themes swap token values.",
+     "Components accessible by default: keyboard, focus, ARIA, contrast built in.",
+     "Composable APIs: small primitives and slots instead of dozens of props.",
+     "Documentation with live examples (Storybook) and usage guidelines.",
+     "Semantic versioning, changelogs, codemods for breaking changes.",
+     "Visual regression and accessibility tests in CI.",
+     "Measure adoption and collect feedback; partner with designers."
+    ],
+    "example": "Tokens in one JSON file generate CSS variables and iOS colors; a Button primitive with variants replaced eleven button implementations across four apps."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses design tokens and theming",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "token",
+      "theme",
+      "variable",
+      "spacing"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Builds accessibility into components",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "accessib",
+      "keyboard",
+      "focus",
+      "aria",
+      "contrast"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Designs composable component APIs",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "composable",
+      "compos",
+      "primitive",
+      "slot",
+      "props",
+      "variant"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Documents with Storybook and versions releases",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "storybook",
+      "documentation",
+      "semver",
+      "semantic version",
+      "changelog",
+      "codemod"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Tests visually and measures adoption",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "visual regression",
+      "adoption",
+      "feedback",
+      "ci"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Components with forty boolean props.",
+    "Breaking changes without migration paths.",
+    "Building in isolation from the designers and product teams."
+   ],
+   "followUps": [
+    "How do you get teams to adopt it?",
+    "How do you handle a team that needs a variant you don't support?",
+    "How would you support dark mode?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you build a design system and component library for several product teams?",
+     "difficulty": 3,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd start with design tokens, colors, spacing, typography and radii as variables, so themes like dark mode just swap token values. Components are accessible by default: keyboard support, focus management, ARIA and contrast built in. APIs are composable, small primitives with slots and a few variants instead of dozens of props. Every component is documented in Storybook with usage guidance, released with semantic versioning, changelogs and codemods for breaking changes. CI runs visual regression and accessibility tests, and I'd measure adoption and gather feedback from teams."
+    },
+    {
+     "id": "q2",
+     "prompt": "Teams keep forking our Button component. What's wrong?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "The API probably doesn't fit what they need, so forking is easier than asking. I'd collect feedback on why each fork exists, then make the component more composable: variants for common needs, slots for icons and content, and a way to pass through props, instead of piling on booleans. Tracking adoption shows whether the forks go away."
+    }
+   ]
+  },
+  {
+   "id": "fe-sd-infinite-feed",
+   "track": "frontend",
+   "title": "Design: infinite feed",
+   "domain": "fe-system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "fe-core-web-vitals"
+   ],
+   "card": {
+    "summary": "A news feed that scrolls forever needs cursor pagination, a trigger to load more, virtualization to keep the DOM small, and care for images, errors and scroll position.",
+    "keyPoints": [
+     "Cursor-based pagination (after=lastId), not page numbers, so new posts don't cause duplicates.",
+     "IntersectionObserver on a sentinel near the bottom triggers the next fetch.",
+     "Virtualize: render only visible items plus a buffer; recycle DOM nodes.",
+     "Reserve image space to avoid layout shift; lazy-load images below the fold.",
+     "Normalize posts in a store keyed by ID; update likes optimistically.",
+     "Restore scroll position when the user navigates back.",
+     "States: initial loading skeleton, loading more, error with retry, end of feed."
+    ],
+    "example": "The feed kept 30 DOM nodes for 2,000 posts with virtualization, and back navigation returned to the same post by caching pages and scroll offset."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses cursor-based pagination",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cursor",
+      "pagination",
+      "after",
+      "next page",
+      "offset"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Triggers loading with IntersectionObserver",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "intersectionobserver",
+      "intersection observer",
+      "sentinel",
+      "near the bottom"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Virtualizes the list to keep the DOM small",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "virtualiz",
+      "windowing",
+      "dom nodes",
+      "visible items"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Handles images, layout shift and scroll restoration",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "layout shift",
+      "lazy",
+      "scroll position",
+      "restore",
+      "image"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Covers state, optimistic updates or UI states",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "optimistic",
+      "normaliz",
+      "skeleton",
+      "retry",
+      "error"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Offset pagination producing duplicates as new posts arrive.",
+    "Rendering thousands of posts into the DOM.",
+    "Losing the user's place on back navigation."
+   ],
+   "followUps": [
+    "How do you show new posts that arrived while the user was scrolling?",
+    "How do you virtualize items of unknown height?",
+    "How would the API look?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design an infinite scrolling news feed.",
+     "difficulty": 3,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The API uses cursor-based pagination, fetching posts after the last ID seen, because offset pagination produces duplicates when new posts arrive. An IntersectionObserver watches a sentinel near the bottom and fetches the next page early. To keep scrolling smooth with thousands of posts I virtualize the list, rendering only visible items plus a buffer, so the number of DOM nodes stays small. Images get reserved dimensions to avoid layout shift and are lazy-loaded. Posts are normalized in a store by ID with optimistic likes, there's a skeleton, an error state with retry, and the scroll position is restored on back navigation."
+    },
+    {
+     "id": "q2",
+     "prompt": "After scrolling for a while, our feed becomes slow and janky. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Every loaded post stays in the DOM, so after a few hundred posts layout, style recalculation and memory all grow. The fix is virtualization: render only the visible items and a small buffer, removing or recycling DOM nodes that scroll off. Also check images: full-size images without dimensions cause layout shift and decode cost, so use sized, lazy-loaded thumbnails."
+    }
+   ]
+  },
+  {
+   "id": "fe-security-xss-csp",
+   "track": "frontend",
+   "title": "XSS, CSRF and CSP",
+   "domain": "fe-quality",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "fe-storage-cookies"
+   ],
+   "card": {
+    "summary": "XSS runs an attacker's script in your page; CSRF makes the user's browser send a request they didn't intend. Escape output, avoid raw HTML, add a Content Security Policy, and protect state-changing requests.",
+    "keyPoints": [
+     "XSS: untrusted input rendered as HTML or script (stored, reflected, DOM-based).",
+     "Frameworks escape text by default; danger is innerHTML, dangerouslySetInnerHTML, eval, javascript: URLs.",
+     "Sanitize HTML you must render with a library like DOMPurify.",
+     "CSP restricts script sources; nonces or hashes block inline injected scripts.",
+     "CSRF: a cross-site request carries the user's cookies; defend with SameSite cookies and CSRF tokens.",
+     "HttpOnly cookies limit what a successful XSS can steal.",
+     "Keep dependencies updated; supply-chain attacks are XSS too."
+    ],
+    "example": "A comment field rendered with dangerouslySetInnerHTML allowed a script tag; sanitizing with DOMPurify and adding a nonce-based CSP closed it."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains XSS: untrusted input executed as script",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "xss",
+      "cross-site scripting",
+      "inject",
+      "untrusted",
+      "script"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Prevents XSS: escaping, avoiding raw HTML, sanitizing",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "escap",
+      "innerhtml",
+      "dangerouslysetinnerhtml",
+      "sanitiz",
+      "dompurify"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses a Content Security Policy",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "csp",
+      "content security policy",
+      "nonce"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains CSRF and its defenses",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "csrf",
+      "samesite",
+      "csrf token",
+      "cross-site request"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions HttpOnly cookies or dependency hygiene",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "httponly",
+      "dependenc",
+      "supply chain"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Assuming React makes XSS impossible.",
+    "Sanitizing on input only, then rendering raw HTML elsewhere.",
+    "A CSP with unsafe-inline, which blocks nothing."
+   ],
+   "followUps": [
+    "How would you roll out a CSP on an existing site without breaking it?",
+    "Is a JSON API vulnerable to CSRF?",
+    "How can a URL in an href be dangerous?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you protect a web app against XSS and CSRF?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "XSS is cross-site scripting: untrusted input ends up executed as script in our page. React escapes text by default, so the risks are innerHTML, dangerouslySetInnerHTML, eval and javascript URLs; when I must render HTML, I sanitize it with DOMPurify. A Content Security Policy with nonces blocks injected inline scripts as a second layer. CSRF is a cross-site request riding on the user's cookies, so I use SameSite cookies and CSRF tokens for state-changing requests. Session cookies are HttpOnly so an XSS can't read them, and I keep dependencies updated."
+    },
+    {
+     "id": "q2",
+     "prompt": "We let users write comments with formatting. How do you render them safely?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r1"
+     ],
+     "referenceAnswer": "Ideally store a safe format like Markdown and render it with a renderer that escapes HTML. If we must accept HTML, sanitize it with DOMPurify against an allowlist of tags before using dangerouslySetInnerHTML, never raw, because otherwise a script tag or onerror attribute is stored XSS. A Content Security Policy then limits damage if something slips through."
+    }
+   ]
+  },
+  {
+   "id": "fe-ssr-hydration",
+   "track": "frontend",
+   "title": "SSR and hydration",
+   "domain": "fe-frameworks",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "fe-react-rendering-reconciliation"
+   ],
+   "card": {
+    "summary": "Rendering on the server sends ready HTML so content appears fast and search engines can read it; hydration then attaches JavaScript to make it interactive. Choose per page between SSR, static generation and client rendering.",
+    "keyPoints": [
+     "CSR: empty HTML, then JavaScript renders; slow first paint, fine behind a login.",
+     "SSR: HTML rendered per request; fast content, good SEO, server cost.",
+     "SSG and ISR: HTML built ahead of time and revalidated; fastest for content that rarely changes.",
+     "Hydration: the client re-runs components to attach event handlers to the server HTML.",
+     "Hydration mismatch: server and client render different output (dates, random IDs, window checks).",
+     "Until hydration finishes the page looks ready but doesn't respond.",
+     "Streaming SSR and React Server Components send less JavaScript and hydrate in parts."
+    ],
+    "example": "Product pages moved from client rendering to static generation with hourly revalidation; LCP fell from 3.2 s to 1.1 s and search traffic rose."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Compares CSR, SSR and SSG",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "csr",
+      "client-side render",
+      "ssr",
+      "server-side render",
+      "ssg",
+      "static generation",
+      "isr"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains hydration attaches interactivity to server HTML",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "hydrat",
+      "attach",
+      "interactive",
+      "event handler"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Names benefits: first paint, SEO",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "seo",
+      "search engine",
+      "first paint",
+      "lcp",
+      "faster content"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains hydration mismatches and their causes",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "mismatch",
+      "date",
+      "random",
+      "window"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions streaming or server components to reduce JavaScript",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "streaming",
+      "server component",
+      "partial",
+      "less javascript"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Rendering Date.now() or Math.random() in components rendered on both sides.",
+    "Server-rendering a dashboard behind login for no benefit.",
+    "Forgetting the page isn't interactive until hydration finishes."
+   ],
+   "followUps": [
+    "How do you fix a hydration mismatch caused by the user's time zone?",
+    "What do React Server Components change?",
+    "How would you cache server-rendered pages?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain server-side rendering and hydration. When would you use SSR?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "With client-side rendering, CSR, the browser gets near-empty HTML and JavaScript builds the page. With server-side rendering, SSR, the server renders HTML per request, so content shows at first paint and search engines can index it, good for SEO. Static generation, SSG, renders ahead of time for pages that rarely change. Hydration is the client re-running the components to attach event handlers to that HTML, making it interactive; until it finishes the page can't respond. Server and client must render the same output, or there's a mismatch from things like dates or random IDs. Streaming and server components send less JavaScript."
+    },
+    {
+     "id": "q2",
+     "prompt": "You see a hydration mismatch warning. What's causing it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r2"
+     ],
+     "referenceAnswer": "The server HTML and the first client render differ, so hydration can't attach cleanly. Common causes: rendering the current date or time, which differs by time zone; random IDs; checking window or localStorage during render; or invalid HTML nesting. Fixes: render the same thing on both sides and move client-only values into an effect, use stable IDs like useId, or render that part only on the client."
+    }
+   ]
+  },
+  {
    "id": "fe-state-management",
    "track": "frontend",
    "title": "State management",
@@ -7707,6 +8474,386 @@
       "r5"
      ],
      "referenceAnswer": "I'd look at what's in it. Usually most of it is server data with loading and error flags, which a query cache like TanStack Query or SWR handles better, with caching and refetching built in. Then I'd move state that only one component uses back to local state, put filters and pagination in the URL, and remove values that can be derived. What remains in the store is the genuinely shared client state, which is usually small."
+    }
+   ]
+  },
+  {
+   "id": "fe-storage-cookies",
+   "track": "frontend",
+   "title": "Browser storage and cookies",
+   "domain": "fe-browser",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Cookies go to the server with every request; localStorage, sessionStorage and IndexedDB stay in the browser. Choose by who needs the data, how much, and how sensitive it is.",
+    "keyPoints": [
+     "Cookies: small (about 4 KB), sent with every request to their domain; set expiry and scope.",
+     "Cookie flags: HttpOnly (no JavaScript access), Secure (HTTPS only), SameSite (CSRF protection).",
+     "localStorage: about 5 MB, synchronous, persists; sessionStorage: per tab, cleared on close.",
+     "IndexedDB: large, async, structured data for offline apps.",
+     "Never put auth tokens in localStorage: any XSS can read them; prefer an HttpOnly cookie.",
+     "Cache API for offline responses with service workers."
+    ],
+    "example": "Session tokens moved from localStorage to an HttpOnly, Secure, SameSite=Lax cookie, so an injected script could no longer steal them."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains cookies are sent with requests, with size limits",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cookie",
+      "sent with every request",
+      "every request",
+      "4 kb",
+      "sent to the server"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names HttpOnly, Secure, SameSite flags",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "httponly",
+      "secure",
+      "samesite"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Compares localStorage, sessionStorage, IndexedDB",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "localstorage",
+      "sessionstorage",
+      "indexeddb",
+      "synchronous"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Keeps tokens out of localStorage because of XSS",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "xss",
+      "token",
+      "steal",
+      "javascript can read"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions offline storage: IndexedDB or Cache API",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "offline",
+      "cache api",
+      "service worker"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Storing JWTs in localStorage.",
+    "Cookies without SameSite or Secure.",
+    "Large synchronous localStorage reads on startup."
+   ],
+   "followUps": [
+    "If the token is in an HttpOnly cookie, how do you protect against CSRF?",
+    "How would you store data for an offline-first app?",
+    "What happens to storage in private browsing?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Where would you store an authentication token in a web app, and why?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r4",
+      "r2",
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "In a cookie set by the server with the HttpOnly, Secure and SameSite flags. HttpOnly means JavaScript can't read it, so an XSS attack can't steal the token, which is the problem with localStorage: any injected script can read everything there. Secure keeps it on HTTPS, and SameSite limits cross-site requests, which helps against CSRF. The cookie is sent with every request to the server automatically, so it should stay small. localStorage and sessionStorage are fine for non-sensitive preferences."
+    },
+    {
+     "id": "q2",
+     "prompt": "Compare cookies, localStorage, sessionStorage and IndexedDB.",
+     "difficulty": 1,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r5",
+      "r2"
+     ],
+     "referenceAnswer": "Cookies are small, around 4 KB, and sent to the server with every request, so they suit session identifiers, with HttpOnly, Secure and SameSite flags. localStorage holds about 5 MB, persists, but is synchronous and readable by any script. sessionStorage is the same but per tab and cleared when it closes. IndexedDB is asynchronous and stores large structured data, the right choice for offline apps, together with the Cache API in a service worker."
+    }
+   ]
+  },
+  {
+   "id": "fe-testing-strategy",
+   "track": "frontend",
+   "title": "Frontend testing strategy",
+   "domain": "fe-quality",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Test the way users use the app. Most confidence per minute comes from integration tests of components with Testing Library, backed by a few end-to-end tests of critical flows.",
+    "keyPoints": [
+     "Testing trophy: static types and lint, many integration tests, some unit tests, few end-to-end tests.",
+     "Testing Library: query by role and label, interact like a user, avoid implementation details.",
+     "Mock the network at the boundary (MSW), not your own modules.",
+     "End-to-end tests (Playwright, Cypress) for sign-up, checkout and other critical paths.",
+     "Visual regression tests catch layout changes.",
+     "Flaky tests: avoid fixed sleeps, wait for conditions, isolate test data.",
+     "Run in CI on every pull request."
+    ],
+    "example": "Checkout tests render the cart with MSW returning fake prices, click 'Pay' by its role, and assert the confirmation text; one Playwright test covers the real flow nightly."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes a balanced strategy: unit, integration, end-to-end",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "unit",
+      "integration",
+      "end-to-end",
+      "e2e",
+      "trophy",
+      "pyramid"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Tests behavior like a user, not implementation details",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "testing library",
+      "user",
+      "role",
+      "implementation detail",
+      "behavior"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Mocks the network at the boundary",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "msw",
+      "mock the network",
+      "mock service worker",
+      "boundary",
+      "fake api"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses end-to-end tools for critical flows",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "playwright",
+      "cypress",
+      "critical flow",
+      "checkout",
+      "sign-up"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles flakiness and runs in CI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "flak",
+      "ci",
+      "pull request",
+      "sleep",
+      "wait for"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Testing component state instead of what the user sees.",
+    "Hundreds of slow, flaky end-to-end tests.",
+    "Snapshot tests nobody reads."
+   ],
+   "followUps": [
+    "How do you deal with a flaky end-to-end test?",
+    "What would you test in a date picker component?",
+    "How do you test accessibility automatically?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you set up testing for a React application?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd follow the testing trophy: TypeScript and lint as the base, then mostly integration tests, some unit tests for pure logic, and a few end-to-end tests. Component tests use Testing Library, finding elements by role and label and clicking like a user, so tests check behavior and don't break on implementation details. I mock the network at the boundary with MSW instead of mocking my own modules. Critical flows like sign-up and checkout get Playwright end-to-end tests. Everything runs in CI on each pull request, and flaky tests get fixed by waiting for conditions, not sleeps."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our component tests break every time we refactor, even when nothing changed for users. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2"
+     ],
+     "referenceAnswer": "They're testing implementation details: internal state, component instance methods, or CSS class names. A refactor changes those without changing behavior. I'd rewrite them with Testing Library, querying by role, label and visible text, and asserting what the user sees, so the tests only fail when behavior breaks."
+    }
+   ]
+  },
+  {
+   "id": "fe-typescript-types",
+   "track": "frontend",
+   "title": "TypeScript types",
+   "domain": "fe-javascript",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "TypeScript catches mistakes before runtime by describing the shape of data. The useful parts are unions with narrowing, generics, and keeping any out of the codebase.",
+    "keyPoints": [
+     "Types are erased at runtime; validate external data (API responses) separately, e.g. with Zod.",
+     "Union types plus narrowing (typeof, in, discriminant fields) model states safely.",
+     "Discriminated unions make impossible states impossible: { status: 'loading' } | { status: 'done', data }.",
+     "Generics keep types connected: function first<T>(items: T[]): T | undefined.",
+     "Prefer unknown over any; unknown forces a check before use.",
+     "Utility types: Partial, Pick, Omit, Record, ReturnType.",
+     "interface vs type: mostly interchangeable; interfaces merge, types handle unions."
+    ],
+    "example": "A fetch hook returns { status: 'error', error } | { status: 'success', data }, so the compiler stops code that reads data before checking status."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains types are compile-time only and runtime data needs validation",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "compile time",
+      "compile-time",
+      "erased",
+      "runtime",
+      "validat",
+      "zod"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses union types and narrowing or discriminated unions",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "union",
+      "narrow",
+      "discriminat",
+      "typeof",
+      "impossible state"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses generics",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "generic",
+      "type parameter",
+      "first<t>"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prefers unknown over any",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "unknown",
+      "any"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions utility types or interface vs type",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "partial",
+      "pick",
+      "omit",
+      "record",
+      "utility type",
+      "interface"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Casting API responses with 'as' and trusting them.",
+    "Sprinkling any to make errors go away.",
+    "Booleans like isLoading and isError that allow impossible combinations."
+   ],
+   "followUps": [
+    "How would you type a function that returns different types based on its argument?",
+    "What's the difference between unknown and never?",
+    "How do you share types between frontend and backend?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you use TypeScript to prevent bugs in a frontend codebase?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Types are checked at compile time and erased at runtime, so data from an API still needs validation, for example with Zod, which also gives me the type. Inside the app I model state with discriminated unions, like loading, error and success each with their own fields, and narrowing on the status field means the compiler won't let me read data before checking it, making impossible states impossible. Generics keep reusable functions type-safe, and I use unknown instead of any so values must be checked before use. Utility types like Partial, Pick and Omit derive types instead of copying them."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between any and unknown?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r4",
+      "r2"
+     ],
+     "referenceAnswer": "Both accept any value, but any turns off type checking, so you can call anything on it and errors only show at runtime. unknown is the safe version: you can't use the value until you narrow it, with typeof, instanceof, or a validation function, so the compiler makes you check first. I use unknown for data from outside, like parsed JSON or caught errors."
     }
    ]
   },

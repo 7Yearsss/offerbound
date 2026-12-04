@@ -1,4 +1,4 @@
-# Frontend track: p0 written, p1 next.
+# Frontend track: every point written.
 id: frontend
 title: Frontend Engineer
 levels: [junior, mid, senior]
@@ -9,35 +9,35 @@ domains:
     points:
       - { id: fe-event-loop-async, priority: p0, status: draft }
       - { id: fe-closures-scope-this, priority: p0, status: draft }
-      - { id: fe-typescript-types, priority: p1, status: todo }
+      - { id: fe-typescript-types, priority: p1, status: draft }
   - id: fe-browser
     title: The browser
     points:
       - { id: fe-rendering-pipeline, priority: p0, status: draft }
-      - { id: fe-dom-events, priority: p1, status: todo }
-      - { id: fe-storage-cookies, priority: p1, status: todo }
+      - { id: fe-dom-events, priority: p1, status: draft }
+      - { id: fe-storage-cookies, priority: p1, status: draft }
   - id: fe-frameworks
     title: React & state
     points:
       - { id: fe-react-rendering-reconciliation, priority: p0, status: draft }
       - { id: fe-react-hooks-effects, priority: p0, status: draft }
       - { id: fe-state-management, priority: p0, status: draft }
-      - { id: fe-ssr-hydration, priority: p1, status: todo }
+      - { id: fe-ssr-hydration, priority: p1, status: draft }
   - id: fe-performance
     title: Performance
     points:
       - { id: fe-core-web-vitals, priority: p0, status: draft }
       - { id: fe-bundle-size-code-splitting, priority: p0, status: draft }
-      - { id: fe-caching-cdn, priority: p1, status: todo }
+      - { id: fe-caching-cdn, priority: p1, status: draft }
   - id: fe-quality
     title: Quality & accessibility
     points:
       - { id: fe-accessibility, priority: p0, status: draft }
-      - { id: fe-testing-strategy, priority: p1, status: todo }
-      - { id: fe-security-xss-csp, priority: p1, status: todo }
+      - { id: fe-testing-strategy, priority: p1, status: draft }
+      - { id: fe-security-xss-csp, priority: p1, status: draft }
   - id: fe-system-design
     title: Frontend system design
     points:
       - { id: fe-sd-autocomplete, priority: p0, status: draft }
-      - { id: fe-sd-infinite-feed, priority: p1, status: todo }
-      - { id: fe-sd-design-system, priority: p1, status: todo }
+      - { id: fe-sd-infinite-feed, priority: p1, status: draft }
+      - { id: fe-sd-design-system, priority: p1, status: draft }

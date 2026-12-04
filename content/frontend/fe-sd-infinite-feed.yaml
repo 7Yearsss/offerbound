@@ -1,0 +1,67 @@
+id: fe-sd-infinite-feed
+title: "Design: infinite feed"
+domain: fe-system-design
+level: [mid, senior]
+importance: 2
+prerequisites: [fe-core-web-vitals]
+status: draft
+
+card:
+  summary: "A news feed that scrolls forever needs cursor pagination, a trigger to load more, virtualization to keep the DOM small, and care for images, errors and scroll position."
+  key_points:
+    - "Cursor-based pagination (after=lastId), not page numbers, so new posts don't cause duplicates."
+    - "IntersectionObserver on a sentinel near the bottom triggers the next fetch."
+    - "Virtualize: render only visible items plus a buffer; recycle DOM nodes."
+    - "Reserve image space to avoid layout shift; lazy-load images below the fold."
+    - "Normalize posts in a store keyed by ID; update likes optimistically."
+    - "Restore scroll position when the user navigates back."
+    - "States: initial loading skeleton, loading more, error with retry, end of feed."
+  example: "The feed kept 30 DOM nodes for 2,000 posts with virtualization, and back navigation returned to the same post by caching pages and scroll offset."
+
+rubric:
+  - { id: r1, text: "Uses cursor-based pagination", weight: 3, core: true, keywords: ["cursor", "pagination", "after", "next page", "offset"] }
+  - { id: r2, text: "Triggers loading with IntersectionObserver", weight: 2, keywords: ["intersectionobserver", "intersection observer", "sentinel", "near the bottom"] }
+  - { id: r3, text: "Virtualizes the list to keep the DOM small", weight: 3, core: true, keywords: ["virtualiz", "windowing", "dom nodes", "visible items"] }
+  - { id: r4, text: "Handles images, layout shift and scroll restoration", weight: 1, keywords: ["layout shift", "lazy", "scroll position", "restore", "image"] }
+  - { id: r5, text: "Covers state, optimistic updates or UI states", weight: 1, keywords: ["optimistic", "normaliz", "skeleton", "retry", "error"] }
+
+common_mistakes:
+  - "Offset pagination producing duplicates as new posts arrive."
+  - "Rendering thousands of posts into the DOM."
+  - "Losing the user's place on back navigation."
+
+follow_ups:
+  - "How do you show new posts that arrived while the user was scrolling?"
+  - "How do you virtualize items of unknown height?"
+  - "How would the API look?"
+
+questions:
+  - id: q1
+    prompt: "Design an infinite scrolling news feed."
+    difficulty: 3
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      The API uses cursor-based pagination, fetching posts after the last ID seen, because offset
+      pagination produces duplicates when new posts arrive. An IntersectionObserver watches a
+      sentinel near the bottom and fetches the next page early. To keep scrolling smooth with
+      thousands of posts I virtualize the list, rendering only visible items plus a buffer, so the
+      number of DOM nodes stays small. Images get reserved dimensions to avoid layout shift and are
+      lazy-loaded. Posts are normalized in a store by ID with optimistic likes, there's a skeleton,
+      an error state with retry, and the scroll position is restored on back navigation.
+
+  - id: q2
+    prompt: "After scrolling for a while, our feed becomes slow and janky. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Every loaded post stays in the DOM, so after a few hundred posts layout, style recalculation
+      and memory all grow. The fix is virtualization: render only the visible items and a small
+      buffer, removing or recycling DOM nodes that scroll off. Also check images: full-size images
+      without dimensions cause layout shift and decode cost, so use sized, lazy-loaded thumbnails.
+
+sources:
+  - "MDN: Intersection Observer API — https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+  - "web.dev: Virtualize large lists with react-window — https://web.dev/articles/virtualize-long-lists-react-window"
+  - "GreatFrontEnd: News feed system design — https://www.greatfrontend.com/questions/system-design/news-feed-facebook"

@@ -1,0 +1,68 @@
+id: fe-ssr-hydration
+title: SSR and hydration
+domain: fe-frameworks
+level: [mid, senior]
+importance: 2
+prerequisites: [fe-react-rendering-reconciliation]
+status: draft
+
+card:
+  summary: "Rendering on the server sends ready HTML so content appears fast and search engines can read it; hydration then attaches JavaScript to make it interactive. Choose per page between SSR, static generation and client rendering."
+  key_points:
+    - "CSR: empty HTML, then JavaScript renders; slow first paint, fine behind a login."
+    - "SSR: HTML rendered per request; fast content, good SEO, server cost."
+    - "SSG and ISR: HTML built ahead of time and revalidated; fastest for content that rarely changes."
+    - "Hydration: the client re-runs components to attach event handlers to the server HTML."
+    - "Hydration mismatch: server and client render different output (dates, random IDs, window checks)."
+    - "Until hydration finishes the page looks ready but doesn't respond."
+    - "Streaming SSR and React Server Components send less JavaScript and hydrate in parts."
+  example: "Product pages moved from client rendering to static generation with hourly revalidation; LCP fell from 3.2 s to 1.1 s and search traffic rose."
+
+rubric:
+  - { id: r1, text: "Compares CSR, SSR and SSG", weight: 3, core: true, keywords: ["csr", "client-side render", "ssr", "server-side render", "ssg", "static generation", "isr"] }
+  - { id: r2, text: "Explains hydration attaches interactivity to server HTML", weight: 3, core: true, keywords: ["hydrat", "attach", "interactive", "event handler"] }
+  - { id: r3, text: "Names benefits: first paint, SEO", weight: 2, keywords: ["seo", "search engine", "first paint", "lcp", "faster content"] }
+  - { id: r4, text: "Explains hydration mismatches and their causes", weight: 1, keywords: ["mismatch", "date", "random", "window"] }
+  - { id: r5, text: "Mentions streaming or server components to reduce JavaScript", weight: 1, keywords: ["streaming", "server component", "partial", "less javascript"] }
+
+common_mistakes:
+  - "Rendering Date.now() or Math.random() in components rendered on both sides."
+  - "Server-rendering a dashboard behind login for no benefit."
+  - "Forgetting the page isn't interactive until hydration finishes."
+
+follow_ups:
+  - "How do you fix a hydration mismatch caused by the user's time zone?"
+  - "What do React Server Components change?"
+  - "How would you cache server-rendered pages?"
+
+questions:
+  - id: q1
+    prompt: "Explain server-side rendering and hydration. When would you use SSR?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      With client-side rendering, CSR, the browser gets near-empty HTML and JavaScript builds the
+      page. With server-side rendering, SSR, the server renders HTML per request, so content shows
+      at first paint and search engines can index it, good for SEO. Static generation, SSG, renders
+      ahead of time for pages that rarely change. Hydration is the client re-running the components
+      to attach event handlers to that HTML, making it interactive; until it finishes the page
+      can't respond. Server and client must render the same output, or there's a mismatch from
+      things like dates or random IDs. Streaming and server components send less JavaScript.
+
+  - id: q2
+    prompt: "You see a hydration mismatch warning. What's causing it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r2]
+    reference_answer: >
+      The server HTML and the first client render differ, so hydration can't attach cleanly.
+      Common causes: rendering the current date or time, which differs by time zone; random IDs;
+      checking window or localStorage during render; or invalid HTML nesting. Fixes: render the
+      same thing on both sides and move client-only values into an effect, use stable IDs like
+      useId, or render that part only on the client.
+
+sources:
+  - "web.dev: Rendering on the Web — https://web.dev/articles/rendering-on-the-web"
+  - "React docs: hydrateRoot — https://react.dev/reference/react-dom/client/hydrateRoot"
+  - "Next.js docs: Rendering — https://nextjs.org/docs/app/building-your-application/rendering"
