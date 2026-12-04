@@ -19,11 +19,11 @@ card:
   example: "Order events (created, paid, shipped) are keyed by order ID, so each order's events arrive in order while different orders are processed in parallel across 24 partitions."
 
 rubric:
-  - { id: r1, text: "States that ordering is per partition, not per topic", weight: 3, core: true }
-  - { id: r2, text: "Chooses a partition key that groups the events whose order matters (e.g. entity ID)", weight: 3, core: true }
-  - { id: r3, text: "Explains the trade-off between ordering and parallelism (one consumer per partition, hot partitions)", weight: 2, core: true }
-  - { id: r4, text: "Identifies a way ordering breaks: retries, retry topics, repartitioning", weight: 2 }
-  - { id: r5, text: "Uses sequence numbers or versions so consumers can reject out-of-order or stale events", weight: 2 }
+  - { id: r1, text: "States that ordering is per partition, not per topic", weight: 3, core: true, keywords: ["within a partition", "per partition", "only orders within", "not across"] }
+  - { id: r2, text: "Chooses a partition key that groups the events whose order matters (e.g. entity ID)", weight: 3, core: true, keywords: ["key by", "partition key", "account id", "order id", "same partition"] }
+  - { id: r3, text: "Explains the trade-off between ordering and parallelism (one consumer per partition, hot partitions)", weight: 2, core: true, keywords: ["parallel", "one consumer", "single consumer", "throughput", "scaling"] }
+  - { id: r4, text: "Identifies a way ordering breaks: retries, retry topics, repartitioning", weight: 2, keywords: ["retry topic", "reorder", "repartition", "add partitions", "in-flight"] }
+  - { id: r5, text: "Uses sequence numbers or versions so consumers can reject out-of-order or stale events", weight: 2, keywords: ["sequence number", "version", "older than"] }
 
 common_mistakes:
   - "Assuming a Kafka topic is globally ordered."

@@ -19,12 +19,12 @@ card:
   example: "SELECT * FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20 is slow. An index on (customer_id, created_at) lets the database jump to customer 42 and read the newest 20 rows in order, with no sort step."
 
 rubric:
-  - { id: r1, text: "Explains what an index does (a sorted structure, usually a B-tree, that avoids a full table scan)", weight: 2, core: true }
-  - { id: r2, text: "Proposes a specific index for the query, with the right column order for composite indexes", weight: 3, core: true }
-  - { id: r3, text: "Uses EXPLAIN / EXPLAIN ANALYZE (or the database's plan tool) to verify instead of guessing", weight: 3, core: true }
-  - { id: r4, text: "Mentions the write and storage cost of indexes", weight: 2 }
-  - { id: r5, text: "Explains a reason an index might not be used (selectivity, function on column, leading wildcard, type mismatch, stale statistics)", weight: 2 }
-  - { id: r6, text: "Mentions covering / index-only scans or avoiding a sort with an index", weight: 1 }
+  - { id: r1, text: "Explains what an index does (a sorted structure, usually a B-tree, that avoids a full table scan)", weight: 2, core: true, keywords: ["b-tree", "btree", "sorted", "full scan", "table scan", "logarithmic", "scanning"] }
+  - { id: r2, text: "Proposes a specific index for the query, with the right column order for composite indexes", weight: 3, core: true, keywords: ["composite index", "index on", "column order", "equality columns", "leftmost"] }
+  - { id: r3, text: "Uses EXPLAIN / EXPLAIN ANALYZE (or the database's plan tool) to verify instead of guessing", weight: 3, core: true, keywords: ["explain", "explain analyze", "query plan", "execution plan"] }
+  - { id: r4, text: "Mentions the write and storage cost of indexes", weight: 2, keywords: ["write", "insert", "storage", "disk", "every index"] }
+  - { id: r5, text: "Explains a reason an index might not be used (selectivity, function on column, leading wildcard, type mismatch, stale statistics)", weight: 2, keywords: ["selectivity", "few distinct", "lower(", "function", "wildcard", "type mismatch", "cast", "statistics", "analyze"] }
+  - { id: r6, text: "Mentions covering / index-only scans or avoiding a sort with an index", weight: 1, keywords: ["covering", "index-only", "no sort", "already sorted", "skip the table"] }
 
 common_mistakes:
   - "Adding an index on every column instead of designing for the actual queries."

@@ -19,11 +19,11 @@ card:
   example: "Two threads increment a shared hit counter 1,000 times each and it ends at 1,734. count++ is read, add, write, and the threads interleave. An AtomicLong (or LongAdder under contention) fixes it."
 
 rubric:
-  - { id: r1, text: "Identifies the race precisely: which shared state, and the interleaving that breaks it", weight: 3, core: true }
-  - { id: r2, text: "Proposes a correct fix: lock, atomic operation, or removing shared mutable state", weight: 3, core: true }
-  - { id: r3, text: "Recognises when the race spans processes or servers and in-process locks won't work", weight: 2, core: true }
-  - { id: r4, text: "Discusses lock cost: contention, holding locks during I/O, granularity", weight: 2 }
-  - { id: r5, text: "Mentions memory visibility (volatile, happens-before)", weight: 1 }
+  - { id: r1, text: "Identifies the race precisely: which shared state, and the interleaving that breaks it", weight: 3, core: true, keywords: ["race", "check-then-act", "check then act", "read add write", "interleave", "both see", "same moment", "lost"] }
+  - { id: r2, text: "Proposes a correct fix: lock, atomic operation, or removing shared mutable state", weight: 3, core: true, keywords: ["lock", "atomic", "unique constraint", "compare-and-swap", "synchronized", "atomiclong", "mutex"] }
+  - { id: r3, text: "Recognises when the race spans processes or servers and in-process locks won't work", weight: 2, core: true, keywords: ["different servers", "multiple servers", "across servers", "database enforce", "distributed lock"] }
+  - { id: r4, text: "Discusses lock cost: contention, holding locks during I/O, granularity", weight: 2, keywords: ["contention", "longadder", "scale", "network call", "hold the lock", "granularity"] }
+  - { id: r5, text: "Mentions memory visibility (volatile, happens-before)", weight: 1, keywords: ["volatile", "visibility", "happens-before", "visible"] }
 
 common_mistakes:
   - "Adding synchronized on one server and assuming the problem is solved for a multi-instance service."

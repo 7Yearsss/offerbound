@@ -70,6 +70,8 @@ for (const { file, data: k, track } of points.values()) {
     if (rIds.has(r.id)) err(file, `duplicate rubric id ${r.id}`);
     rIds.add(r.id);
     if (!intIn(r.weight, 1, 3)) err(file, `rubric ${r.id}: weight must be 1–3`);
+    if (r.keywords === undefined) warn(file, `rubric ${r.id}: no keywords (used for on-device feedback and speech hot words)`);
+    else if (!Array.isArray(r.keywords) || r.keywords.length < 2 || !r.keywords.every(isStr)) err(file, `rubric ${r.id}: keywords must list at least 2 phrases`);
     if (Array.isArray(r.anchors)) {
       for (const a of r.anchors) if (!intIn(a.score, 0, 5) || !isStr(a.example)) err(file, `rubric ${r.id}: anchors need score 0–5 and example`);
     }

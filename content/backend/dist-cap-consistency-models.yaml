@@ -19,11 +19,11 @@ card:
   example: "A shopping cart stays available during a partition and merges both sides' items afterwards (availability). A seat booking system refuses bookings on the minority side so two people can't get the same seat (consistency)."
 
 rubric:
-  - { id: r1, text: "States CAP correctly: the choice is forced only during a partition, between consistency and availability", weight: 3, core: true }
-  - { id: r2, text: "Defines strong (linearizable) and eventual consistency accurately", weight: 3, core: true }
-  - { id: r3, text: "Chooses a consistency level per use case and justifies it", weight: 3, core: true }
-  - { id: r4, text: "Mentions intermediate models (read-your-writes, monotonic reads, causal)", weight: 1 }
-  - { id: r5, text: "Explains quorums (R + W > N) or the latency cost of consistency (PACELC)", weight: 2 }
+  - { id: r1, text: "States CAP correctly: the choice is forced only during a partition, between consistency and availability", weight: 3, core: true, keywords: ["partition", "network splits", "consistency or availability", "refuse requests", "keep answering"] }
+  - { id: r2, text: "Defines strong (linearizable) and eventual consistency accurately", weight: 3, core: true, keywords: ["linearizable", "latest", "eventual", "converge", "strong consistency", "stale"] }
+  - { id: r3, text: "Chooses a consistency level per use case and justifies it", weight: 3, core: true, keywords: ["per feature", "payments", "booking", "likes", "cart", "feed"] }
+  - { id: r4, text: "Mentions intermediate models (read-your-writes, monotonic reads, causal)", weight: 1, keywords: ["read your writes", "read-your-writes", "monotonic", "causal"] }
+  - { id: r5, text: "Explains quorums (R + W > N) or the latency cost of consistency (PACELC)", weight: 2, keywords: ["quorum", "r plus w", "r + w", "overlap", "pacelc", "latency"] }
 
 common_mistakes:
   - "Saying you pick two of three properties all the time."

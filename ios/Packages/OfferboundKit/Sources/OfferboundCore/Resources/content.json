@@ -337,31 +337,69 @@
      "id": "r1",
      "text": "Explains the problem: retries of non-idempotent requests after timeouts cause duplicates",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "retry timeout",
+      "charged twice",
+      "duplicate",
+      "double charge",
+      "response lost",
+      "response gets lost"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes client-generated keys and server-side storage of the result for replay",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "idempotency key",
+      "client generates",
+      "uuid",
+      "store the response",
+      "stored response",
+      "return the same"
+     ]
     },
     {
      "id": "r3",
      "text": "Handles concurrent duplicates (in-progress state, unique constraint, 409 or wait)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "unique constraint",
+      "in progress",
+      "409",
+      "concurrent",
+      "same time"
+     ]
     },
     {
      "id": "r4",
      "text": "Validates that a reused key matches the original request",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "different body",
+      "different amount",
+      "different request",
+      "fingerprint",
+      "reject"
+     ]
     },
     {
      "id": "r5",
      "text": "Discusses retention/expiry and atomicity with the side effect",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "expire",
+      "expiry",
+      "retention",
+      "same transaction",
+      "a day",
+      "24 hours"
+     ]
     }
    ],
    "commonMistakes": [
@@ -434,31 +472,69 @@
      "id": "r1",
      "text": "Explains offset pagination and its problems (deep-page cost, shifting results)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "offset",
+      "skip rows",
+      "throw away",
+      "page number",
+      "shift",
+      "duplicate items",
+      "slower"
+     ]
     },
     {
      "id": "r2",
      "text": "Explains keyset/cursor pagination with a correct WHERE and ORDER BY on an indexed key",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "cursor",
+      "keyset",
+      "last item",
+      "less than",
+      "index seek",
+      "where created_at"
+     ]
     },
     {
      "id": "r3",
      "text": "Uses a unique tie-breaker so ordering is deterministic",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "tie-breaker",
+      "tie breaker",
+      "unique",
+      "same timestamp",
+      "and id"
+     ]
     },
     {
      "id": "r4",
      "text": "Uses an opaque cursor and returns has_more / next cursor",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "opaque",
+      "next cursor",
+      "has more",
+      "has_more",
+      "encode"
+     ]
     },
     {
      "id": "r5",
      "text": "Recognises when offset is still acceptable (small data, need for page numbers)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "small",
+      "admin",
+      "jump to page",
+      "page numbers",
+      "static"
+     ]
     }
    ],
    "commonMistakes": [
@@ -528,37 +604,83 @@
      "id": "r1",
      "text": "Models resources as nouns with sensible paths and relationships",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "resource",
+      "nouns",
+      "nested",
+      "/lists",
+      "/tasks",
+      "/orders"
+     ]
     },
     {
      "id": "r2",
      "text": "Uses HTTP methods correctly, including safety and idempotency of GET, PUT, DELETE vs POST",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "idempotent",
+      "patch",
+      "put",
+      "post",
+      "delete",
+      "safe"
+     ]
     },
     {
      "id": "r3",
      "text": "Uses appropriate status codes, including distinguishing 401/403 and 400/409/422",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "201",
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "status code"
+     ]
     },
     {
      "id": "r4",
      "text": "Defines a consistent error format",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "error body",
+      "error format",
+      "problem details",
+      "error code"
+     ]
     },
     {
      "id": "r5",
      "text": "Includes pagination, filtering or sorting for collections",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "pagination",
+      "filter",
+      "sort",
+      "cursor",
+      "limit"
+     ]
     },
     {
      "id": "r6",
      "text": "Considers evolution: backward-compatible changes and versioning",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "version",
+      "backward compatible",
+      "breaking change",
+      "additive"
+     ]
     }
    ],
    "commonMistakes": [
@@ -629,37 +751,81 @@
      "id": "r1",
      "text": "Explains why cache and DB can't be updated atomically, so inconsistency windows exist",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "not atomic",
+      "can't update both",
+      "two systems",
+      "inconsistent",
+      "window"
+     ]
     },
     {
      "id": "r2",
      "text": "Recommends a safe ordering (update DB, then delete cache) and explains why the other order fails",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "database first",
+      "update the database first",
+      "then delete",
+      "delete the key",
+      "order is the problem"
+     ]
     },
     {
      "id": "r3",
      "text": "Describes the remaining race and a mitigation (TTL, delayed double delete, versioning)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "race",
+      "ttl",
+      "delete again",
+      "double delete",
+      "slow reader",
+      "version"
+     ]
     },
     {
      "id": "r4",
      "text": "Handles failed invalidations (retry via queue, CDC-driven invalidation)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry the delete",
+      "queue",
+      "debezium",
+      "change data capture",
+      "cdc",
+      "change stream"
+     ]
     },
     {
      "id": "r5",
      "text": "Ties the approach to how much staleness the data can tolerate",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "stale",
+      "how stale",
+      "tolerate",
+      "fresh"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions invalidating local caches across instances (pub/sub)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "pub/sub",
+      "pubsub",
+      "broadcast",
+      "every server",
+      "local cache",
+      "in-memory"
+     ]
     }
    ],
    "commonMistakes": [
@@ -731,37 +897,82 @@
      "id": "r1",
      "text": "Correctly describes cache-aside (check cache, on miss load from DB and populate)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "cache-aside",
+      "cache aside",
+      "on a miss",
+      "cache miss",
+      "lazy",
+      "check the cache"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes at least one write strategy (write-through, write-behind, or invalidate-on-write) and its trade-off",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "write-through",
+      "write through",
+      "write-behind",
+      "write behind",
+      "write-back",
+      "invalidate",
+      "delete the key"
+     ]
     },
     {
      "id": "r3",
      "text": "Chooses a pattern for the scenario based on read/write ratio and freshness needs",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "read heavy",
+      "write heavy",
+      "ratio",
+      "freshness",
+      "sorted set",
+      "thousands"
+     ]
     },
     {
      "id": "r4",
      "text": "Uses TTLs as a safety net",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "ttl",
+      "expire",
+      "expiry"
+     ]
     },
     {
      "id": "r5",
      "text": "Explains deleting rather than updating the cache on writes, or the race that updating causes",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "delete rather",
+      "deleting is safer",
+      "wrong order",
+      "race",
+      "instead of updating"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions behaviour when the cache is down or cold",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "cache is down",
+      "restart",
+      "cold",
+      "empty cache",
+      "rebuild",
+      "persistence"
+     ]
     }
    ],
    "commonMistakes": [
@@ -836,37 +1047,81 @@
      "id": "r1",
      "text": "Explains the stampede: many concurrent misses on one expiring key overload the backend",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "stampede",
+      "thundering herd",
+      "all miss",
+      "expires",
+      "same moment",
+      "every request"
+     ]
     },
     {
      "id": "r2",
      "text": "Gives at least one mitigation: request coalescing, a rebuild lock, refresh-ahead, or serving stale",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "single flight",
+      "singleflight",
+      "coalesc",
+      "lock",
+      "refresh ahead",
+      "refresh before",
+      "stale value",
+      "serve stale"
+     ]
     },
     {
      "id": "r3",
      "text": "Mentions TTL jitter to avoid mass expiry",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "jitter",
+      "random",
+      "expire together"
+     ]
     },
     {
      "id": "r4",
      "text": "Addresses hot keys on a single cache node (local cache, key replication)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "hot key",
+      "local cache",
+      "in-process",
+      "replicate the key",
+      "copies",
+      "read replica"
+     ]
     },
     {
      "id": "r5",
      "text": "Considers lock failure details (lock expiry, what waiting requests do)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "lock expiry",
+      "expiry",
+      "rebuilder dies",
+      "crash",
+      "wait briefly"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions caching negative results or a Bloom filter for missing keys",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "bloom filter",
+      "negative",
+      "not found",
+      "missing keys"
+     ]
     }
    ],
    "commonMistakes": [
@@ -936,31 +1191,65 @@
      "id": "r1",
      "text": "Defines a deadlock as a cycle of threads/transactions each waiting on a lock another holds",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "deadlock",
+      "each waits",
+      "waiting for each other",
+      "cycle",
+      "neither can"
+     ]
     },
     {
      "id": "r2",
      "text": "Gives a prevention strategy, most importantly consistent lock ordering",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "same order",
+      "fixed order",
+      "lock ordering",
+      "lower id first",
+      "global order"
+     ]
     },
     {
      "id": "r3",
      "text": "Mentions detection and recovery: timeouts, database deadlock detection, retry",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "timeout",
+      "trylock",
+      "detect",
+      "abort",
+      "retry"
+     ]
     },
     {
      "id": "r4",
      "text": "Explains how to diagnose a deadlock (thread dump, DB deadlock log)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "thread dump",
+      "jstack",
+      "deadlock log"
+     ]
     },
     {
      "id": "r5",
      "text": "Names the necessary conditions or distinguishes livelock/starvation",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "four conditions",
+      "circular wait",
+      "hold and wait",
+      "livelock",
+      "starvation",
+      "mutual exclusion"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1031,31 +1320,71 @@
      "id": "r1",
      "text": "Identifies the race precisely: which shared state, and the interleaving that breaks it",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "race",
+      "check-then-act",
+      "check then act",
+      "read add write",
+      "interleave",
+      "both see",
+      "same moment",
+      "lost"
+     ]
     },
     {
      "id": "r2",
      "text": "Proposes a correct fix: lock, atomic operation, or removing shared mutable state",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "lock",
+      "atomic",
+      "unique constraint",
+      "compare-and-swap",
+      "synchronized",
+      "atomiclong",
+      "mutex"
+     ]
     },
     {
      "id": "r3",
      "text": "Recognises when the race spans processes or servers and in-process locks won't work",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "different servers",
+      "multiple servers",
+      "across servers",
+      "database enforce",
+      "distributed lock"
+     ]
     },
     {
      "id": "r4",
      "text": "Discusses lock cost: contention, holding locks during I/O, granularity",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "contention",
+      "longadder",
+      "scale",
+      "network call",
+      "hold the lock",
+      "granularity"
+     ]
     },
     {
      "id": "r5",
      "text": "Mentions memory visibility (volatile, happens-before)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "volatile",
+      "visibility",
+      "happens-before",
+      "visible"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1127,37 +1456,84 @@
      "id": "r1",
      "text": "Explains what an index does (a sorted structure, usually a B-tree, that avoids a full table scan)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "b-tree",
+      "btree",
+      "sorted",
+      "full scan",
+      "table scan",
+      "logarithmic",
+      "scanning"
+     ]
     },
     {
      "id": "r2",
      "text": "Proposes a specific index for the query, with the right column order for composite indexes",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "composite index",
+      "index on",
+      "column order",
+      "equality columns",
+      "leftmost"
+     ]
     },
     {
      "id": "r3",
      "text": "Uses EXPLAIN / EXPLAIN ANALYZE (or the database's plan tool) to verify instead of guessing",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "explain",
+      "explain analyze",
+      "query plan",
+      "execution plan"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions the write and storage cost of indexes",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "write",
+      "insert",
+      "storage",
+      "disk",
+      "every index"
+     ]
     },
     {
      "id": "r5",
      "text": "Explains a reason an index might not be used (selectivity, function on column, leading wildcard, type mismatch, stale statistics)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "selectivity",
+      "few distinct",
+      "lower(",
+      "function",
+      "wildcard",
+      "type mismatch",
+      "cast",
+      "statistics",
+      "analyze"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions covering / index-only scans or avoiding a sort with an index",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "covering",
+      "index-only",
+      "no sort",
+      "already sorted",
+      "skip the table"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1243,37 +1619,78 @@
      "id": "r1",
      "text": "Correctly describes pessimistic locking (lock up front, e.g. SELECT FOR UPDATE, others wait)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "pessimistic",
+      "for update",
+      "lock first",
+      "row lock",
+      "waits"
+     ]
     },
     {
      "id": "r2",
      "text": "Correctly describes optimistic locking (version or timestamp check at write time, detect zero rows updated)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "optimistic",
+      "version",
+      "zero rows",
+      "version column",
+      "beat me"
+     ]
     },
     {
      "id": "r3",
      "text": "Chooses between them based on contention and how long the lock would be held",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "contention",
+      "hot row",
+      "rare",
+      "conflicts are rare",
+      "flash sale",
+      "how long"
+     ]
     },
     {
      "id": "r4",
      "text": "Says what happens on conflict: retry with a limit, or surface the conflict to the user",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry",
+      "tell the user",
+      "conflict",
+      "few times"
+     ]
     },
     {
      "id": "r5",
      "text": "Mentions deadlocks or lock duration risks with pessimistic locking",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "deadlock",
+      "fixed order",
+      "tiny",
+      "short"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions an atomic conditional UPDATE as a simpler alternative when it fits",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "atomic",
+      "stock = stock - 1",
+      "stock > 0",
+      "one statement",
+      "conditional update"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1347,37 +1764,78 @@
      "id": "r1",
      "text": "Explains primary/replica replication: writes go to the primary, replicas apply its log",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "primary",
+      "replica",
+      "copy",
+      "wal",
+      "binlog",
+      "log"
+     ]
     },
     {
      "id": "r2",
      "text": "Identifies replication lag and the read-your-writes problem",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "lag",
+      "behind",
+      "read your writes",
+      "read-your-writes",
+      "stale"
+     ]
     },
     {
      "id": "r3",
      "text": "Gives a concrete fix for stale reads (read from primary after writes, sticky routing, wait for LSN/GTID)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "read from the primary",
+      "send that user",
+      "session",
+      "log position",
+      "lsn",
+      "gtid",
+      "return the created"
+     ]
     },
     {
      "id": "r4",
      "text": "Distinguishes synchronous and asynchronous replication and the trade-off (latency vs data loss on failover)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "synchronous",
+      "asynchronous",
+      "confirm",
+      "round trip"
+     ]
     },
     {
      "id": "r5",
      "text": "Notes that replicas scale reads but not writes",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "scale reads",
+      "not writes",
+      "write bottleneck"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions failover risks: lost writes, split brain, clients reconnecting",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "failover",
+      "lost",
+      "promote",
+      "split brain"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1449,31 +1907,76 @@
      "id": "r1",
      "text": "Starts from the access patterns and requirements (queries, consistency, scale), not the technology",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "access pattern",
+      "queries",
+      "requirements",
+      "depends",
+      "how the data",
+      "scale"
+     ]
     },
     {
      "id": "r2",
      "text": "Names concrete strengths of relational databases (transactions, joins, constraints, ad-hoc queries)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "transaction",
+      "join",
+      "constraint",
+      "foreign key",
+      "ad-hoc",
+      "relational"
+     ]
     },
     {
      "id": "r3",
      "text": "Names a specific NoSQL type and when it fits better (document, key-value, wide-column, search, graph)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "document",
+      "key-value",
+      "key value",
+      "wide-column",
+      "cassandra",
+      "dynamodb",
+      "search engine",
+      "graph",
+      "elasticsearch",
+      "redis"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions the cost of NoSQL: designing keys around queries, weaker transactions or joins, denormalisation",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "denormalis",
+      "denormaliz",
+      "design the keys",
+      "up front",
+      "no joins",
+      "limited transactions",
+      "flexibility"
+     ]
     },
     {
      "id": "r5",
      "text": "Considers using more than one store for different jobs",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "add specialised",
+      "specialized",
+      "redis for caching",
+      "search engine",
+      "more than one",
+      "synced"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1545,37 +2048,79 @@
      "id": "r1",
      "text": "Names the correct anomaly for the scenario (e.g. lost update, write skew)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "lost update",
+      "write skew",
+      "non-repeatable",
+      "phantom",
+      "dirty read",
+      "anomaly"
+     ]
     },
     {
      "id": "r2",
      "text": "Explains what the chosen isolation level does and does not prevent",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "read committed",
+      "repeatable read",
+      "serializable",
+      "doesn't stop",
+      "prevent"
+     ]
     },
     {
      "id": "r3",
      "text": "Gives at least one concrete fix: atomic update, SELECT FOR UPDATE, optimistic version check, or a stronger isolation level",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "atomic update",
+      "for update",
+      "select for update",
+      "version",
+      "serializable",
+      "lock"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions that behaviour differs by database (e.g. PostgreSQL vs MySQL Repeatable Read)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "postgres",
+      "mysql",
+      "differs",
+      "depends on the database"
+     ]
     },
     {
      "id": "r5",
      "text": "States the trade-off: blocking/locks vs aborts and retries vs throughput",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "throughput",
+      "trade-off",
+      "tradeoff",
+      "blocks",
+      "cost"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions the application must retry on serialization failures or deadlocks",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry",
+      "serialization error",
+      "serialization failure",
+      "abort"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1662,31 +2207,68 @@
      "id": "r1",
      "text": "States CAP correctly: the choice is forced only during a partition, between consistency and availability",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "partition",
+      "network splits",
+      "consistency or availability",
+      "refuse requests",
+      "keep answering"
+     ]
     },
     {
      "id": "r2",
      "text": "Defines strong (linearizable) and eventual consistency accurately",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "linearizable",
+      "latest",
+      "eventual",
+      "converge",
+      "strong consistency",
+      "stale"
+     ]
     },
     {
      "id": "r3",
      "text": "Chooses a consistency level per use case and justifies it",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "per feature",
+      "payments",
+      "booking",
+      "likes",
+      "cart",
+      "feed"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions intermediate models (read-your-writes, monotonic reads, causal)",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "read your writes",
+      "read-your-writes",
+      "monotonic",
+      "causal"
+     ]
     },
     {
      "id": "r5",
      "text": "Explains quorums (R + W > N) or the latency cost of consistency (PACELC)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "quorum",
+      "r plus w",
+      "r + w",
+      "overlap",
+      "pacelc",
+      "latency"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1757,37 +2339,76 @@
      "id": "r1",
      "text": "Explains why a single ACID transaction can't span services (separate databases)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "separate databases",
+      "three databases",
+      "no shared transaction",
+      "own database",
+      "can't span"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes a saga with local transactions and compensating actions",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "saga",
+      "compensat",
+      "local transaction",
+      "refund",
+      "release"
+     ]
     },
     {
      "id": "r3",
      "text": "Compares orchestration and choreography, or 2PC and sagas, with trade-offs",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "orchestrat",
+      "choreograph",
+      "two-phase",
+      "2pc",
+      "coordinator"
+     ]
     },
     {
      "id": "r4",
      "text": "Addresses the lack of isolation (intermediate states visible, pending states)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "pending",
+      "processing",
+      "intermediate",
+      "isolation"
+     ]
     },
     {
      "id": "r5",
      "text": "Requires idempotent, retryable steps and compensations",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "idempotent",
+      "retry",
+      "at-least-once",
+      "outbox"
+     ]
     },
     {
      "id": "r6",
      "text": "Handles irreversible steps by ordering them last",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "irreversible",
+      "goes last",
+      "email",
+      "at the end"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1859,31 +2480,69 @@
      "id": "r1",
      "text": "Defines at-most-once and at-least-once by when the ack/offset commit happens relative to processing",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "at-most-once",
+      "at most once",
+      "at-least-once",
+      "at least once",
+      "acknowledg",
+      "before you process",
+      "after"
+     ]
     },
     {
      "id": "r2",
      "text": "Explains why exactly-once end to end needs idempotency or transactions, not just the broker",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "exactly-once",
+      "exactly once",
+      "idempotent",
+      "idempotency",
+      "deduplic",
+      "side effects"
+     ]
     },
     {
      "id": "r3",
      "text": "Picks a guarantee for the scenario and justifies it",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "payments",
+      "losing",
+      "unacceptable",
+      "i'd use",
+      "acceptable"
+     ]
     },
     {
      "id": "r4",
      "text": "Covers the producer side (acks, retries, idempotent producer)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "acks=all",
+      "acks all",
+      "in-sync replicas",
+      "idempotent producer",
+      "producer",
+      "min.insync"
+     ]
     },
     {
      "id": "r5",
      "text": "Accurately describes what Kafka exactly-once does and doesn't cover",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "kafka transactions",
+      "inside kafka",
+      "broker hop",
+      "outside"
+     ]
     }
    ],
    "commonMistakes": [
@@ -1954,37 +2613,75 @@
      "id": "r1",
      "text": "Explains why duplicates happen (at-least-once delivery, crash before ack, retries)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "at-least-once",
+      "at least once",
+      "redeliver",
+      "crash",
+      "before the ack",
+      "duplicate"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes a concrete dedup mechanism keyed on a stable message or business ID",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "message id",
+      "event id",
+      "dedup",
+      "processed",
+      "unique constraint"
+     ]
     },
     {
      "id": "r3",
      "text": "Puts the dedup record and the side effect in the same transaction (or explains why atomicity matters)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "same transaction",
+      "atomic",
+      "together"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions naturally idempotent operations (upsert, set state) as an alternative",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "upsert",
+      "set the state",
+      "naturally idempotent"
+     ]
     },
     {
      "id": "r5",
      "text": "Handles side effects outside the database (emails, third-party APIs) with idempotency keys or the outbox pattern",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "idempotency key",
+      "outbox",
+      "email",
+      "third-party",
+      "external"
+     ]
     },
     {
      "id": "r6",
      "text": "Mentions dedup retention / cleanup or the cost of storing IDs",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retention",
+      "cleanup",
+      "clean up",
+      "expire"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2058,31 +2755,63 @@
      "id": "r1",
      "text": "States that ordering is per partition, not per topic",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "within a partition",
+      "per partition",
+      "only orders within",
+      "not across"
+     ]
     },
     {
      "id": "r2",
      "text": "Chooses a partition key that groups the events whose order matters (e.g. entity ID)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "key by",
+      "partition key",
+      "account id",
+      "order id",
+      "same partition"
+     ]
     },
     {
      "id": "r3",
      "text": "Explains the trade-off between ordering and parallelism (one consumer per partition, hot partitions)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "parallel",
+      "one consumer",
+      "single consumer",
+      "throughput",
+      "scaling"
+     ]
     },
     {
      "id": "r4",
      "text": "Identifies a way ordering breaks: retries, retry topics, repartitioning",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry topic",
+      "reorder",
+      "repartition",
+      "add partitions",
+      "in-flight"
+     ]
     },
     {
      "id": "r5",
      "text": "Uses sequence numbers or versions so consumers can reject out-of-order or stale events",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "sequence number",
+      "version",
+      "older than"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2155,31 +2884,66 @@
      "id": "r1",
      "text": "Explains the dual-write problem: DB write and publish can't be atomic, a crash between them loses or invents events",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "dual write",
+      "dual-write",
+      "two separate",
+      "crash",
+      "never sent",
+      "kafka is down"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes the outbox: event row written in the same transaction as the business change",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "outbox",
+      "same transaction",
+      "outbox table"
+     ]
     },
     {
      "id": "r3",
      "text": "Describes how outbox rows get published (polling relay or CDC)",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "relay",
+      "poll",
+      "debezium",
+      "cdc",
+      "change data capture",
+      "replication log"
+     ]
     },
     {
      "id": "r4",
      "text": "Notes publishing is at-least-once, so consumers must dedupe",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "dedupe",
+      "dedup",
+      "twice",
+      "event id",
+      "at-least-once"
+     ]
     },
     {
      "id": "r5",
      "text": "Mentions ordering, cleanup or relay failure handling",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "order",
+      "clean up",
+      "skip locked",
+      "mark",
+      "sent"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2250,37 +3014,76 @@
      "id": "r1",
      "text": "Explains the purpose: fail fast and stop overloading a failing dependency",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "fail fast",
+      "fail immediately",
+      "stop calling",
+      "recover",
+      "save our threads"
+     ]
     },
     {
      "id": "r2",
      "text": "Describes closed, open and half-open states and how transitions happen",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "closed",
+      "open",
+      "half-open",
+      "half open",
+      "trial calls"
+     ]
     },
     {
      "id": "r3",
      "text": "Defines a fallback for when the circuit is open",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "fallback",
+      "cached",
+      "hide",
+      "without recommendations",
+      "default"
+     ]
     },
     {
      "id": "r4",
      "text": "Mentions bulkheads / concurrency limits to isolate dependencies",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "bulkhead",
+      "concurrency limit",
+      "thread pool",
+      "own pool"
+     ]
     },
     {
      "id": "r5",
      "text": "Mentions tuning: failure-rate thresholds, minimum calls, window, slow-call detection",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "threshold",
+      "failure rate",
+      "window",
+      "last twenty",
+      "minimum"
+     ]
     },
     {
      "id": "r6",
      "text": "Explains how breakers interact with retries and timeouts",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retries",
+      "timeout",
+      "while the circuit is open"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2353,37 +3156,78 @@
      "id": "r1",
      "text": "Explains a concrete algorithm correctly (token bucket, leaky bucket, fixed or sliding window)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "token bucket",
+      "leaky bucket",
+      "fixed window",
+      "sliding window",
+      "sliding log"
+     ]
     },
     {
      "id": "r2",
      "text": "Discusses how bursts and window boundaries are handled by the chosen algorithm",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "burst",
+      "boundary",
+      "double the limit",
+      "reset"
+     ]
     },
     {
      "id": "r3",
      "text": "Addresses distributed enforcement (shared counter in Redis, atomic updates, or per-node approximation)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "redis",
+      "lua",
+      "atomic",
+      "shared",
+      "every server"
+     ]
     },
     {
      "id": "r4",
      "text": "Chooses the limiting key and tiers sensibly",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "per api key",
+      "api key",
+      "per user",
+      "tier",
+      "by ip"
+     ]
     },
     {
      "id": "r5",
      "text": "Describes the client-facing behaviour (429, Retry-After, headers showing remaining quota)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "429",
+      "retry-after",
+      "retry after",
+      "remaining",
+      "headers"
+     ]
     },
     {
      "id": "r6",
      "text": "Considers failure of the limiter itself (fail open vs closed) and its latency cost",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "fail open",
+      "fail closed",
+      "redis is down",
+      "millisecond",
+      "latency"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2457,37 +3301,80 @@
      "id": "r1",
      "text": "Limits retries: max attempts and/or overall deadline",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "max attempts",
+      "cap",
+      "three attempts",
+      "limit",
+      "deadline",
+      "bounded"
+     ]
     },
     {
      "id": "r2",
      "text": "Uses exponential backoff with jitter and explains why jitter matters",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "exponential",
+      "backoff",
+      "back off",
+      "jitter",
+      "random"
+     ]
     },
     {
      "id": "r3",
      "text": "Only retries transient errors and idempotent operations (or uses idempotency keys)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "transient",
+      "idempotent",
+      "idempotency key",
+      "503",
+      "not 400"
+     ]
     },
     {
      "id": "r4",
      "text": "Recognises retry amplification / retry storms under load",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry storm",
+      "amplif",
+      "multiply",
+      "every layer",
+      "pile on"
+     ]
     },
     {
      "id": "r5",
      "text": "Adds a load-protection mechanism: circuit breaker, retry budget, or honouring Retry-After",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "circuit breaker",
+      "retry budget",
+      "retry-after",
+      "retry after"
+     ]
     },
     {
      "id": "r6",
      "text": "Says what happens when retries are exhausted (clear error to user, DLQ, alert)",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "give up",
+      "clear error",
+      "dead letter",
+      "dlq",
+      "alert",
+      "exhausted"
+     ]
     }
    ],
    "commonMistakes": [
@@ -2562,31 +3449,65 @@
      "id": "r1",
      "text": "States that every remote call needs a timeout and explains what goes wrong without one (resource exhaustion, cascading stall)",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "no timeout",
+      "threads",
+      "pool",
+      "cascading",
+      "filled up",
+      "hang"
+     ]
     },
     {
      "id": "r2",
      "text": "Chooses timeout values from measured latency (percentiles), with connect and read timeouts considered",
      "weight": 2,
-     "core": true
+     "core": true,
+     "keywords": [
+      "p99",
+      "percentile",
+      "connect timeout",
+      "read timeout",
+      "real latency"
+     ]
     },
     {
      "id": "r3",
      "text": "Explains deadline propagation or nested timeout budgets across a call chain",
      "weight": 3,
-     "core": true
+     "core": true,
+     "keywords": [
+      "deadline",
+      "remaining",
+      "pass",
+      "budget",
+      "grpc"
+     ]
     },
     {
      "id": "r4",
      "text": "Notes a timeout leaves the outcome unknown, so retrying requires idempotency",
      "weight": 2,
-     "core": false
+     "core": false,
+     "keywords": [
+      "idempotent",
+      "did it happen",
+      "unknown",
+      "doesn't mean it failed"
+     ]
     },
     {
      "id": "r5",
      "text": "Fits retries within the overall deadline",
      "weight": 1,
-     "core": false
+     "core": false,
+     "keywords": [
+      "retry only",
+      "enough budget",
+      "within the deadline",
+      "still enough"
+     ]
     }
    ],
    "commonMistakes": [

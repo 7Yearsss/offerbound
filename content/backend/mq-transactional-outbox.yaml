@@ -19,11 +19,11 @@ card:
   example: "PlaceOrder inserts the order and an OrderPlaced row into outbox in one transaction. Debezium streams the outbox insert to Kafka. If the service crashes after commit, the event is still published; if the transaction rolls back, no event exists."
 
 rubric:
-  - { id: r1, text: "Explains the dual-write problem: DB write and publish can't be atomic, a crash between them loses or invents events", weight: 3, core: true }
-  - { id: r2, text: "Describes the outbox: event row written in the same transaction as the business change", weight: 3, core: true }
-  - { id: r3, text: "Describes how outbox rows get published (polling relay or CDC)", weight: 2, core: true }
-  - { id: r4, text: "Notes publishing is at-least-once, so consumers must dedupe", weight: 2 }
-  - { id: r5, text: "Mentions ordering, cleanup or relay failure handling", weight: 1 }
+  - { id: r1, text: "Explains the dual-write problem: DB write and publish can't be atomic, a crash between them loses or invents events", weight: 3, core: true, keywords: ["dual write", "dual-write", "two separate", "crash", "never sent", "kafka is down"] }
+  - { id: r2, text: "Describes the outbox: event row written in the same transaction as the business change", weight: 3, core: true, keywords: ["outbox", "same transaction", "outbox table"] }
+  - { id: r3, text: "Describes how outbox rows get published (polling relay or CDC)", weight: 2, core: true, keywords: ["relay", "poll", "debezium", "cdc", "change data capture", "replication log"] }
+  - { id: r4, text: "Notes publishing is at-least-once, so consumers must dedupe", weight: 2, keywords: ["dedupe", "dedup", "twice", "event id", "at-least-once"] }
+  - { id: r5, text: "Mentions ordering, cleanup or relay failure handling", weight: 1, keywords: ["order", "clean up", "skip locked", "mark", "sent"] }
 
 common_mistakes:
   - "Publishing inside the database transaction, before commit, so a rollback leaves a published event."

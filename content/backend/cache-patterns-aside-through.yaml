@@ -19,12 +19,12 @@ card:
   example: "Product pages use cache-aside in Redis with a 10 minute TTL. When a merchant edits a product, the service updates Postgres and then deletes product:{id}; the next request reloads it."
 
 rubric:
-  - { id: r1, text: "Correctly describes cache-aside (check cache, on miss load from DB and populate)", weight: 3, core: true }
-  - { id: r2, text: "Describes at least one write strategy (write-through, write-behind, or invalidate-on-write) and its trade-off", weight: 3, core: true }
-  - { id: r3, text: "Chooses a pattern for the scenario based on read/write ratio and freshness needs", weight: 2, core: true }
-  - { id: r4, text: "Uses TTLs as a safety net", weight: 1 }
-  - { id: r5, text: "Explains deleting rather than updating the cache on writes, or the race that updating causes", weight: 2 }
-  - { id: r6, text: "Mentions behaviour when the cache is down or cold", weight: 1 }
+  - { id: r1, text: "Correctly describes cache-aside (check cache, on miss load from DB and populate)", weight: 3, core: true, keywords: ["cache-aside", "cache aside", "on a miss", "cache miss", "lazy", "check the cache"] }
+  - { id: r2, text: "Describes at least one write strategy (write-through, write-behind, or invalidate-on-write) and its trade-off", weight: 3, core: true, keywords: ["write-through", "write through", "write-behind", "write behind", "write-back", "invalidate", "delete the key"] }
+  - { id: r3, text: "Chooses a pattern for the scenario based on read/write ratio and freshness needs", weight: 2, core: true, keywords: ["read heavy", "write heavy", "ratio", "freshness", "sorted set", "thousands"] }
+  - { id: r4, text: "Uses TTLs as a safety net", weight: 1, keywords: ["ttl", "expire", "expiry"] }
+  - { id: r5, text: "Explains deleting rather than updating the cache on writes, or the race that updating causes", weight: 2, keywords: ["delete rather", "deleting is safer", "wrong order", "race", "instead of updating"] }
+  - { id: r6, text: "Mentions behaviour when the cache is down or cold", weight: 1, keywords: ["cache is down", "restart", "cold", "empty cache", "rebuild", "persistence"] }
 
 common_mistakes:
   - "Updating the cache before the database, so a failed DB write leaves the cache wrong."

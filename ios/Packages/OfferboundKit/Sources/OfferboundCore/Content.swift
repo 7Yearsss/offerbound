@@ -54,6 +54,25 @@ public struct ContentBundle: Codable, Sendable {
         public let text: String
         public let weight: Int
         public let core: Bool
+        /// Phrases that show the point was touched; also speech-recognition hot words.
+        public let keywords: [String]
+
+        public init(id: String, text: String, weight: Int, core: Bool, keywords: [String] = []) {
+            self.id = id
+            self.text = text
+            self.weight = weight
+            self.core = core
+            self.keywords = keywords
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            text = try c.decode(String.self, forKey: .text)
+            weight = try c.decode(Int.self, forKey: .weight)
+            core = try c.decode(Bool.self, forKey: .core)
+            keywords = try c.decodeIfPresent([String].self, forKey: .keywords) ?? []
+        }
     }
 
     public struct Question: Codable, Sendable, Identifiable, Hashable {

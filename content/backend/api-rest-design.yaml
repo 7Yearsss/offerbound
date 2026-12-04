@@ -19,12 +19,12 @@ card:
   example: "POST /orders returns 201 with Location: /orders/987. A second identical POST with the same Idempotency-Key returns the same order. GET /orders?status=paid&limit=20 returns a page plus a next cursor."
 
 rubric:
-  - { id: r1, text: "Models resources as nouns with sensible paths and relationships", weight: 2, core: true }
-  - { id: r2, text: "Uses HTTP methods correctly, including safety and idempotency of GET, PUT, DELETE vs POST", weight: 3, core: true }
-  - { id: r3, text: "Uses appropriate status codes, including distinguishing 401/403 and 400/409/422", weight: 2, core: true }
-  - { id: r4, text: "Defines a consistent error format", weight: 1 }
-  - { id: r5, text: "Includes pagination, filtering or sorting for collections", weight: 2 }
-  - { id: r6, text: "Considers evolution: backward-compatible changes and versioning", weight: 1 }
+  - { id: r1, text: "Models resources as nouns with sensible paths and relationships", weight: 2, core: true, keywords: ["resource", "nouns", "nested", "/lists", "/tasks", "/orders"] }
+  - { id: r2, text: "Uses HTTP methods correctly, including safety and idempotency of GET, PUT, DELETE vs POST", weight: 3, core: true, keywords: ["idempotent", "patch", "put", "post", "delete", "safe"] }
+  - { id: r3, text: "Uses appropriate status codes, including distinguishing 401/403 and 400/409/422", weight: 2, core: true, keywords: ["201", "204", "400", "401", "403", "404", "409", "422", "status code"] }
+  - { id: r4, text: "Defines a consistent error format", weight: 1, keywords: ["error body", "error format", "problem details", "error code"] }
+  - { id: r5, text: "Includes pagination, filtering or sorting for collections", weight: 2, keywords: ["pagination", "filter", "sort", "cursor", "limit"] }
+  - { id: r6, text: "Considers evolution: backward-compatible changes and versioning", weight: 1, keywords: ["version", "backward compatible", "breaking change", "additive"] }
 
 common_mistakes:
   - "Verbs in URLs for everything (/getOrders, /createOrder)."

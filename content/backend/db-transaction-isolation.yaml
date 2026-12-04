@@ -18,12 +18,12 @@ card:
   example: "Two requests read balance = 100 and each subtract 30. Under Read Committed both write 70, so one withdrawal is lost. Fix with an atomic UPDATE ... SET balance = balance - 30, a row lock (SELECT ... FOR UPDATE), or a stronger level plus retry."
 
 rubric:
-  - { id: r1, text: "Names the correct anomaly for the scenario (e.g. lost update, write skew)", weight: 3, core: true }
-  - { id: r2, text: "Explains what the chosen isolation level does and does not prevent", weight: 3, core: true }
-  - { id: r3, text: "Gives at least one concrete fix: atomic update, SELECT FOR UPDATE, optimistic version check, or a stronger isolation level", weight: 3, core: true }
-  - { id: r4, text: "Mentions that behaviour differs by database (e.g. PostgreSQL vs MySQL Repeatable Read)", weight: 1 }
-  - { id: r5, text: "States the trade-off: blocking/locks vs aborts and retries vs throughput", weight: 2 }
-  - { id: r6, text: "Mentions the application must retry on serialization failures or deadlocks", weight: 2 }
+  - { id: r1, text: "Names the correct anomaly for the scenario (e.g. lost update, write skew)", weight: 3, core: true, keywords: ["lost update", "write skew", "non-repeatable", "phantom", "dirty read", "anomaly"] }
+  - { id: r2, text: "Explains what the chosen isolation level does and does not prevent", weight: 3, core: true, keywords: ["read committed", "repeatable read", "serializable", "doesn't stop", "prevent"] }
+  - { id: r3, text: "Gives at least one concrete fix: atomic update, SELECT FOR UPDATE, optimistic version check, or a stronger isolation level", weight: 3, core: true, keywords: ["atomic update", "for update", "select for update", "version", "serializable", "lock"] }
+  - { id: r4, text: "Mentions that behaviour differs by database (e.g. PostgreSQL vs MySQL Repeatable Read)", weight: 1, keywords: ["postgres", "mysql", "differs", "depends on the database"] }
+  - { id: r5, text: "States the trade-off: blocking/locks vs aborts and retries vs throughput", weight: 2, keywords: ["throughput", "trade-off", "tradeoff", "blocks", "cost"] }
+  - { id: r6, text: "Mentions the application must retry on serialization failures or deadlocks", weight: 2, keywords: ["retry", "serialization error", "serialization failure", "abort"] }
 
 common_mistakes:
   - "Saying Repeatable Read always prevents lost updates, regardless of database."

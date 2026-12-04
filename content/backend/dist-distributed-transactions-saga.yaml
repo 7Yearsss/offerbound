@@ -19,12 +19,12 @@ card:
   example: "PlaceOrder: create order (pending) → reserve stock → charge card → confirm order. If the charge fails, the orchestrator releases the stock and marks the order cancelled."
 
 rubric:
-  - { id: r1, text: "Explains why a single ACID transaction can't span services (separate databases)", weight: 2, core: true }
-  - { id: r2, text: "Describes a saga with local transactions and compensating actions", weight: 3, core: true }
-  - { id: r3, text: "Compares orchestration and choreography, or 2PC and sagas, with trade-offs", weight: 2, core: true }
-  - { id: r4, text: "Addresses the lack of isolation (intermediate states visible, pending states)", weight: 2 }
-  - { id: r5, text: "Requires idempotent, retryable steps and compensations", weight: 2 }
-  - { id: r6, text: "Handles irreversible steps by ordering them last", weight: 1 }
+  - { id: r1, text: "Explains why a single ACID transaction can't span services (separate databases)", weight: 2, core: true, keywords: ["separate databases", "three databases", "no shared transaction", "own database", "can't span"] }
+  - { id: r2, text: "Describes a saga with local transactions and compensating actions", weight: 3, core: true, keywords: ["saga", "compensat", "local transaction", "refund", "release"] }
+  - { id: r3, text: "Compares orchestration and choreography, or 2PC and sagas, with trade-offs", weight: 2, core: true, keywords: ["orchestrat", "choreograph", "two-phase", "2pc", "coordinator"] }
+  - { id: r4, text: "Addresses the lack of isolation (intermediate states visible, pending states)", weight: 2, keywords: ["pending", "processing", "intermediate", "isolation"] }
+  - { id: r5, text: "Requires idempotent, retryable steps and compensations", weight: 2, keywords: ["idempotent", "retry", "at-least-once", "outbox"] }
+  - { id: r6, text: "Handles irreversible steps by ordering them last", weight: 1, keywords: ["irreversible", "goes last", "email", "at the end"] }
 
 common_mistakes:
   - "Assuming compensation restores the exact previous state, like a rollback."

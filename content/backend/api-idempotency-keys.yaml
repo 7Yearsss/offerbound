@@ -19,11 +19,11 @@ card:
   example: "The app sends POST /payments with Idempotency-Key: 7f3c… and the network drops. It retries with the same key; the server finds the completed record and returns the original 201 instead of charging again."
 
 rubric:
-  - { id: r1, text: "Explains the problem: retries of non-idempotent requests after timeouts cause duplicates", weight: 3, core: true }
-  - { id: r2, text: "Describes client-generated keys and server-side storage of the result for replay", weight: 3, core: true }
-  - { id: r3, text: "Handles concurrent duplicates (in-progress state, unique constraint, 409 or wait)", weight: 3, core: true }
-  - { id: r4, text: "Validates that a reused key matches the original request", weight: 1 }
-  - { id: r5, text: "Discusses retention/expiry and atomicity with the side effect", weight: 2 }
+  - { id: r1, text: "Explains the problem: retries of non-idempotent requests after timeouts cause duplicates", weight: 3, core: true, keywords: ["retry timeout", "charged twice", "duplicate", "double charge", "response lost", "response gets lost"] }
+  - { id: r2, text: "Describes client-generated keys and server-side storage of the result for replay", weight: 3, core: true, keywords: ["idempotency key", "client generates", "uuid", "store the response", "stored response", "return the same"] }
+  - { id: r3, text: "Handles concurrent duplicates (in-progress state, unique constraint, 409 or wait)", weight: 3, core: true, keywords: ["unique constraint", "in progress", "409", "concurrent", "same time"] }
+  - { id: r4, text: "Validates that a reused key matches the original request", weight: 1, keywords: ["different body", "different amount", "different request", "fingerprint", "reject"] }
+  - { id: r5, text: "Discusses retention/expiry and atomicity with the side effect", weight: 2, keywords: ["expire", "expiry", "retention", "same transaction", "a day", "24 hours"] }
 
 common_mistakes:
   - "Generating the key on the server, so retries get a new key."

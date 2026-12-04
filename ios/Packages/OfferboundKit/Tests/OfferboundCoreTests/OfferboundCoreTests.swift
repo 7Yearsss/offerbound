@@ -88,3 +88,35 @@ final class PathProgressTests: XCTestCase {
         XCTAssertTrue(try ContentLibrary.bundled().path(for: "nope", states: [:]).isEmpty)
     }
 }
+
+final class OfflineFeedbackTests: XCTestCase {
+    private func isolation() throws -> (ContentBundle.Point, ContentBundle.Question) {
+        let library = try ContentLibrary.bundled()
+        let point = try XCTUnwrap(library.point("db-transaction-isolation"))
+        return (point, try XCTUnwrap(point.questions.first))
+    }
+
+    func testReferenceAnswerCoversMostOfItsRubric() throws {
+        let (point, question) = try isolation()
+        let rubric = ContentLibrary(bundle: try ContentLibrary.bundled().bundle).rubric(for: question, in: point)
+        let feedback = OfflineFeedbackEngine.evaluate(transcript: question.referenceAnswer, rubric: rubric, duration: 100)
+        XCTAssertGreaterThanOrEqual(feedback.coverage, 0.6, "\(feedback.items.filter { !$0.covered }.map(\.text))")
+        XCTAssertNotNil(feedback.pace)
+    }
+
+    func testOffTopicAnswerCoversLittle() throws {
+        let (point, question) = try isolation()
+        let rubric = try ContentLibrary.bundled().rubric(for: question, in: point)
+        let feedback = OfflineFeedbackEngine.evaluate(transcript: "I would um just add more servers and um a load balancer, um, basically.", rubric: rubric)
+        XCTAssertLessThan(feedback.coverage, 0.3)
+        XCTAssertFalse(feedback.missedCore.isEmpty)
+        XCTAssertEqual(feedback.fillerCount, 2)
+    }
+
+    func testEmptyTranscript() {
+        let feedback = OfflineFeedbackEngine.evaluate(transcript: "", rubric: [])
+        XCTAssertEqual(feedback.coverage, 0)
+        XCTAssertEqual(feedback.wordCount, 0)
+        XCTAssertNil(feedback.pace)
+    }
+}

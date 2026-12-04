@@ -18,11 +18,11 @@ card:
   example: "A consumer charges a card, then crashes before committing its offset. On restart it reads the same message and would charge again, unless the charge uses the order ID as an idempotency key."
 
 rubric:
-  - { id: r1, text: "Defines at-most-once and at-least-once by when the ack/offset commit happens relative to processing", weight: 3, core: true }
-  - { id: r2, text: "Explains why exactly-once end to end needs idempotency or transactions, not just the broker", weight: 3, core: true }
-  - { id: r3, text: "Picks a guarantee for the scenario and justifies it", weight: 2, core: true }
-  - { id: r4, text: "Covers the producer side (acks, retries, idempotent producer)", weight: 2 }
-  - { id: r5, text: "Accurately describes what Kafka exactly-once does and doesn't cover", weight: 1 }
+  - { id: r1, text: "Defines at-most-once and at-least-once by when the ack/offset commit happens relative to processing", weight: 3, core: true, keywords: ["at-most-once", "at most once", "at-least-once", "at least once", "acknowledg", "before you process", "after"] }
+  - { id: r2, text: "Explains why exactly-once end to end needs idempotency or transactions, not just the broker", weight: 3, core: true, keywords: ["exactly-once", "exactly once", "idempotent", "idempotency", "deduplic", "side effects"] }
+  - { id: r3, text: "Picks a guarantee for the scenario and justifies it", weight: 2, core: true, keywords: ["payments", "losing", "unacceptable", "i'd use", "acceptable"] }
+  - { id: r4, text: "Covers the producer side (acks, retries, idempotent producer)", weight: 2, keywords: ["acks=all", "acks all", "in-sync replicas", "idempotent producer", "producer", "min.insync"] }
+  - { id: r5, text: "Accurately describes what Kafka exactly-once does and doesn't cover", weight: 1, keywords: ["kafka transactions", "inside kafka", "broker hop", "outside"] }
 
 common_mistakes:
   - "Saying Kafka gives exactly-once for everything, including database writes and emails."

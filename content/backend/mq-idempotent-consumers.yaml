@@ -18,12 +18,12 @@ card:
   example: "A payment-captured event is redelivered. The consumer inserts the event ID into processed_events and credits the account in one transaction; the second attempt hits the unique constraint and is skipped."
 
 rubric:
-  - { id: r1, text: "Explains why duplicates happen (at-least-once delivery, crash before ack, retries)", weight: 3, core: true }
-  - { id: r2, text: "Describes a concrete dedup mechanism keyed on a stable message or business ID", weight: 3, core: true }
-  - { id: r3, text: "Puts the dedup record and the side effect in the same transaction (or explains why atomicity matters)", weight: 3, core: true }
-  - { id: r4, text: "Mentions naturally idempotent operations (upsert, set state) as an alternative", weight: 2 }
-  - { id: r5, text: "Handles side effects outside the database (emails, third-party APIs) with idempotency keys or the outbox pattern", weight: 2 }
-  - { id: r6, text: "Mentions dedup retention / cleanup or the cost of storing IDs", weight: 1 }
+  - { id: r1, text: "Explains why duplicates happen (at-least-once delivery, crash before ack, retries)", weight: 3, core: true, keywords: ["at-least-once", "at least once", "redeliver", "crash", "before the ack", "duplicate"] }
+  - { id: r2, text: "Describes a concrete dedup mechanism keyed on a stable message or business ID", weight: 3, core: true, keywords: ["message id", "event id", "dedup", "processed", "unique constraint"] }
+  - { id: r3, text: "Puts the dedup record and the side effect in the same transaction (or explains why atomicity matters)", weight: 3, core: true, keywords: ["same transaction", "atomic", "together"] }
+  - { id: r4, text: "Mentions naturally idempotent operations (upsert, set state) as an alternative", weight: 2, keywords: ["upsert", "set the state", "naturally idempotent"] }
+  - { id: r5, text: "Handles side effects outside the database (emails, third-party APIs) with idempotency keys or the outbox pattern", weight: 2, keywords: ["idempotency key", "outbox", "email", "third-party", "external"] }
+  - { id: r6, text: "Mentions dedup retention / cleanup or the cost of storing IDs", weight: 1, keywords: ["retention", "cleanup", "clean up", "expire"] }
 
 common_mistakes:
   - "Claiming the broker guarantees exactly-once, so the consumer doesn't need to care."

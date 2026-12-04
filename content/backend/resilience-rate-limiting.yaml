@@ -19,12 +19,12 @@ card:
   example: "Free API keys get 100 requests per minute with bursts of 20, using a token bucket in Redis updated by a Lua script. Over the limit, clients get 429 with Retry-After: 12."
 
 rubric:
-  - { id: r1, text: "Explains a concrete algorithm correctly (token bucket, leaky bucket, fixed or sliding window)", weight: 3, core: true }
-  - { id: r2, text: "Discusses how bursts and window boundaries are handled by the chosen algorithm", weight: 2, core: true }
-  - { id: r3, text: "Addresses distributed enforcement (shared counter in Redis, atomic updates, or per-node approximation)", weight: 3, core: true }
-  - { id: r4, text: "Chooses the limiting key and tiers sensibly", weight: 1 }
-  - { id: r5, text: "Describes the client-facing behaviour (429, Retry-After, headers showing remaining quota)", weight: 2 }
-  - { id: r6, text: "Considers failure of the limiter itself (fail open vs closed) and its latency cost", weight: 1 }
+  - { id: r1, text: "Explains a concrete algorithm correctly (token bucket, leaky bucket, fixed or sliding window)", weight: 3, core: true, keywords: ["token bucket", "leaky bucket", "fixed window", "sliding window", "sliding log"] }
+  - { id: r2, text: "Discusses how bursts and window boundaries are handled by the chosen algorithm", weight: 2, core: true, keywords: ["burst", "boundary", "double the limit", "reset"] }
+  - { id: r3, text: "Addresses distributed enforcement (shared counter in Redis, atomic updates, or per-node approximation)", weight: 3, core: true, keywords: ["redis", "lua", "atomic", "shared", "every server"] }
+  - { id: r4, text: "Chooses the limiting key and tiers sensibly", weight: 1, keywords: ["per api key", "api key", "per user", "tier", "by ip"] }
+  - { id: r5, text: "Describes the client-facing behaviour (429, Retry-After, headers showing remaining quota)", weight: 2, keywords: ["429", "retry-after", "retry after", "remaining", "headers"] }
+  - { id: r6, text: "Considers failure of the limiter itself (fail open vs closed) and its latency cost", weight: 1, keywords: ["fail open", "fail closed", "redis is down", "millisecond", "latency"] }
 
 common_mistakes:
   - "Keeping counters in each server's memory and assuming the global limit holds."

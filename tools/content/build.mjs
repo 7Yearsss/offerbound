@@ -36,7 +36,7 @@ const bundle = {
       importance: k.importance,
       prerequisites: k.prerequisites ?? [],
       card: { summary: k.card.summary, keyPoints: k.card.key_points, example: k.card.example ?? null },
-      rubric: k.rubric.map((r) => ({ id: r.id, text: r.text, weight: r.weight, core: !!r.core })),
+      rubric: k.rubric.map((r) => ({ id: r.id, text: r.text, weight: r.weight, core: !!r.core, keywords: r.keywords ?? [] })),
       commonMistakes: k.common_mistakes ?? [],
       followUps: k.follow_ups ?? [],
       questions: k.questions.map((q) => ({

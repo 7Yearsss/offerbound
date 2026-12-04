@@ -19,11 +19,11 @@ card:
   example: "An infinite-scroll feed returns {items: [...], next_cursor: 'eyJ0IjoiMjAyNi0xMi0wNFQxMDowMDowMFoiLCJpZCI6OTg3fQ'}. The client sends it back to get the next page, which is an index seek no matter how deep."
 
 rubric:
-  - { id: r1, text: "Explains offset pagination and its problems (deep-page cost, shifting results)", weight: 3, core: true }
-  - { id: r2, text: "Explains keyset/cursor pagination with a correct WHERE and ORDER BY on an indexed key", weight: 3, core: true }
-  - { id: r3, text: "Uses a unique tie-breaker so ordering is deterministic", weight: 2 }
-  - { id: r4, text: "Uses an opaque cursor and returns has_more / next cursor", weight: 1 }
-  - { id: r5, text: "Recognises when offset is still acceptable (small data, need for page numbers)", weight: 1 }
+  - { id: r1, text: "Explains offset pagination and its problems (deep-page cost, shifting results)", weight: 3, core: true, keywords: ["offset", "skip rows", "throw away", "page number", "shift", "duplicate items", "slower"] }
+  - { id: r2, text: "Explains keyset/cursor pagination with a correct WHERE and ORDER BY on an indexed key", weight: 3, core: true, keywords: ["cursor", "keyset", "last item", "less than", "index seek", "where created_at"] }
+  - { id: r3, text: "Uses a unique tie-breaker so ordering is deterministic", weight: 2, keywords: ["tie-breaker", "tie breaker", "unique", "same timestamp", "and id"] }
+  - { id: r4, text: "Uses an opaque cursor and returns has_more / next cursor", weight: 1, keywords: ["opaque", "next cursor", "has more", "has_more", "encode"] }
+  - { id: r5, text: "Recognises when offset is still acceptable (small data, need for page numbers)", weight: 1, keywords: ["small", "admin", "jump to page", "page numbers", "static"] }
 
 common_mistakes:
   - "Sorting by a non-unique column like created_at alone."

@@ -19,12 +19,12 @@ card:
   example: "Two editors open the same article (version 7). The first saves: UPDATE ... WHERE id = 1 AND version = 7 succeeds and sets version 8. The second save matches zero rows, so the app shows 'This article changed since you opened it' instead of silently overwriting."
 
 rubric:
-  - { id: r1, text: "Correctly describes pessimistic locking (lock up front, e.g. SELECT FOR UPDATE, others wait)", weight: 3, core: true }
-  - { id: r2, text: "Correctly describes optimistic locking (version or timestamp check at write time, detect zero rows updated)", weight: 3, core: true }
-  - { id: r3, text: "Chooses between them based on contention and how long the lock would be held", weight: 3, core: true }
-  - { id: r4, text: "Says what happens on conflict: retry with a limit, or surface the conflict to the user", weight: 2 }
-  - { id: r5, text: "Mentions deadlocks or lock duration risks with pessimistic locking", weight: 2 }
-  - { id: r6, text: "Mentions an atomic conditional UPDATE as a simpler alternative when it fits", weight: 1 }
+  - { id: r1, text: "Correctly describes pessimistic locking (lock up front, e.g. SELECT FOR UPDATE, others wait)", weight: 3, core: true, keywords: ["pessimistic", "for update", "lock first", "row lock", "waits"] }
+  - { id: r2, text: "Correctly describes optimistic locking (version or timestamp check at write time, detect zero rows updated)", weight: 3, core: true, keywords: ["optimistic", "version", "zero rows", "version column", "beat me"] }
+  - { id: r3, text: "Chooses between them based on contention and how long the lock would be held", weight: 3, core: true, keywords: ["contention", "hot row", "rare", "conflicts are rare", "flash sale", "how long"] }
+  - { id: r4, text: "Says what happens on conflict: retry with a limit, or surface the conflict to the user", weight: 2, keywords: ["retry", "tell the user", "conflict", "few times"] }
+  - { id: r5, text: "Mentions deadlocks or lock duration risks with pessimistic locking", weight: 2, keywords: ["deadlock", "fixed order", "tiny", "short"] }
+  - { id: r6, text: "Mentions an atomic conditional UPDATE as a simpler alternative when it fits", weight: 1, keywords: ["atomic", "stock = stock - 1", "stock > 0", "one statement", "conditional update"] }
 
 common_mistakes:
   - "Doing the version check in application code with a separate SELECT, which races."

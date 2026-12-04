@@ -19,11 +19,11 @@ card:
   example: "The API gateway gives a request 2 seconds. It calls the order service with 1.8 seconds remaining, which calls pricing with what's left minus a margin. When pricing sees the deadline has passed, it stops instead of computing a result nobody will read."
 
 rubric:
-  - { id: r1, text: "States that every remote call needs a timeout and explains what goes wrong without one (resource exhaustion, cascading stall)", weight: 3, core: true }
-  - { id: r2, text: "Chooses timeout values from measured latency (percentiles), with connect and read timeouts considered", weight: 2, core: true }
-  - { id: r3, text: "Explains deadline propagation or nested timeout budgets across a call chain", weight: 3, core: true }
-  - { id: r4, text: "Notes a timeout leaves the outcome unknown, so retrying requires idempotency", weight: 2 }
-  - { id: r5, text: "Fits retries within the overall deadline", weight: 1 }
+  - { id: r1, text: "States that every remote call needs a timeout and explains what goes wrong without one (resource exhaustion, cascading stall)", weight: 3, core: true, keywords: ["no timeout", "threads", "pool", "cascading", "filled up", "hang"] }
+  - { id: r2, text: "Chooses timeout values from measured latency (percentiles), with connect and read timeouts considered", weight: 2, core: true, keywords: ["p99", "percentile", "connect timeout", "read timeout", "real latency"] }
+  - { id: r3, text: "Explains deadline propagation or nested timeout budgets across a call chain", weight: 3, core: true, keywords: ["deadline", "remaining", "pass", "budget", "grpc"] }
+  - { id: r4, text: "Notes a timeout leaves the outcome unknown, so retrying requires idempotency", weight: 2, keywords: ["idempotent", "did it happen", "unknown", "doesn't mean it failed"] }
+  - { id: r5, text: "Fits retries within the overall deadline", weight: 1, keywords: ["retry only", "enough budget", "within the deadline", "still enough"] }
 
 common_mistakes:
   - "Relying on library defaults, which are often infinite."

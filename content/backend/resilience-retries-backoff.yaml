@@ -19,12 +19,12 @@ card:
   example: "A payment call times out under load. The client retries with full jitter (random delay between 0 and min(cap, base * 2^attempt)), at most 3 times within a 2-second deadline, reusing the same idempotency key, then returns a 'try again later' error."
 
 rubric:
-  - { id: r1, text: "Limits retries: max attempts and/or overall deadline", weight: 3, core: true }
-  - { id: r2, text: "Uses exponential backoff with jitter and explains why jitter matters", weight: 3, core: true }
-  - { id: r3, text: "Only retries transient errors and idempotent operations (or uses idempotency keys)", weight: 3, core: true }
-  - { id: r4, text: "Recognises retry amplification / retry storms under load", weight: 2 }
-  - { id: r5, text: "Adds a load-protection mechanism: circuit breaker, retry budget, or honouring Retry-After", weight: 2 }
-  - { id: r6, text: "Says what happens when retries are exhausted (clear error to user, DLQ, alert)", weight: 2 }
+  - { id: r1, text: "Limits retries: max attempts and/or overall deadline", weight: 3, core: true, keywords: ["max attempts", "cap", "three attempts", "limit", "deadline", "bounded"] }
+  - { id: r2, text: "Uses exponential backoff with jitter and explains why jitter matters", weight: 3, core: true, keywords: ["exponential", "backoff", "back off", "jitter", "random"] }
+  - { id: r3, text: "Only retries transient errors and idempotent operations (or uses idempotency keys)", weight: 3, core: true, keywords: ["transient", "idempotent", "idempotency key", "503", "not 400"] }
+  - { id: r4, text: "Recognises retry amplification / retry storms under load", weight: 2, keywords: ["retry storm", "amplif", "multiply", "every layer", "pile on"] }
+  - { id: r5, text: "Adds a load-protection mechanism: circuit breaker, retry budget, or honouring Retry-After", weight: 2, keywords: ["circuit breaker", "retry budget", "retry-after", "retry after"] }
+  - { id: r6, text: "Says what happens when retries are exhausted (clear error to user, DLQ, alert)", weight: 2, keywords: ["give up", "clear error", "dead letter", "dlq", "alert", "exhausted"] }
 
 common_mistakes:
   - "Retrying immediately in a tight loop."

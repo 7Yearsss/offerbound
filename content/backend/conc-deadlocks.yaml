@@ -19,11 +19,11 @@ card:
   example: "Transfer A→B locks account A then B, while transfer B→A locks B then A. Each waits forever for the other. Locking min(id) then max(id) in every transfer makes the cycle impossible."
 
 rubric:
-  - { id: r1, text: "Defines a deadlock as a cycle of threads/transactions each waiting on a lock another holds", weight: 3, core: true }
-  - { id: r2, text: "Gives a prevention strategy, most importantly consistent lock ordering", weight: 3, core: true }
-  - { id: r3, text: "Mentions detection and recovery: timeouts, database deadlock detection, retry", weight: 2, core: true }
-  - { id: r4, text: "Explains how to diagnose a deadlock (thread dump, DB deadlock log)", weight: 2 }
-  - { id: r5, text: "Names the necessary conditions or distinguishes livelock/starvation", weight: 1 }
+  - { id: r1, text: "Defines a deadlock as a cycle of threads/transactions each waiting on a lock another holds", weight: 3, core: true, keywords: ["deadlock", "each waits", "waiting for each other", "cycle", "neither can"] }
+  - { id: r2, text: "Gives a prevention strategy, most importantly consistent lock ordering", weight: 3, core: true, keywords: ["same order", "fixed order", "lock ordering", "lower id first", "global order"] }
+  - { id: r3, text: "Mentions detection and recovery: timeouts, database deadlock detection, retry", weight: 2, core: true, keywords: ["timeout", "trylock", "detect", "abort", "retry"] }
+  - { id: r4, text: "Explains how to diagnose a deadlock (thread dump, DB deadlock log)", weight: 2, keywords: ["thread dump", "jstack", "deadlock log"] }
+  - { id: r5, text: "Names the necessary conditions or distinguishes livelock/starvation", weight: 1, keywords: ["four conditions", "circular wait", "hold and wait", "livelock", "starvation", "mutual exclusion"] }
 
 common_mistakes:
   - "Confusing a deadlock with a slow query or lock contention."

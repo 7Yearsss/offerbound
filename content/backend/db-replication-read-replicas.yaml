@@ -19,12 +19,12 @@ card:
   example: "A user updates their display name and the profile page still shows the old one, because the page read from a replica 2 seconds behind. Routing that user's reads to the primary for a few seconds after a write fixes it."
 
 rubric:
-  - { id: r1, text: "Explains primary/replica replication: writes go to the primary, replicas apply its log", weight: 2, core: true }
-  - { id: r2, text: "Identifies replication lag and the read-your-writes problem", weight: 3, core: true }
-  - { id: r3, text: "Gives a concrete fix for stale reads (read from primary after writes, sticky routing, wait for LSN/GTID)", weight: 3, core: true }
-  - { id: r4, text: "Distinguishes synchronous and asynchronous replication and the trade-off (latency vs data loss on failover)", weight: 2 }
-  - { id: r5, text: "Notes that replicas scale reads but not writes", weight: 1 }
-  - { id: r6, text: "Mentions failover risks: lost writes, split brain, clients reconnecting", weight: 2 }
+  - { id: r1, text: "Explains primary/replica replication: writes go to the primary, replicas apply its log", weight: 2, core: true, keywords: ["primary", "replica", "copy", "wal", "binlog", "log"] }
+  - { id: r2, text: "Identifies replication lag and the read-your-writes problem", weight: 3, core: true, keywords: ["lag", "behind", "read your writes", "read-your-writes", "stale"] }
+  - { id: r3, text: "Gives a concrete fix for stale reads (read from primary after writes, sticky routing, wait for LSN/GTID)", weight: 3, core: true, keywords: ["read from the primary", "send that user", "session", "log position", "lsn", "gtid", "return the created"] }
+  - { id: r4, text: "Distinguishes synchronous and asynchronous replication and the trade-off (latency vs data loss on failover)", weight: 2, keywords: ["synchronous", "asynchronous", "confirm", "round trip"] }
+  - { id: r5, text: "Notes that replicas scale reads but not writes", weight: 1, keywords: ["scale reads", "not writes", "write bottleneck"] }
+  - { id: r6, text: "Mentions failover risks: lost writes, split brain, clients reconnecting", weight: 2, keywords: ["failover", "lost", "promote", "split brain"] }
 
 common_mistakes:
   - "Assuming replicas are always up to date."

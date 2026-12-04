@@ -20,12 +20,12 @@ card:
   example: "The homepage config key expires every 5 minutes and 20,000 requests a second rebuild it. With single flight, one request rebuilds it while the others keep serving the old copy for a few hundred milliseconds."
 
 rubric:
-  - { id: r1, text: "Explains the stampede: many concurrent misses on one expiring key overload the backend", weight: 3, core: true }
-  - { id: r2, text: "Gives at least one mitigation: request coalescing, a rebuild lock, refresh-ahead, or serving stale", weight: 3, core: true }
-  - { id: r3, text: "Mentions TTL jitter to avoid mass expiry", weight: 2 }
-  - { id: r4, text: "Addresses hot keys on a single cache node (local cache, key replication)", weight: 2 }
-  - { id: r5, text: "Considers lock failure details (lock expiry, what waiting requests do)", weight: 1 }
-  - { id: r6, text: "Mentions caching negative results or a Bloom filter for missing keys", weight: 1 }
+  - { id: r1, text: "Explains the stampede: many concurrent misses on one expiring key overload the backend", weight: 3, core: true, keywords: ["stampede", "thundering herd", "all miss", "expires", "same moment", "every request"] }
+  - { id: r2, text: "Gives at least one mitigation: request coalescing, a rebuild lock, refresh-ahead, or serving stale", weight: 3, core: true, keywords: ["single flight", "singleflight", "coalesc", "lock", "refresh ahead", "refresh before", "stale value", "serve stale"] }
+  - { id: r3, text: "Mentions TTL jitter to avoid mass expiry", weight: 2, keywords: ["jitter", "random", "expire together"] }
+  - { id: r4, text: "Addresses hot keys on a single cache node (local cache, key replication)", weight: 2, keywords: ["hot key", "local cache", "in-process", "replicate the key", "copies", "read replica"] }
+  - { id: r5, text: "Considers lock failure details (lock expiry, what waiting requests do)", weight: 1, keywords: ["lock expiry", "expiry", "rebuilder dies", "crash", "wait briefly"] }
+  - { id: r6, text: "Mentions caching negative results or a Bloom filter for missing keys", weight: 1, keywords: ["bloom filter", "negative", "not found", "missing keys"] }
 
 common_mistakes:
   - "Fixing a stampede by making the TTL longer, which only makes it rarer."
