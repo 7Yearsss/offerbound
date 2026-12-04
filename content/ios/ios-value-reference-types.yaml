@@ -1,0 +1,68 @@
+id: ios-value-reference-types
+title: Value and reference types
+domain: ios-swift
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Structs and enums are copied on assignment; classes are shared references. Swift defaults to value types because independent copies are easier to reason about, especially across threads."
+  key_points:
+    - "Value types (struct, enum, tuple): each variable holds its own copy."
+    - "Reference types (class, actor): variables point to one shared instance."
+    - "Copy-on-write makes Array, Dictionary and String copies cheap until one is mutated."
+    - "let on a struct freezes all its properties; let on a class only freezes the reference."
+    - "Use a class for identity, shared mutable state, inheritance, or Objective-C interop."
+    - "Value types are easier to make Sendable and avoid surprising shared mutation."
+    - "Structs holding large reference-typed properties still share those references."
+  example: "Passing a User struct to a profile editor lets the user cancel without side effects; the edited copy is only saved back on Done."
+
+rubric:
+  - { id: r1, text: "Explains copy semantics vs shared references", weight: 3, core: true, keywords: ["copy", "copied", "shared", "reference", "same instance"] }
+  - { id: r2, text: "Names when to choose a class: identity, shared state, inheritance", weight: 2, core: true, keywords: ["identity", "inherit", "shared mutable", "objective-c", "lifecycle"] }
+  - { id: r3, text: "Explains copy-on-write", weight: 2, keywords: ["copy-on-write", "copy on write", "cow", "cheap"] }
+  - { id: r4, text: "Explains let and mutability differences", weight: 1, keywords: ["let", "mutat", "immutable"] }
+  - { id: r5, text: "Connects value types to thread safety or Sendable", weight: 2, keywords: ["thread", "sendable", "concurren", "data race"] }
+
+common_mistakes:
+  - "Saying structs are always on the stack and classes on the heap."
+  - "Assuming copying an array is always expensive."
+  - "Using a class by default out of habit."
+
+follow_ups:
+  - "How would you implement copy-on-write for your own type?"
+  - "A struct contains a class property. What happens when you copy it?"
+  - "Why are SwiftUI views structs?"
+
+questions:
+  - id: q1
+    prompt: "What's the difference between a struct and a class in Swift, and how do you choose?"
+    difficulty: 1
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      A struct is a value type: assigning or passing it makes a copy, so each variable has its own
+      independent data. A class is a reference type: variables point to the same instance, so a
+      change through one is seen by all. Copies of standard collections are cheap thanks to
+      copy-on-write, which only copies when one side is mutated. A let struct is fully immutable,
+      while a let class reference can still mutate its properties. I default to structs because
+      they avoid shared mutable state and are easy to make Sendable for thread safety. I pick a
+      class when I need identity, a shared lifecycle, inheritance or Objective-C interop.
+
+  - id: q2
+    prompt: "A bug: editing an item on one screen changes it on another screen too. What might be going on?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2]
+    reference_answer: >
+      The model is probably a class, a reference type, so both screens hold a reference to the
+      same instance and a mutation on one is shared with the other. If each screen should have its
+      own copy, I'd make the model a struct so it's copied, and save changes back explicitly. If
+      sharing is intended because it has identity, both screens should observe the same instance
+      on purpose.
+
+sources:
+  - "The Swift Programming Language: Structures and Classes — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/"
+  - "Apple: Choosing Between Structures and Classes — https://developer.apple.com/documentation/swift/choosing-between-structures-and-classes"
+  - "WWDC15: Building Better Apps with Value Types in Swift — https://developer.apple.com/videos/play/wwdc2015/414/"

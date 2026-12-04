@@ -1,0 +1,67 @@
+id: ios-view-lifecycle-identity
+title: SwiftUI view identity and lifecycle
+domain: ios-ui
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-swiftui-state-data-flow]
+status: draft
+
+card:
+  summary: "SwiftUI views are cheap value descriptions; what persists is their identity. Identity decides when state is kept, when it resets, and when transitions run."
+  key_points:
+    - "Structural identity: a view's type and position in the hierarchy."
+    - "Explicit identity: id() and the IDs in ForEach."
+    - "Changing identity destroys the old view's state and creates a new one; transitions run."
+    - "if/else branches are different identities; a modifier with a condition keeps one identity."
+    - "Unstable IDs (like UUID() in body) reset state and break animations."
+    - "body may run often; keep it cheap and free of side effects."
+    - "onAppear, task and onDisappear follow the view's lifetime, not body calls."
+  example: "A list used UUID() as ids built in body; every refresh reset row state and animated rows in and out until it used the model's stable id."
+
+rubric:
+  - { id: r1, text: "Explains views are value descriptions and body can run often", weight: 2, core: true, keywords: ["description", "value", "body", "cheap", "recomput"] }
+  - { id: r2, text: "Explains structural and explicit identity", weight: 3, core: true, keywords: ["identity", "structural", "explicit", "id(", ".id", "position"] }
+  - { id: r3, text: "Explains identity changes reset state and trigger transitions", weight: 3, core: true, keywords: ["reset", "lose state", "loses state", "new view", "transition"] }
+  - { id: r4, text: "Warns about unstable IDs or if/else branches", weight: 1, keywords: ["stable", "uuid", "if/else", "branch", "conditional"] }
+  - { id: r5, text: "Ties lifecycle to identity: onAppear, task", weight: 1, keywords: ["onappear", "lifetime", "task", "ondisappear"] }
+
+common_mistakes:
+  - "Generating ids in body."
+  - "Branching with if/else when a conditional modifier would keep state."
+  - "Side effects inside body."
+
+follow_ups:
+  - "How would you force a view to reset its state?"
+  - "Why does an AnyView hurt SwiftUI's diffing?"
+  - "When does .task restart?"
+
+questions:
+  - id: q1
+    prompt: "What is view identity in SwiftUI and why does it matter?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      SwiftUI views are cheap value descriptions, and body can run often, so what persists is
+      identity. Structural identity comes from the view's type and position in the hierarchy;
+      explicit identity comes from .id or ForEach ids. As long as identity stays the same, SwiftUI
+      keeps the view's state and animates changes. When identity changes, the old view and its state
+      are destroyed and a new view is created, with a transition. So ids must be stable, never a
+      UUID made in body, and an if/else branch creates two identities where a conditional modifier
+      keeps one. onAppear and task follow that lifetime, not body calls.
+
+  - id: q2
+    prompt: "A text field inside a list loses what the user typed whenever the list refreshes. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      The rows' identity is changing on refresh, most likely ForEach uses unstable ids such as a
+      UUID created when the data is mapped, or the index. When identity changes SwiftUI treats it
+      as a new view and resets its state, so the typed text is lost. The fix is a stable id from
+      the model, and keeping the draft text in the model rather than in the row's state.
+
+sources:
+  - "WWDC21: Demystify SwiftUI — https://developer.apple.com/videos/play/wwdc2021/10022/"
+  - "WWDC23: Demystify SwiftUI performance — https://developer.apple.com/videos/play/wwdc2023/10160/"
+  - "Apple: Identifiable — https://developer.apple.com/documentation/swift/identifiable"

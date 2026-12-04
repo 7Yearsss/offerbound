@@ -1,0 +1,66 @@
+id: ios-performance-instruments
+title: Performance and Instruments
+domain: ios-performance
+level: [mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Smooth means each frame finishes within its budget (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). Profile on a real device with Instruments, find the hot path, fix it, and measure again."
+  key_points:
+    - "Always profile release builds on a real, ideally older, device."
+    - "Time Profiler finds where CPU time goes; Hangs and Animation Hitches find UI stalls."
+    - "Main thread work blocks scrolling: move decoding, image processing and I/O off it."
+    - "Downsample images to display size; decoding a 4,000 px image for a thumbnail costs memory and time."
+    - "Allocations and Leaks instruments track memory growth."
+    - "SwiftUI: keep body cheap, avoid broad invalidations, use lazy stacks for long lists."
+    - "Track metrics in production with MetricKit or Xcode Organizer."
+  example: "Scrolling a photo grid hitched; Time Profiler showed full-size image decoding on the main thread. Downsampling in the background removed the hitches."
+
+rubric:
+  - { id: r1, text: "Profiles with Instruments on a real device in release", weight: 3, core: true, keywords: ["instruments", "time profiler", "real device", "release build", "profile"] }
+  - { id: r2, text: "Explains the frame budget and main thread blocking", weight: 3, core: true, keywords: ["main thread", "frame", "16", "hitch", "hang", "60"] }
+  - { id: r3, text: "Fixes image costs: downsampling, background decoding", weight: 2, keywords: ["downsampl", "image", "decod", "thumbnail"] }
+  - { id: r4, text: "Checks memory with Allocations or Leaks", weight: 1, keywords: ["allocations", "leaks", "memory"] }
+  - { id: r5, text: "Measures in production: MetricKit, Organizer", weight: 1, keywords: ["metrickit", "organizer", "production"] }
+
+common_mistakes:
+  - "Profiling debug builds in the simulator."
+  - "Guessing at the cause instead of measuring."
+  - "Loading full-resolution images into small cells."
+
+follow_ups:
+  - "What's the difference between a hang and a hitch?"
+  - "How would you catch performance regressions before release?"
+  - "How do you make a long SwiftUI list fast?"
+
+questions:
+  - id: q1
+    prompt: "Scrolling in a list is choppy. How do you find and fix the cause?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Choppy scrolling means frames miss their budget, about 16 milliseconds at 60 hertz, usually
+      because the main thread is busy. I'd profile a release build on a real device with
+      Instruments: Animation Hitches to confirm, Time Profiler to see what runs on the main thread.
+      Common causes are image decoding at full size, so I downsample images to the thumbnail size
+      in the background, plus synchronous I/O or heavy layout in cells. I'd also check memory with
+      Allocations. After fixing, measure again, and watch production with MetricKit.
+
+  - id: q2
+    prompt: "The app freezes for a second when opening a screen. How do you investigate?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1]
+    reference_answer: >
+      That's a hang: the main thread is blocked. I'd reproduce it on a real device and record with
+      Instruments, using the Hangs and Time Profiler tools, to see which call blocks the main
+      thread. Typical culprits are synchronous file or database reads, JSON decoding, or image work
+      during the screen's setup. I'd move that work to a background task and show the screen first.
+
+sources:
+  - "Apple: Improving your app's performance — https://developer.apple.com/documentation/xcode/improving-your-app-s-performance"
+  - "WWDC23: Analyze hangs with Instruments — https://developer.apple.com/videos/play/wwdc2023/10248/"
+  - "WWDC18: Image and Graphics Best Practices — https://developer.apple.com/videos/play/wwdc2018/219/"

@@ -1,0 +1,69 @@
+id: ios-memory-arc-retain-cycles
+title: ARC and retain cycles
+domain: ios-swift
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [ios-value-reference-types]
+status: draft
+
+card:
+  summary: "ARC frees an object when its strong reference count reaches zero. Two objects holding each other strongly never reach zero: a retain cycle, the most common iOS memory leak."
+  key_points:
+    - "Every strong reference increments the count; the object is freed at zero."
+    - "Cycles: parent and child holding each other, or a closure capturing self that self stores."
+    - "Break cycles with weak (optional, becomes nil) or unowned (non-optional, crashes if gone)."
+    - "Delegates are usually weak."
+    - "In escaping closures stored by self, capture [weak self]."
+    - "Non-escaping closures and short-lived tasks don't create lasting cycles."
+    - "Find leaks with the Memory Graph Debugger and Instruments Leaks."
+  example: "A view controller stored a timer whose closure captured self strongly; it never deinited until the closure used [weak self] and the timer was invalidated."
+
+rubric:
+  - { id: r1, text: "Explains ARC counting strong references", weight: 2, core: true, keywords: ["arc", "reference count", "strong reference", "count"] }
+  - { id: r2, text: "Explains retain cycles with an example", weight: 3, core: true, keywords: ["retain cycle", "cycle", "each other", "leak"] }
+  - { id: r3, text: "Uses weak or unowned to break cycles and knows the difference", weight: 3, core: true, keywords: ["weak", "unowned"] }
+  - { id: r4, text: "Handles closures capturing self", weight: 2, keywords: ["closure", "capture", "[weak self]", "weak self", "escaping"] }
+  - { id: r5, text: "Debugs with memory graph or Instruments", weight: 1, keywords: ["memory graph", "instruments", "leaks", "deinit"] }
+
+common_mistakes:
+  - "Using unowned where the object can disappear first."
+  - "Adding [weak self] everywhere without understanding when it's needed."
+  - "Strong delegate properties."
+
+follow_ups:
+  - "When is unowned safe?"
+  - "Does a Task in a view model capture self strongly? Is that a problem?"
+  - "How would you confirm a screen is leaking?"
+
+questions:
+  - id: q1
+    prompt: "How does memory management work in Swift, and what's a retain cycle?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Swift uses ARC, automatic reference counting: each strong reference to a class instance
+      increments a count, and when the count reaches zero the object is freed. A retain cycle is
+      when two objects hold strong references to each other, so neither count reaches zero and
+      both leak. A common case is a closure capturing self that self also stores, like a completion
+      handler property. I break cycles with weak, an optional that becomes nil, or unowned when the
+      other object always outlives this one. Delegates are weak, and escaping closures stored by
+      self capture [weak self]. To find leaks I check deinit and use the memory graph debugger or
+      Instruments.
+
+  - id: q2
+    prompt: "A view controller's deinit is never called after you pop it. How do you find out why?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r5, r2, r4, r3]
+    reference_answer: >
+      Something still holds a strong reference, likely a retain cycle. I'd open the memory graph
+      debugger after popping and see what points to the view controller. Usual suspects: a closure
+      stored on self or on a long-lived object that captures self strongly, a timer or notification
+      observer, or a strong delegate. Fixes: capture [weak self] in the closure, make the delegate
+      weak, invalidate timers, and confirm deinit now runs.
+
+sources:
+  - "The Swift Programming Language: Automatic Reference Counting — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"
+  - "Apple: Gathering information about memory use — https://developer.apple.com/documentation/xcode/gathering-information-about-memory-use"
+  - "WWDC21: ARC in Swift: Basics and beyond — https://developer.apple.com/videos/play/wwdc2021/10216/"

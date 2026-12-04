@@ -1,0 +1,67 @@
+id: ios-persistence-swiftdata-coredata
+title: Persistence with SwiftData and Core Data
+domain: ios-data
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-value-reference-types]
+status: draft
+
+card:
+  summary: "Pick storage by data shape: UserDefaults for small settings, files for blobs, Keychain for secrets, and SwiftData or Core Data for queryable object graphs."
+  key_points:
+    - "UserDefaults: small preferences only; never secrets or large data."
+    - "Keychain: tokens and passwords."
+    - "Files: images and documents, in Caches if they can be re-downloaded."
+    - "SwiftData (iOS 17+): @Model classes, ModelContainer, ModelContext, @Query in SwiftUI; built on Core Data."
+    - "Core Data: mature, fine-grained control over fetch requests, batching and migrations."
+    - "Contexts are not thread-safe; use a background context or ModelActor for heavy writes."
+    - "Plan schema migrations: lightweight for simple changes, versioned schemas for complex ones."
+  example: "Practice history is stored with SwiftData; a ModelActor imports 10,000 records in the background without freezing the UI."
+
+rubric:
+  - { id: r1, text: "Chooses storage by data type: defaults, files, keychain, database", weight: 3, core: true, keywords: ["userdefaults", "keychain", "file", "settings", "secret"] }
+  - { id: r2, text: "Explains SwiftData or Core Data basics: models, container, context, queries", weight: 3, core: true, keywords: ["swiftdata", "core data", "model", "context", "container", "@query", "fetch"] }
+  - { id: r3, text: "Handles threading: background contexts or ModelActor", weight: 2, keywords: ["background", "thread", "modelactor", "main thread"] }
+  - { id: r4, text: "Plans migrations", weight: 1, keywords: ["migration", "schema", "version"] }
+  - { id: r5, text: "Compares SwiftData and Core Data trade-offs", weight: 1, keywords: ["mature", "ios 17", "control", "built on"] }
+
+common_mistakes:
+  - "Storing tokens in UserDefaults."
+  - "Heavy writes on the main context."
+  - "Shipping a schema change with no migration plan."
+
+follow_ups:
+  - "How would you sync this data with a server?"
+  - "What happens if a migration fails on launch?"
+  - "When would you use SQLite directly?"
+
+questions:
+  - id: q1
+    prompt: "How do you decide where to store data in an iOS app?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      By the kind of data. Small settings go in UserDefaults, secrets like tokens go in the
+      Keychain, and large blobs like images go in files, in Caches if they can be downloaded again.
+      Structured, queryable data goes in a database: SwiftData on iOS 17 and later, built on Core
+      Data, with @Model classes, a model container, a context, and @Query in SwiftUI. Core Data is
+      more mature and gives more control over fetches and batching. Contexts aren't thread-safe, so
+      heavy writes go to a background context or a ModelActor. And every schema change needs a
+      migration plan with versioned schemas.
+
+  - id: q2
+    prompt: "Importing a large data set freezes the app. How do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r2]
+    reference_answer: >
+      The import is running on the main context, so it blocks the main thread. I'd move it to a
+      background context, or a ModelActor in SwiftData, insert in batches, and save every few
+      hundred records to keep memory flat. The UI's context picks up the changes when the
+      background save completes, so lists update without freezing.
+
+sources:
+  - "Apple: SwiftData — https://developer.apple.com/documentation/swiftdata"
+  - "Apple: Core Data — https://developer.apple.com/documentation/coredata"
+  - "Apple: Keychain services — https://developer.apple.com/documentation/security/keychain_services"

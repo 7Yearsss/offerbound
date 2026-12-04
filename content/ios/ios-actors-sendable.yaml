@@ -1,0 +1,68 @@
+id: ios-actors-sendable
+title: Actors and Sendable
+domain: ios-concurrency
+level: [mid, senior]
+importance: 3
+prerequisites: [ios-async-await-tasks]
+status: draft
+
+card:
+  summary: "Swift 6 checks for data races at compile time. Actors protect mutable state by running one access at a time; Sendable marks values that are safe to pass between concurrency domains."
+  key_points:
+    - "A data race: two threads access the same memory at once and at least one writes."
+    - "An actor serializes access to its state; calls from outside are async."
+    - "@MainActor isolates UI code to the main thread."
+    - "Sendable types are safe to share: value types with Sendable fields, actors, immutable final classes."
+    - "Actor reentrancy: state can change across an await inside an actor method."
+    - "Swift 6 language mode turns data-race warnings into errors."
+    - "Avoid @unchecked Sendable unless you protect the state yourself, with a lock."
+  example: "An image cache became an actor; concurrent loads stopped crashing, and an in-flight task dictionary prevented duplicate downloads across awaits."
+
+rubric:
+  - { id: r1, text: "Defines a data race", weight: 2, core: true, keywords: ["data race", "same memory", "simultaneous", "at the same time"] }
+  - { id: r2, text: "Explains actors serialize access to state", weight: 3, core: true, keywords: ["actor", "one at a time", "serializ", "isolat"] }
+  - { id: r3, text: "Explains Sendable and compile-time checking", weight: 3, core: true, keywords: ["sendable", "compile", "swift 6", "strict"] }
+  - { id: r4, text: "Mentions @MainActor for UI", weight: 1, keywords: ["mainactor", "main actor", "main thread"] }
+  - { id: r5, text: "Knows actor reentrancy across await", weight: 2, keywords: ["reentran", "across an await", "after the await", "suspension"] }
+
+common_mistakes:
+  - "Assuming an actor method runs atomically even when it awaits."
+  - "Silencing errors with @unchecked Sendable."
+  - "Making everything an actor, adding needless hops."
+
+follow_ups:
+  - "How would you avoid downloading the same image twice in an actor cache?"
+  - "When is a class Sendable?"
+  - "How do you migrate a large codebase to Swift 6 mode?"
+
+questions:
+  - id: q1
+    prompt: "What problem do actors and Sendable solve in Swift?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      They prevent data races, where two threads access the same memory at the same time and one
+      writes. An actor protects its mutable state by isolating it, so only one task accesses it at
+      a time, and calls from outside are async. @MainActor does the same for UI on the main thread.
+      Sendable marks types that are safe to pass between isolation domains, like value types with
+      Sendable fields or actors, and the compiler checks it; in Swift 6 mode violations are errors.
+      One catch is reentrancy: an actor method that awaits can see its state changed by another
+      call after the await, so I check state again after suspension.
+
+  - id: q2
+    prompt: "Your image cache crashes randomly when many cells load images at once. How do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      That's likely a data race: many tasks read and write the cache dictionary at the same time.
+      I'd make the cache an actor so access is isolated and serialized. Because of reentrancy, two
+      requests for the same URL could both miss and download across the await, so I'd store the
+      in-flight Task in the actor and have later callers await that task instead of starting
+      another download.
+
+sources:
+  - "The Swift Programming Language: Concurrency (Actors, Sendable types) — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/"
+  - "WWDC21: Protect mutable state with Swift actors — https://developer.apple.com/videos/play/wwdc2021/10133/"
+  - "Swift.org: Migrating to Swift 6 — https://www.swift.org/migration/documentation/migrationguide/"

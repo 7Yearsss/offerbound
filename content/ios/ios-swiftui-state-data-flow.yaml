@@ -1,0 +1,67 @@
+id: ios-swiftui-state-data-flow
+title: SwiftUI state and data flow
+domain: ios-ui
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [ios-value-reference-types]
+status: draft
+
+card:
+  summary: "In SwiftUI the view is a function of state. Each piece of state has one owner; others read it or get a binding, and SwiftUI re-renders whatever depends on what changed."
+  key_points:
+    - "@State: private value state owned by a view."
+    - "@Binding: read-write access to state owned elsewhere."
+    - "@Observable classes (iOS 17+) track which properties each view reads and update only those views."
+    - "Own an @Observable model with @State; pass it down or put it in the environment."
+    - "@Environment for app-wide dependencies like settings or services."
+    - "Single source of truth: never copy the same state into two places."
+    - "Older ObservableObject with @Published re-renders all observers on any change."
+  example: "A settings screen gets a Binding to the profile draft; Cancel discards the draft, Save writes it to the model in the environment."
+
+rubric:
+  - { id: r1, text: "Explains the view as a function of state with one source of truth", weight: 3, core: true, keywords: ["source of truth", "function of state", "owner", "owns"] }
+  - { id: r2, text: "Uses @State and @Binding correctly", weight: 3, core: true, keywords: ["@state", "state", "@binding", "binding"] }
+  - { id: r3, text: "Uses @Observable or ObservableObject for shared models", weight: 2, keywords: ["observable", "observableobject", "published"] }
+  - { id: r4, text: "Uses the environment for shared dependencies", weight: 1, keywords: ["environment", "dependency injection", "app-wide"] }
+  - { id: r5, text: "Knows observation granularity and re-render cost", weight: 1, keywords: ["re-render", "rerender", "only the properties", "track", "invalidat"] }
+
+common_mistakes:
+  - "Initializing @State from a parameter and expecting it to update."
+  - "Duplicating state in parent and child."
+  - "Creating an observable model inside body."
+
+follow_ups:
+  - "Why doesn't @State update when the parent passes a new value?"
+  - "What changed with @Observable compared with ObservableObject?"
+  - "Where would you keep state that must survive navigation?"
+
+questions:
+  - id: q1
+    prompt: "How does data flow work in SwiftUI? When do you use @State, @Binding and @Observable?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      In SwiftUI the view is a function of state, and every piece of state has a single source of
+      truth that owns it. @State holds private value state the view owns. A child that needs to
+      change it gets a @Binding, read-write access without owning it. For shared models I use an
+      @Observable class, owned with @State at the top and passed down or put in the environment,
+      which also holds app-wide services. Observation tracks which properties each view reads, so
+      only views that read a changed property re-render, unlike ObservableObject with @Published,
+      which invalidates every observer.
+
+  - id: q2
+    prompt: "A child view initializes @State from a parameter, but doesn't update when the parent changes it. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1]
+    reference_answer: >
+      @State is initialized only once, when the view first appears; after that SwiftUI keeps its
+      own storage and ignores the new initial value. So there are two sources of truth. If the
+      child should edit the parent's value, it should take a @Binding instead. If it only displays
+      it, it should be a plain let property. @State is only for state the view owns.
+
+sources:
+  - "Apple: Managing model data in your app — https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app"
+  - "Apple: Migrating from ObservableObject to the Observable macro — https://developer.apple.com/documentation/swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro"
+  - "WWDC23: Discover Observation in SwiftUI — https://developer.apple.com/videos/play/wwdc2023/10149/"

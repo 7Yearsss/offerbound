@@ -1,0 +1,68 @@
+id: ios-async-await-tasks
+title: async/await and tasks
+domain: ios-concurrency
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "async/await writes asynchronous code as straight-line code. Tasks are the units of work; structured concurrency ties child tasks to their parent so cancellation and errors propagate."
+  key_points:
+    - "await marks a suspension point; the thread is free to do other work meanwhile."
+    - "async let and task groups run child tasks in parallel and wait for all of them."
+    - "Structured: children can't outlive their parent; cancelling the parent cancels children."
+    - "Task { } starts unstructured work that inherits the actor; Task.detached doesn't."
+    - "Cancellation is cooperative: check Task.isCancelled or call try Task.checkCancellation()."
+    - "SwiftUI's .task modifier cancels its task when the view disappears."
+    - "Wrap old callback APIs with withCheckedContinuation, resuming exactly once."
+  example: "A profile screen loads user, posts and followers with three async lets, cutting load time from 900 ms sequential to 350 ms."
+
+rubric:
+  - { id: r1, text: "Explains await as suspension, not blocking", weight: 2, core: true, keywords: ["suspend", "suspension", "doesn't block", "not block", "free the thread"] }
+  - { id: r2, text: "Runs work in parallel with async let or task groups", weight: 3, core: true, keywords: ["async let", "task group", "taskgroup", "parallel", "concurrent"] }
+  - { id: r3, text: "Explains structured concurrency and cancellation", weight: 3, core: true, keywords: ["structured", "cancel", "child task", "parent"] }
+  - { id: r4, text: "Distinguishes Task, Task.detached and .task", weight: 1, keywords: ["task.detached", "detached", "unstructured", ".task", "task modifier"] }
+  - { id: r5, text: "Bridges callbacks with continuations", weight: 1, keywords: ["continuation", "callback", "completion handler"] }
+
+common_mistakes:
+  - "Awaiting three independent calls one after another."
+  - "Ignoring cancellation in long loops."
+  - "Using Task.detached to 'get off the main thread' by default."
+
+follow_ups:
+  - "What happens if a continuation is resumed twice?"
+  - "How do you cancel a search request when the user keeps typing?"
+  - "What's the difference between Task { } and .task in SwiftUI?"
+
+questions:
+  - id: q1
+    prompt: "Explain async/await and structured concurrency in Swift."
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      async marks a function that can suspend, and await is a suspension point: the function pauses
+      without blocking the thread, which is free to do other work until the result is ready.
+      Structured concurrency means child tasks, created with async let or a task group, run in
+      parallel but can't outlive their parent, so if the parent is cancelled or throws, children are
+      cancelled too. Cancellation is cooperative, so long work checks Task.isCancelled. Task { }
+      creates unstructured work that inherits the current actor, Task.detached doesn't, and SwiftUI's
+      .task modifier cancels when the view disappears. Old completion handler APIs are wrapped
+      with a continuation.
+
+  - id: q2
+    prompt: "A screen makes three independent network calls and feels slow. How would you speed it up?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r2, r3]
+    reference_answer: >
+      They're probably awaited one after another, so total time is the sum. Since they're
+      independent I'd start them in parallel with async let, or a task group if the number varies,
+      and await all results together, so time is roughly the slowest call. Because it's structured,
+      if one throws or the screen's task is cancelled, the other child tasks are cancelled too.
+
+sources:
+  - "The Swift Programming Language: Concurrency — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/"
+  - "WWDC21: Explore structured concurrency in Swift — https://developer.apple.com/videos/play/wwdc2021/10134/"
+  - "WWDC21: Meet async/await in Swift — https://developer.apple.com/videos/play/wwdc2021/10132/"

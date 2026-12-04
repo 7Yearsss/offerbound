@@ -784,12 +784,12 @@
       {
        "id": "ios-value-reference-types",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-memory-arc-retain-cycles",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-protocols-generics",
@@ -805,12 +805,12 @@
       {
        "id": "ios-async-await-tasks",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-actors-sendable",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-main-thread-ui",
@@ -826,12 +826,12 @@
       {
        "id": "ios-swiftui-state-data-flow",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-view-lifecycle-identity",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-uikit-interop",
@@ -847,7 +847,7 @@
       {
        "id": "ios-app-architecture-patterns",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-dependency-injection-testing",
@@ -868,12 +868,12 @@
       {
        "id": "ios-networking-caching",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-persistence-swiftdata-coredata",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-offline-sync",
@@ -889,7 +889,7 @@
       {
        "id": "ios-performance-instruments",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-app-launch-size",
@@ -6262,6 +6262,1286 @@
       "r5"
      ],
      "referenceAnswer": "I'd look at what's in it. Usually most of it is server data with loading and error flags, which a query cache like TanStack Query or SWR handles better, with caching and refetching built in. Then I'd move state that only one component uses back to local state, put filters and pagination in the URL, and remove values that can be derived. What remains in the store is the genuinely shared client state, which is usually small."
+    }
+   ]
+  },
+  {
+   "id": "ios-actors-sendable",
+   "track": "ios",
+   "title": "Actors and Sendable",
+   "domain": "ios-concurrency",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "ios-async-await-tasks"
+   ],
+   "card": {
+    "summary": "Swift 6 checks for data races at compile time. Actors protect mutable state by running one access at a time; Sendable marks values that are safe to pass between concurrency domains.",
+    "keyPoints": [
+     "A data race: two threads access the same memory at once and at least one writes.",
+     "An actor serializes access to its state; calls from outside are async.",
+     "@MainActor isolates UI code to the main thread.",
+     "Sendable types are safe to share: value types with Sendable fields, actors, immutable final classes.",
+     "Actor reentrancy: state can change across an await inside an actor method.",
+     "Swift 6 language mode turns data-race warnings into errors.",
+     "Avoid @unchecked Sendable unless you protect the state yourself, with a lock."
+    ],
+    "example": "An image cache became an actor; concurrent loads stopped crashing, and an in-flight task dictionary prevented duplicate downloads across awaits."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines a data race",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "data race",
+      "same memory",
+      "simultaneous",
+      "at the same time"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains actors serialize access to state",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "actor",
+      "one at a time",
+      "serializ",
+      "isolat"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains Sendable and compile-time checking",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "sendable",
+      "compile",
+      "swift 6",
+      "strict"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions @MainActor for UI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "mainactor",
+      "main actor",
+      "main thread"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Knows actor reentrancy across await",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "reentran",
+      "across an await",
+      "after the await",
+      "suspension"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Assuming an actor method runs atomically even when it awaits.",
+    "Silencing errors with @unchecked Sendable.",
+    "Making everything an actor, adding needless hops."
+   ],
+   "followUps": [
+    "How would you avoid downloading the same image twice in an actor cache?",
+    "When is a class Sendable?",
+    "How do you migrate a large codebase to Swift 6 mode?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What problem do actors and Sendable solve in Swift?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "They prevent data races, where two threads access the same memory at the same time and one writes. An actor protects its mutable state by isolating it, so only one task accesses it at a time, and calls from outside are async. @MainActor does the same for UI on the main thread. Sendable marks types that are safe to pass between isolation domains, like value types with Sendable fields or actors, and the compiler checks it; in Swift 6 mode violations are errors. One catch is reentrancy: an actor method that awaits can see its state changed by another call after the await, so I check state again after suspension."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your image cache crashes randomly when many cells load images at once. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "That's likely a data race: many tasks read and write the cache dictionary at the same time. I'd make the cache an actor so access is isolated and serialized. Because of reentrancy, two requests for the same URL could both miss and download across the await, so I'd store the in-flight Task in the actor and have later callers await that task instead of starting another download."
+    }
+   ]
+  },
+  {
+   "id": "ios-app-architecture-patterns",
+   "track": "ios",
+   "title": "App architecture patterns",
+   "domain": "ios-architecture",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "ios-swiftui-state-data-flow"
+   ],
+   "card": {
+    "summary": "MVC, MVVM, TCA and friends all answer the same questions: where does state live, where does logic go, and how do you test it. Pick the lightest structure that keeps views dumb and logic testable.",
+    "keyPoints": [
+     "MVC on UIKit tends to grow massive view controllers mixing UI, networking and logic.",
+     "MVVM moves presentation logic and state into a view model the view observes.",
+     "Unidirectional patterns (TCA, Redux-like) send actions to a reducer; state changes are explicit and testable.",
+     "Keep business logic out of views; inject services like networking and storage.",
+     "Navigation can be owned by a coordinator or a router state, not buried in views.",
+     "With SwiftUI, plain @Observable models plus services often replace heavy frameworks.",
+     "Choose by team size, testing needs and complexity, not fashion."
+    ],
+    "example": "A checkout flow moved from a 2,000-line view controller to a view model with an injected payment service; its logic got 40 unit tests without UI."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Compares MVC and MVVM and the massive view controller problem",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "mvc",
+      "mvvm",
+      "view model",
+      "massive",
+      "view controller"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Mentions unidirectional data flow or TCA",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "unidirectional",
+      "tca",
+      "reducer",
+      "redux",
+      "action"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Keeps logic testable by separating it from views and injecting services",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "test",
+      "inject",
+      "separat",
+      "service",
+      "protocol"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Addresses navigation ownership: coordinator or router",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "coordinator",
+      "router",
+      "navigation"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Chooses by context: team, complexity, not fashion",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "team",
+      "complexity",
+      "trade-off",
+      "tradeoff",
+      "depends",
+      "lightest"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Adopting a heavy framework for a five-screen app.",
+    "View models that import UIKit and touch views.",
+    "No dependency injection, so nothing is testable."
+   ],
+   "followUps": [
+    "What would you put in a view model and what wouldn't you?",
+    "How do you handle navigation in SwiftUI at scale?",
+    "What does TCA give you, and what does it cost?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What architecture would you use for a new SwiftUI app, and why?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r3",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd choose the lightest structure that keeps logic testable, depending on team size and complexity. Classic MVC tends to produce massive view controllers mixing UI and logic, so for SwiftUI I'd use MVVM-style @Observable models: the view model holds state and presentation logic, views stay dumb, and services like networking and storage are injected behind protocols, so logic is unit tested without UI. Navigation state lives in a router or coordinator, not scattered in views. For a large team or complex state, a unidirectional pattern like TCA with reducers and explicit actions is worth its cost."
+    },
+    {
+     "id": "q2",
+     "prompt": "You inherit a 3,000-line view controller. How do you improve it safely?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r3",
+      "r1"
+     ],
+     "referenceAnswer": "I'd go incrementally, not rewrite. First I'd add tests around current behavior where possible. Then I separate responsibilities step by step: networking and persistence into injected services behind protocols, presentation logic and state into a view model, and child views or controllers for distinct sections. Each step ships on its own, so the massive view controller shrinks while the logic gains tests."
+    }
+   ]
+  },
+  {
+   "id": "ios-async-await-tasks",
+   "track": "ios",
+   "title": "async/await and tasks",
+   "domain": "ios-concurrency",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "async/await writes asynchronous code as straight-line code. Tasks are the units of work; structured concurrency ties child tasks to their parent so cancellation and errors propagate.",
+    "keyPoints": [
+     "await marks a suspension point; the thread is free to do other work meanwhile.",
+     "async let and task groups run child tasks in parallel and wait for all of them.",
+     "Structured: children can't outlive their parent; cancelling the parent cancels children.",
+     "Task { } starts unstructured work that inherits the actor; Task.detached doesn't.",
+     "Cancellation is cooperative: check Task.isCancelled or call try Task.checkCancellation().",
+     "SwiftUI's .task modifier cancels its task when the view disappears.",
+     "Wrap old callback APIs with withCheckedContinuation, resuming exactly once."
+    ],
+    "example": "A profile screen loads user, posts and followers with three async lets, cutting load time from 900 ms sequential to 350 ms."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains await as suspension, not blocking",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "suspend",
+      "suspension",
+      "doesn't block",
+      "not block",
+      "free the thread"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Runs work in parallel with async let or task groups",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "async let",
+      "task group",
+      "taskgroup",
+      "parallel",
+      "concurrent"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains structured concurrency and cancellation",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "structured",
+      "cancel",
+      "child task",
+      "parent"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Distinguishes Task, Task.detached and .task",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "task.detached",
+      "detached",
+      "unstructured",
+      ".task",
+      "task modifier"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Bridges callbacks with continuations",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "continuation",
+      "callback",
+      "completion handler"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Awaiting three independent calls one after another.",
+    "Ignoring cancellation in long loops.",
+    "Using Task.detached to 'get off the main thread' by default."
+   ],
+   "followUps": [
+    "What happens if a continuation is resumed twice?",
+    "How do you cancel a search request when the user keeps typing?",
+    "What's the difference between Task { } and .task in SwiftUI?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain async/await and structured concurrency in Swift.",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "async marks a function that can suspend, and await is a suspension point: the function pauses without blocking the thread, which is free to do other work until the result is ready. Structured concurrency means child tasks, created with async let or a task group, run in parallel but can't outlive their parent, so if the parent is cancelled or throws, children are cancelled too. Cancellation is cooperative, so long work checks Task.isCancelled. Task { } creates unstructured work that inherits the current actor, Task.detached doesn't, and SwiftUI's .task modifier cancels when the view disappears. Old completion handler APIs are wrapped with a continuation."
+    },
+    {
+     "id": "q2",
+     "prompt": "A screen makes three independent network calls and feels slow. How would you speed it up?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "They're probably awaited one after another, so total time is the sum. Since they're independent I'd start them in parallel with async let, or a task group if the number varies, and await all results together, so time is roughly the slowest call. Because it's structured, if one throws or the screen's task is cancelled, the other child tasks are cancelled too."
+    }
+   ]
+  },
+  {
+   "id": "ios-memory-arc-retain-cycles",
+   "track": "ios",
+   "title": "ARC and retain cycles",
+   "domain": "ios-swift",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "ios-value-reference-types"
+   ],
+   "card": {
+    "summary": "ARC frees an object when its strong reference count reaches zero. Two objects holding each other strongly never reach zero: a retain cycle, the most common iOS memory leak.",
+    "keyPoints": [
+     "Every strong reference increments the count; the object is freed at zero.",
+     "Cycles: parent and child holding each other, or a closure capturing self that self stores.",
+     "Break cycles with weak (optional, becomes nil) or unowned (non-optional, crashes if gone).",
+     "Delegates are usually weak.",
+     "In escaping closures stored by self, capture [weak self].",
+     "Non-escaping closures and short-lived tasks don't create lasting cycles.",
+     "Find leaks with the Memory Graph Debugger and Instruments Leaks."
+    ],
+    "example": "A view controller stored a timer whose closure captured self strongly; it never deinited until the closure used [weak self] and the timer was invalidated."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains ARC counting strong references",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "arc",
+      "reference count",
+      "strong reference",
+      "count"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains retain cycles with an example",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "retain cycle",
+      "cycle",
+      "each other",
+      "leak"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses weak or unowned to break cycles and knows the difference",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "weak",
+      "unowned"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Handles closures capturing self",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "closure",
+      "capture",
+      "[weak self]",
+      "weak self",
+      "escaping"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Debugs with memory graph or Instruments",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "memory graph",
+      "instruments",
+      "leaks",
+      "deinit"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using unowned where the object can disappear first.",
+    "Adding [weak self] everywhere without understanding when it's needed.",
+    "Strong delegate properties."
+   ],
+   "followUps": [
+    "When is unowned safe?",
+    "Does a Task in a view model capture self strongly? Is that a problem?",
+    "How would you confirm a screen is leaking?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does memory management work in Swift, and what's a retain cycle?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Swift uses ARC, automatic reference counting: each strong reference to a class instance increments a count, and when the count reaches zero the object is freed. A retain cycle is when two objects hold strong references to each other, so neither count reaches zero and both leak. A common case is a closure capturing self that self also stores, like a completion handler property. I break cycles with weak, an optional that becomes nil, or unowned when the other object always outlives this one. Delegates are weak, and escaping closures stored by self capture [weak self]. To find leaks I check deinit and use the memory graph debugger or Instruments."
+    },
+    {
+     "id": "q2",
+     "prompt": "A view controller's deinit is never called after you pop it. How do you find out why?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r5",
+      "r2",
+      "r4",
+      "r3"
+     ],
+     "referenceAnswer": "Something still holds a strong reference, likely a retain cycle. I'd open the memory graph debugger after popping and see what points to the view controller. Usual suspects: a closure stored on self or on a long-lived object that captures self strongly, a timer or notification observer, or a strong delegate. Fixes: capture [weak self] in the closure, make the delegate weak, invalidate timers, and confirm deinit now runs."
+    }
+   ]
+  },
+  {
+   "id": "ios-networking-caching",
+   "track": "ios",
+   "title": "Networking and caching",
+   "domain": "ios-data",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "ios-async-await-tasks"
+   ],
+   "card": {
+    "summary": "A good network layer is a thin, testable client over URLSession: typed requests, decoded responses, clear errors, retries where safe, and caching so the app feels instant on repeat visits.",
+    "keyPoints": [
+     "URLSession with async/await; one client type that builds requests and decodes Codable responses.",
+     "Map HTTP status and decoding failures to typed errors the UI can show.",
+     "Retry idempotent requests with exponential backoff; don't blindly retry POSTs.",
+     "HTTP caching with URLCache honors Cache-Control and ETags.",
+     "Show cached data first, then refresh (stale-while-revalidate).",
+     "Cancel requests when the screen goes away; dedupe identical in-flight requests.",
+     "Put the client behind a protocol so tests use a fake."
+    ],
+    "example": "The feed shows the cached page instantly, refreshes in the background, and a 304 from an ETag check costs a few hundred bytes."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes a client over URLSession with Codable decoding",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "urlsession",
+      "codable",
+      "decod",
+      "client",
+      "request"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Handles errors and retries with backoff for safe requests",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "error",
+      "retry",
+      "backoff",
+      "idempotent",
+      "status code"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Caches: URLCache, ETags, stale-while-revalidate",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cache",
+      "etag",
+      "urlcache",
+      "cache-control",
+      "stale"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Cancels or deduplicates requests",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cancel",
+      "dedup",
+      "in-flight",
+      "in flight"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Makes it testable behind a protocol",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "protocol",
+      "mock",
+      "fake",
+      "test",
+      "inject"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Networking code inside views.",
+    "Retrying non-idempotent POST requests.",
+    "No cache, so every screen opens with a spinner."
+   ],
+   "followUps": [
+    "How would you handle an expired auth token mid-request?",
+    "How do you test the network layer?",
+    "When would you write your own cache instead of URLCache?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you design the networking layer of an iOS app?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd build a thin client over URLSession with async/await that turns typed requests into URL requests and decodes Codable responses. Status codes and decoding failures map to typed errors the UI can show, and idempotent requests retry with exponential backoff. For speed I'd use URLCache with the server's Cache-Control and ETag headers, and show cached data first and then refresh, stale-while-revalidate. Requests are cancelled when a screen goes away and identical in-flight requests are deduplicated. The client sits behind a protocol so view models can be tested with a fake."
+    },
+    {
+     "id": "q2",
+     "prompt": "Every time users open the feed they see a spinner. How do you make it feel instant?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Cache the last response, on disk or through URLCache, and show it immediately, then refresh in the background and update the list, stale-while-revalidate. With an ETag the refresh is a cheap 304 when nothing changed. I'd also cancel the refresh if the user leaves, and show a small inline indicator rather than a full-screen spinner."
+    }
+   ]
+  },
+  {
+   "id": "ios-performance-instruments",
+   "track": "ios",
+   "title": "Performance and Instruments",
+   "domain": "ios-performance",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Smooth means each frame finishes within its budget (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). Profile on a real device with Instruments, find the hot path, fix it, and measure again.",
+    "keyPoints": [
+     "Always profile release builds on a real, ideally older, device.",
+     "Time Profiler finds where CPU time goes; Hangs and Animation Hitches find UI stalls.",
+     "Main thread work blocks scrolling: move decoding, image processing and I/O off it.",
+     "Downsample images to display size; decoding a 4,000 px image for a thumbnail costs memory and time.",
+     "Allocations and Leaks instruments track memory growth.",
+     "SwiftUI: keep body cheap, avoid broad invalidations, use lazy stacks for long lists.",
+     "Track metrics in production with MetricKit or Xcode Organizer."
+    ],
+    "example": "Scrolling a photo grid hitched; Time Profiler showed full-size image decoding on the main thread. Downsampling in the background removed the hitches."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Profiles with Instruments on a real device in release",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "instruments",
+      "time profiler",
+      "real device",
+      "release build",
+      "profile"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains the frame budget and main thread blocking",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "main thread",
+      "frame",
+      "16",
+      "hitch",
+      "hang",
+      "60"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Fixes image costs: downsampling, background decoding",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "downsampl",
+      "image",
+      "decod",
+      "thumbnail"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Checks memory with Allocations or Leaks",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "allocations",
+      "leaks",
+      "memory"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Measures in production: MetricKit, Organizer",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "metrickit",
+      "organizer",
+      "production"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Profiling debug builds in the simulator.",
+    "Guessing at the cause instead of measuring.",
+    "Loading full-resolution images into small cells."
+   ],
+   "followUps": [
+    "What's the difference between a hang and a hitch?",
+    "How would you catch performance regressions before release?",
+    "How do you make a long SwiftUI list fast?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Scrolling in a list is choppy. How do you find and fix the cause?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Choppy scrolling means frames miss their budget, about 16 milliseconds at 60 hertz, usually because the main thread is busy. I'd profile a release build on a real device with Instruments: Animation Hitches to confirm, Time Profiler to see what runs on the main thread. Common causes are image decoding at full size, so I downsample images to the thumbnail size in the background, plus synchronous I/O or heavy layout in cells. I'd also check memory with Allocations. After fixing, measure again, and watch production with MetricKit."
+    },
+    {
+     "id": "q2",
+     "prompt": "The app freezes for a second when opening a screen. How do you investigate?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "That's a hang: the main thread is blocked. I'd reproduce it on a real device and record with Instruments, using the Hangs and Time Profiler tools, to see which call blocks the main thread. Typical culprits are synchronous file or database reads, JSON decoding, or image work during the screen's setup. I'd move that work to a background task and show the screen first."
+    }
+   ]
+  },
+  {
+   "id": "ios-persistence-swiftdata-coredata",
+   "track": "ios",
+   "title": "Persistence with SwiftData and Core Data",
+   "domain": "ios-data",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-value-reference-types"
+   ],
+   "card": {
+    "summary": "Pick storage by data shape: UserDefaults for small settings, files for blobs, Keychain for secrets, and SwiftData or Core Data for queryable object graphs.",
+    "keyPoints": [
+     "UserDefaults: small preferences only; never secrets or large data.",
+     "Keychain: tokens and passwords.",
+     "Files: images and documents, in Caches if they can be re-downloaded.",
+     "SwiftData (iOS 17+): @Model classes, ModelContainer, ModelContext, @Query in SwiftUI; built on Core Data.",
+     "Core Data: mature, fine-grained control over fetch requests, batching and migrations.",
+     "Contexts are not thread-safe; use a background context or ModelActor for heavy writes.",
+     "Plan schema migrations: lightweight for simple changes, versioned schemas for complex ones."
+    ],
+    "example": "Practice history is stored with SwiftData; a ModelActor imports 10,000 records in the background without freezing the UI."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Chooses storage by data type: defaults, files, keychain, database",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "userdefaults",
+      "keychain",
+      "file",
+      "settings",
+      "secret"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains SwiftData or Core Data basics: models, container, context, queries",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "swiftdata",
+      "core data",
+      "model",
+      "context",
+      "container",
+      "@query",
+      "fetch"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Handles threading: background contexts or ModelActor",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "background",
+      "thread",
+      "modelactor",
+      "main thread"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Plans migrations",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "migration",
+      "schema",
+      "version"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Compares SwiftData and Core Data trade-offs",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "mature",
+      "ios 17",
+      "control",
+      "built on"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Storing tokens in UserDefaults.",
+    "Heavy writes on the main context.",
+    "Shipping a schema change with no migration plan."
+   ],
+   "followUps": [
+    "How would you sync this data with a server?",
+    "What happens if a migration fails on launch?",
+    "When would you use SQLite directly?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you decide where to store data in an iOS app?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "By the kind of data. Small settings go in UserDefaults, secrets like tokens go in the Keychain, and large blobs like images go in files, in Caches if they can be downloaded again. Structured, queryable data goes in a database: SwiftData on iOS 17 and later, built on Core Data, with @Model classes, a model container, a context, and @Query in SwiftUI. Core Data is more mature and gives more control over fetches and batching. Contexts aren't thread-safe, so heavy writes go to a background context or a ModelActor. And every schema change needs a migration plan with versioned schemas."
+    },
+    {
+     "id": "q2",
+     "prompt": "Importing a large data set freezes the app. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r2"
+     ],
+     "referenceAnswer": "The import is running on the main context, so it blocks the main thread. I'd move it to a background context, or a ModelActor in SwiftData, insert in batches, and save every few hundred records to keep memory flat. The UI's context picks up the changes when the background save completes, so lists update without freezing."
+    }
+   ]
+  },
+  {
+   "id": "ios-swiftui-state-data-flow",
+   "track": "ios",
+   "title": "SwiftUI state and data flow",
+   "domain": "ios-ui",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "ios-value-reference-types"
+   ],
+   "card": {
+    "summary": "In SwiftUI the view is a function of state. Each piece of state has one owner; others read it or get a binding, and SwiftUI re-renders whatever depends on what changed.",
+    "keyPoints": [
+     "@State: private value state owned by a view.",
+     "@Binding: read-write access to state owned elsewhere.",
+     "@Observable classes (iOS 17+) track which properties each view reads and update only those views.",
+     "Own an @Observable model with @State; pass it down or put it in the environment.",
+     "@Environment for app-wide dependencies like settings or services.",
+     "Single source of truth: never copy the same state into two places.",
+     "Older ObservableObject with @Published re-renders all observers on any change."
+    ],
+    "example": "A settings screen gets a Binding to the profile draft; Cancel discards the draft, Save writes it to the model in the environment."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the view as a function of state with one source of truth",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "source of truth",
+      "function of state",
+      "owner",
+      "owns"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses @State and @Binding correctly",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "@state",
+      "state",
+      "@binding",
+      "binding"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses @Observable or ObservableObject for shared models",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "observable",
+      "observableobject",
+      "published"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses the environment for shared dependencies",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "environment",
+      "dependency injection",
+      "app-wide"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Knows observation granularity and re-render cost",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "re-render",
+      "rerender",
+      "only the properties",
+      "track",
+      "invalidat"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Initializing @State from a parameter and expecting it to update.",
+    "Duplicating state in parent and child.",
+    "Creating an observable model inside body."
+   ],
+   "followUps": [
+    "Why doesn't @State update when the parent passes a new value?",
+    "What changed with @Observable compared with ObservableObject?",
+    "Where would you keep state that must survive navigation?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does data flow work in SwiftUI? When do you use @State, @Binding and @Observable?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "In SwiftUI the view is a function of state, and every piece of state has a single source of truth that owns it. @State holds private value state the view owns. A child that needs to change it gets a @Binding, read-write access without owning it. For shared models I use an @Observable class, owned with @State at the top and passed down or put in the environment, which also holds app-wide services. Observation tracks which properties each view reads, so only views that read a changed property re-render, unlike ObservableObject with @Published, which invalidates every observer."
+    },
+    {
+     "id": "q2",
+     "prompt": "A child view initializes @State from a parameter, but doesn't update when the parent changes it. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "@State is initialized only once, when the view first appears; after that SwiftUI keeps its own storage and ignores the new initial value. So there are two sources of truth. If the child should edit the parent's value, it should take a @Binding instead. If it only displays it, it should be a plain let property. @State is only for state the view owns."
+    }
+   ]
+  },
+  {
+   "id": "ios-value-reference-types",
+   "track": "ios",
+   "title": "Value and reference types",
+   "domain": "ios-swift",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Structs and enums are copied on assignment; classes are shared references. Swift defaults to value types because independent copies are easier to reason about, especially across threads.",
+    "keyPoints": [
+     "Value types (struct, enum, tuple): each variable holds its own copy.",
+     "Reference types (class, actor): variables point to one shared instance.",
+     "Copy-on-write makes Array, Dictionary and String copies cheap until one is mutated.",
+     "let on a struct freezes all its properties; let on a class only freezes the reference.",
+     "Use a class for identity, shared mutable state, inheritance, or Objective-C interop.",
+     "Value types are easier to make Sendable and avoid surprising shared mutation.",
+     "Structs holding large reference-typed properties still share those references."
+    ],
+    "example": "Passing a User struct to a profile editor lets the user cancel without side effects; the edited copy is only saved back on Done."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains copy semantics vs shared references",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "copy",
+      "copied",
+      "shared",
+      "reference",
+      "same instance"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names when to choose a class: identity, shared state, inheritance",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "identity",
+      "inherit",
+      "shared mutable",
+      "objective-c",
+      "lifecycle"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains copy-on-write",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "copy-on-write",
+      "copy on write",
+      "cow",
+      "cheap"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains let and mutability differences",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "let",
+      "mutat",
+      "immutable"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Connects value types to thread safety or Sendable",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "thread",
+      "sendable",
+      "concurren",
+      "data race"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Saying structs are always on the stack and classes on the heap.",
+    "Assuming copying an array is always expensive.",
+    "Using a class by default out of habit."
+   ],
+   "followUps": [
+    "How would you implement copy-on-write for your own type?",
+    "A struct contains a class property. What happens when you copy it?",
+    "Why are SwiftUI views structs?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What's the difference between a struct and a class in Swift, and how do you choose?",
+     "difficulty": 1,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "A struct is a value type: assigning or passing it makes a copy, so each variable has its own independent data. A class is a reference type: variables point to the same instance, so a change through one is seen by all. Copies of standard collections are cheap thanks to copy-on-write, which only copies when one side is mutated. A let struct is fully immutable, while a let class reference can still mutate its properties. I default to structs because they avoid shared mutable state and are easy to make Sendable for thread safety. I pick a class when I need identity, a shared lifecycle, inheritance or Objective-C interop."
+    },
+    {
+     "id": "q2",
+     "prompt": "A bug: editing an item on one screen changes it on another screen too. What might be going on?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "The model is probably a class, a reference type, so both screens hold a reference to the same instance and a mutation on one is shared with the other. If each screen should have its own copy, I'd make the model a struct so it's copied, and save changes back explicitly. If sharing is intended because it has identity, both screens should observe the same instance on purpose."
+    }
+   ]
+  },
+  {
+   "id": "ios-view-lifecycle-identity",
+   "track": "ios",
+   "title": "SwiftUI view identity and lifecycle",
+   "domain": "ios-ui",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-swiftui-state-data-flow"
+   ],
+   "card": {
+    "summary": "SwiftUI views are cheap value descriptions; what persists is their identity. Identity decides when state is kept, when it resets, and when transitions run.",
+    "keyPoints": [
+     "Structural identity: a view's type and position in the hierarchy.",
+     "Explicit identity: id() and the IDs in ForEach.",
+     "Changing identity destroys the old view's state and creates a new one; transitions run.",
+     "if/else branches are different identities; a modifier with a condition keeps one identity.",
+     "Unstable IDs (like UUID() in body) reset state and break animations.",
+     "body may run often; keep it cheap and free of side effects.",
+     "onAppear, task and onDisappear follow the view's lifetime, not body calls."
+    ],
+    "example": "A list used UUID() as ids built in body; every refresh reset row state and animated rows in and out until it used the model's stable id."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains views are value descriptions and body can run often",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "description",
+      "value",
+      "body",
+      "cheap",
+      "recomput"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains structural and explicit identity",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "identity",
+      "structural",
+      "explicit",
+      "id(",
+      ".id",
+      "position"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains identity changes reset state and trigger transitions",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "reset",
+      "lose state",
+      "loses state",
+      "new view",
+      "transition"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Warns about unstable IDs or if/else branches",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "stable",
+      "uuid",
+      "if/else",
+      "branch",
+      "conditional"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Ties lifecycle to identity: onAppear, task",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "onappear",
+      "lifetime",
+      "task",
+      "ondisappear"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Generating ids in body.",
+    "Branching with if/else when a conditional modifier would keep state.",
+    "Side effects inside body."
+   ],
+   "followUps": [
+    "How would you force a view to reset its state?",
+    "Why does an AnyView hurt SwiftUI's diffing?",
+    "When does .task restart?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What is view identity in SwiftUI and why does it matter?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "SwiftUI views are cheap value descriptions, and body can run often, so what persists is identity. Structural identity comes from the view's type and position in the hierarchy; explicit identity comes from .id or ForEach ids. As long as identity stays the same, SwiftUI keeps the view's state and animates changes. When identity changes, the old view and its state are destroyed and a new view is created, with a transition. So ids must be stable, never a UUID made in body, and an if/else branch creates two identities where a conditional modifier keeps one. onAppear and task follow that lifetime, not body calls."
+    },
+    {
+     "id": "q2",
+     "prompt": "A text field inside a list loses what the user typed whenever the list refreshes. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "The rows' identity is changing on refresh, most likely ForEach uses unstable ids such as a UUID created when the data is mapped, or the index. When identity changes SwiftUI treats it as a new view and resets its state, so the typed text is lost. The fix is a stable id from the model, and keeping the draft text in the model rather than in the row's state."
     }
    ]
   },
