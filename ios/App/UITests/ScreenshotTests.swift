@@ -42,6 +42,15 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         settle()
         snap("06-progress-more", app)
+        let pastMock = app.buttons["past-mock"].firstMatch
+        for _ in 0..<3 where !pastMock.isHittable { app.swipeUp(); settle(0.5) }
+        if pastMock.isHittable {
+            pastMock.tap()
+            settle(1.5)
+            snap("06b-past-mock-report", app)
+            app.buttons["Done"].tap()
+            settle()
+        }
 
         tab("Practice", app)
         snap("07-practice", app)

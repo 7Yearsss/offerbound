@@ -44,6 +44,8 @@ final class MockSession {
     var duration: TimeInterval
     var questionIDs: [String]
     var gaps: [String]
+    /// Every turn, so the full report can be opened again later. Nil for sessions saved before this existed.
+    var turnsData: Data? = nil
 
     init(report: MockInterview.Report, minutes: Int, date: Date = .now) {
         id = UUID()
@@ -53,6 +55,46 @@ final class MockSession {
         duration = report.duration
         questionIDs = report.turns.map(\.slot.question.id)
         gaps = report.gaps
+        turnsData = try? JSONEncoder().encode(report.turns.map(SavedTurn.init))
+    }
+
+    /// The report rebuilt from saved turns and the current bank; nil if nothing was saved.
+    func report(in library: ContentLibrary) -> MockInterview.Report? {
+        guard let turnsData, let saved = try? JSONDecoder().decode([SavedTurn].self, from: turnsData) else { return nil }
+        let turns = saved.compactMap { turn -> MockInterview.Turn? in
+            guard let point = library.point(turn.pointID),
+                  let question = point.questions.first(where: { $0.id == turn.questionID }) else { return nil }
+            return MockInterview.Turn(
+                slot: MockInterview.Slot(point: point, question: question),
+                answer: turn.answer,
+                followUp: turn.followUp,
+                followUpAnswer: turn.followUpAnswer,
+                duration: turn.duration,
+                rubric: library.rubric(for: question, in: point),
+                spoken: turn.spoken
+            )
+        }
+        return turns.isEmpty ? nil : MockInterview.Report(turns: turns)
+    }
+
+    private struct SavedTurn: Codable {
+        let pointID: String
+        let questionID: String
+        let answer: String
+        let followUp: String?
+        let followUpAnswer: String
+        let duration: TimeInterval
+        let spoken: Bool
+
+        init(_ turn: MockInterview.Turn) {
+            pointID = turn.slot.point.id
+            questionID = turn.slot.question.id
+            answer = turn.answer
+            followUp = turn.followUp
+            followUpAnswer = turn.followUpAnswer
+            duration = turn.duration
+            spoken = turn.feedback.pace != nil
+        }
     }
 }
 
