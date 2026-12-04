@@ -1,0 +1,68 @@
+id: de-columnar-partitioning
+title: Columnar storage and partitioning
+domain: de-storage
+level: [mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Analytical queries read a few columns over many rows. Columnar formats read only those columns and compress well; partitioning and clustering let engines skip data the query doesn't need."
+  key_points:
+    - "Row storage suits transactions; columnar (Parquet, ORC, warehouse storage) suits analytics."
+    - "Columnar files compress well and store min/max statistics per block for skipping."
+    - "Partition by a column queries filter on, usually date; partition pruning skips whole folders."
+    - "Too many small partitions or files hurt: aim for files of roughly 128 MB to 1 GB."
+    - "Clustering or sorting within partitions (Z-order) improves skipping on other columns."
+    - "Avoid partitioning on high-cardinality columns like user ID."
+    - "Compact small files regularly."
+  example: "Partitioning events by date and clustering by customer took a query from scanning 4 TB to 30 GB."
+
+rubric:
+  - { id: r1, text: "Explains columnar vs row storage for analytics", weight: 3, core: true, keywords: ["columnar", "column", "row-based", "row storage", "parquet", "orc"] }
+  - { id: r2, text: "Explains compression and statistics for skipping", weight: 1, keywords: ["compress", "statistics", "min/max", "min and max", "skip"] }
+  - { id: r3, text: "Explains partitioning and partition pruning", weight: 3, core: true, keywords: ["partition", "pruning", "prune"] }
+  - { id: r4, text: "Warns about small files or high-cardinality partitions", weight: 2, keywords: ["small files", "too many", "cardinality", "compact", "file size"] }
+  - { id: r5, text: "Uses clustering or sorting within partitions", weight: 1, keywords: ["cluster", "sort", "z-order", "zorder"] }
+
+common_mistakes:
+  - "Partitioning by user ID and creating millions of tiny files."
+  - "SELECT * on a columnar table."
+  - "Filtering on a function of the partition column, which disables pruning."
+
+follow_ups:
+  - "Your table has 2 million files of 50 KB each. What do you do?"
+  - "Why doesn't WHERE DATE(event_ts) = ... prune partitions?"
+  - "How would you pick a clustering key?"
+
+questions:
+  - id: q1
+    prompt: "Why are columnar formats used for analytics, and how should you partition a large table?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Analytical queries read a few columns over many rows. Row storage reads whole rows, while
+      columnar formats like Parquet read only the columns needed, compress well because similar
+      values sit together, and keep min and max statistics so blocks can be skipped. Partitioning
+      splits the table by a column queries filter on, usually date, so partition pruning skips
+      whole partitions. I avoid high-cardinality partition keys and too many small files, aiming
+      for large files and compacting regularly. Within partitions, clustering or sorting by another
+      common filter improves skipping further.
+
+  - id: q2
+    prompt: "A query on a partitioned table still scans everything. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Probably partition pruning isn't happening. Common causes: the filter isn't on the partition
+      column, or it wraps the column in a function like DATE() or a cast so the engine can't prune.
+      Or the table is partitioned on something queries don't use. I'd check the query plan for
+      partitions scanned, rewrite the filter on the raw partition column, and also check for too
+      many small files.
+
+sources:
+  - "Apache Parquet documentation — https://parquet.apache.org/docs/"
+  - "BigQuery: Introduction to partitioned tables — https://cloud.google.com/bigquery/docs/partitioned-tables"
+  - "Delta Lake: Optimizations (Z-order, compaction) — https://docs.delta.io/latest/optimizations-oss.html"

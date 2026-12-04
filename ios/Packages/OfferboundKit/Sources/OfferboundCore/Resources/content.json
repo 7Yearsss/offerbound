@@ -534,12 +534,12 @@
       {
        "id": "de-sql-window-functions",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-dimensional-modeling",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-slowly-changing-dimensions",
@@ -555,17 +555,17 @@
       {
        "id": "de-batch-vs-streaming",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-etl-elt-orchestration",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-idempotent-backfills",
        "priority": "p0",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -576,12 +576,12 @@
       {
        "id": "de-warehouse-lakehouse",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-columnar-partitioning",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-table-formats-iceberg-delta",
@@ -597,7 +597,7 @@
       {
        "id": "de-spark-shuffles-skew",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-kafka-streaming-semantics",
@@ -613,7 +613,7 @@
       {
        "id": "de-data-quality-contracts",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "de-lineage-observability",
@@ -4421,6 +4421,1172 @@
       "r5"
      ],
      "referenceAnswer": "This is write skew. Each transaction checks that two doctors are on call, sees two, and then updates its own row. They update different rows, so there's no write conflict, and snapshot isolation or Repeatable Read lets both commit. Now nobody is on call. To prevent it I'd use Serializable, which detects the dependency and aborts one, and then retry. Or I'd make the conflict explicit: lock all the on-call rows for that shift with SELECT FOR UPDATE before checking. The lock is simpler to reason about but blocks; Serializable scales better but needs retry handling."
+    }
+   ]
+  },
+  {
+   "id": "de-batch-vs-streaming",
+   "track": "data",
+   "title": "Batch vs streaming",
+   "domain": "de-pipelines",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Batch processes bounded data on a schedule; streaming processes unbounded events continuously. Choose by how fresh the data must be, and remember streaming costs more to build and operate.",
+    "keyPoints": [
+     "Batch: hourly or daily jobs over a bounded set; simple, cheap, easy to rerun.",
+     "Streaming: events processed as they arrive (Kafka, Flink, Spark Structured Streaming); seconds of latency.",
+     "Choose by the latency the business really needs: fraud detection vs a daily report.",
+     "Streaming problems: late and out-of-order events, state, exactly-once, reprocessing.",
+     "Event time vs processing time; windows and watermarks handle late data.",
+     "Micro-batch sits in between.",
+     "Lambda runs both paths; Kappa uses one streaming path with replay."
+    ],
+    "example": "Card fraud scoring streams transactions in under a second, while finance revenue reports run as a nightly batch."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines batch (bounded, scheduled) vs streaming (continuous)",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "batch",
+      "stream",
+      "bounded",
+      "unbounded",
+      "continuous",
+      "schedule"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses by required freshness or latency",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "latency",
+      "fresh",
+      "real time",
+      "real-time",
+      "how fast",
+      "seconds"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Names streaming challenges: late data, state, exactly-once",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "late",
+      "out of order",
+      "out-of-order",
+      "exactly-once",
+      "exactly once",
+      "state",
+      "watermark"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Considers cost and operational complexity",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cost",
+      "complex",
+      "operat",
+      "simpler"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions micro-batch, lambda or kappa",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "micro-batch",
+      "micro batch",
+      "lambda",
+      "kappa",
+      "event time"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Building streaming when the dashboard is checked once a day.",
+    "Using processing time where event time matters.",
+    "No plan for reprocessing a stream."
+   ],
+   "followUps": [
+    "How do you handle an event arriving two hours late?",
+    "How would you backfill a streaming pipeline?",
+    "What does a watermark do?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "When would you choose batch processing versus streaming?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Batch processes bounded data on a schedule, like a nightly job; streaming processes an unbounded flow of events continuously. I choose by the latency the business really needs: fraud detection or live inventory need seconds, so streaming; a daily revenue report is fine as batch. Batch is simpler, cheaper and easy to rerun. Streaming adds complexity: late and out-of-order events, keeping state, exactly-once guarantees, and reprocessing. It uses event time with windows and watermarks. Micro-batch sits in between, and lambda or kappa architectures combine the two."
+    },
+    {
+     "id": "q2",
+     "prompt": "A stakeholder asks for a real-time dashboard. How do you respond?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "I'd ask what decision they'd make faster with real-time data and how fresh it really needs to be. Often fifteen minutes or hourly is enough, and a frequent batch or micro-batch is far simpler and cheaper to operate than streaming. If a decision truly needs seconds of latency, like stopping fraud, then streaming is worth the complexity."
+    }
+   ]
+  },
+  {
+   "id": "de-columnar-partitioning",
+   "track": "data",
+   "title": "Columnar storage and partitioning",
+   "domain": "de-storage",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Analytical queries read a few columns over many rows. Columnar formats read only those columns and compress well; partitioning and clustering let engines skip data the query doesn't need.",
+    "keyPoints": [
+     "Row storage suits transactions; columnar (Parquet, ORC, warehouse storage) suits analytics.",
+     "Columnar files compress well and store min/max statistics per block for skipping.",
+     "Partition by a column queries filter on, usually date; partition pruning skips whole folders.",
+     "Too many small partitions or files hurt: aim for files of roughly 128 MB to 1 GB.",
+     "Clustering or sorting within partitions (Z-order) improves skipping on other columns.",
+     "Avoid partitioning on high-cardinality columns like user ID.",
+     "Compact small files regularly."
+    ],
+    "example": "Partitioning events by date and clustering by customer took a query from scanning 4 TB to 30 GB."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains columnar vs row storage for analytics",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "columnar",
+      "column",
+      "row-based",
+      "row storage",
+      "parquet",
+      "orc"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains compression and statistics for skipping",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "compress",
+      "statistics",
+      "min/max",
+      "min and max",
+      "skip"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains partitioning and partition pruning",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "partition",
+      "pruning",
+      "prune"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Warns about small files or high-cardinality partitions",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "small files",
+      "too many",
+      "cardinality",
+      "compact",
+      "file size"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses clustering or sorting within partitions",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cluster",
+      "sort",
+      "z-order",
+      "zorder"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Partitioning by user ID and creating millions of tiny files.",
+    "SELECT * on a columnar table.",
+    "Filtering on a function of the partition column, which disables pruning."
+   ],
+   "followUps": [
+    "Your table has 2 million files of 50 KB each. What do you do?",
+    "Why doesn't WHERE DATE(event_ts) = ... prune partitions?",
+    "How would you pick a clustering key?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Why are columnar formats used for analytics, and how should you partition a large table?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Analytical queries read a few columns over many rows. Row storage reads whole rows, while columnar formats like Parquet read only the columns needed, compress well because similar values sit together, and keep min and max statistics so blocks can be skipped. Partitioning splits the table by a column queries filter on, usually date, so partition pruning skips whole partitions. I avoid high-cardinality partition keys and too many small files, aiming for large files and compacting regularly. Within partitions, clustering or sorting by another common filter improves skipping further."
+    },
+    {
+     "id": "q2",
+     "prompt": "A query on a partitioned table still scans everything. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Probably partition pruning isn't happening. Common causes: the filter isn't on the partition column, or it wraps the column in a function like DATE() or a cast so the engine can't prune. Or the table is partitioned on something queries don't use. I'd check the query plan for partitions scanned, rewrite the filter on the raw partition column, and also check for too many small files."
+    }
+   ]
+  },
+  {
+   "id": "de-data-quality-contracts",
+   "track": "data",
+   "title": "Data quality and data contracts",
+   "domain": "de-quality",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "de-etl-elt-orchestration"
+   ],
+   "card": {
+    "summary": "Bad data that reaches a dashboard costs trust. Test data at every layer, agree on contracts with producers, and catch problems before consumers do.",
+    "keyPoints": [
+     "Dimensions of quality: completeness, uniqueness, validity, consistency, freshness.",
+     "Tests in the pipeline: not null, unique keys, accepted values, referential integrity, row-count ranges (dbt tests, Great Expectations).",
+     "Freshness checks alert when data is late.",
+     "Data contracts: producers commit to a schema and semantics; breaking changes go through review.",
+     "Block bad data: fail the pipeline or quarantine rows instead of publishing them.",
+     "Anomaly detection catches volume and distribution changes.",
+     "Clear ownership and an incident process when something breaks."
+    ],
+    "example": "A backend team renamed a column; the contract check in their CI failed before merge, instead of the revenue dashboard silently showing zero."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Names quality dimensions: completeness, uniqueness, validity, freshness",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "completeness",
+      "unique",
+      "validity",
+      "valid",
+      "freshness",
+      "accuracy",
+      "null"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Adds automated tests in the pipeline",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "test",
+      "dbt test",
+      "great expectations",
+      "assertion",
+      "check"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains data contracts with producers",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "contract",
+      "producer",
+      "schema change",
+      "breaking change"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Blocks or quarantines bad data before consumers see it",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "block",
+      "quarantine",
+      "fail the pipeline",
+      "before it reaches",
+      "stop"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses monitoring, anomaly detection or ownership",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "anomal",
+      "monitor",
+      "alert",
+      "owner",
+      "incident"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Finding data problems when an executive asks why a number looks wrong.",
+    "Tests that only warn and are ignored.",
+    "Upstream teams changing schemas with no notice."
+   ],
+   "followUps": [
+    "Which tests would you add first to a new pipeline?",
+    "How do you get backend teams to agree to data contracts?",
+    "A test fails at 6am before the board meeting. What do you do?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you ensure data quality in your pipelines?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I think in dimensions: completeness, uniqueness, validity, consistency and freshness. Each layer has automated tests, like dbt tests or Great Expectations: not null and unique keys, accepted values, referential integrity, and row counts within expected ranges, plus freshness checks. Failing critical tests block publishing, or bad rows are quarantined, so consumers never see them. Upstream, data contracts with producers define the schema and meaning, so a breaking change is caught in their review. On top, anomaly detection on volume and distributions, with clear owners and alerts."
+    },
+    {
+     "id": "q2",
+     "prompt": "The revenue dashboard showed zero yesterday because an upstream column was renamed. How do you prevent this?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "Two layers. Upstream, a data contract with the producing team: the schema is versioned and a breaking change like a rename fails a check in their CI before merge. In our pipeline, tests on the staging models, like not null and row count ranges on revenue, so the run fails and blocks publishing instead of showing zero, with an alert to the owner."
+    }
+   ]
+  },
+  {
+   "id": "de-dimensional-modeling",
+   "track": "data",
+   "title": "Dimensional modeling",
+   "domain": "de-sql-modeling",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Analytics data is modeled as facts (events with measures) surrounded by dimensions (descriptive context). The star schema makes queries simple and fast.",
+    "keyPoints": [
+     "Fact table: one row per event at a declared grain, with measures and foreign keys.",
+     "Dimension tables: who, what, where, when; descriptive attributes used for filtering and grouping.",
+     "Declare the grain first: one row per order line, per day per store, and so on.",
+     "Star schema: facts join directly to denormalized dimensions; snowflake normalizes dimensions further.",
+     "Surrogate keys decouple the warehouse from source system IDs.",
+     "Conformed dimensions (date, customer) are shared across fact tables.",
+     "Wide denormalized tables are a common modern alternative for BI tools."
+    ],
+    "example": "fact_order_lines at one row per product per order, with quantity and amount; joined to dim_customer, dim_product, dim_date."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines fact and dimension tables",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "fact",
+      "dimension",
+      "measure",
+      "attribute"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Declares the grain",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "grain",
+      "one row per",
+      "granularity"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains star vs snowflake schema",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "star schema",
+      "star",
+      "snowflake",
+      "denormaliz"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses surrogate keys or conformed dimensions",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "surrogate",
+      "conformed",
+      "shared dimension"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Ties the model to analytical queries and BI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "analyst",
+      "bi",
+      "dashboard",
+      "query",
+      "report"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Mixing grains in one fact table.",
+    "Using source system IDs directly as keys.",
+    "Normalizing everything like an OLTP database."
+   ],
+   "followUps": [
+    "How would you model a customer's address that changes over time?",
+    "When would you choose one wide table over a star schema?",
+    "How do you model a many-to-many relationship, like orders with promotions?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a data model for analyzing e-commerce sales.",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd use a star schema. First declare the grain: one row per product per order, an order line. The fact table holds measures like quantity, price, discount and amount, plus foreign keys to dimensions. Dimensions describe the context: customer, product with category and brand, date with day, week and holiday flags, and store or channel. Dimensions are denormalized so analysts and BI dashboards join once, unlike a snowflake schema that normalizes them further. I'd use surrogate keys, and share conformed dimensions like date and customer with other fact tables such as returns."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between a fact table and a dimension table?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "A fact table records events at a declared grain, one row per order line for example, with numeric measures like amount and quantity and keys to dimensions. It's long and narrow. A dimension table describes the context of those events, like customer, product or date, with attributes you filter and group by. It's shorter and wider."
+    }
+   ]
+  },
+  {
+   "id": "de-etl-elt-orchestration",
+   "track": "data",
+   "title": "ETL, ELT and orchestration",
+   "domain": "de-pipelines",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Pipelines extract from sources, load into the warehouse and transform, in that order for ELT. An orchestrator runs the steps as a DAG with dependencies, retries and alerts.",
+    "keyPoints": [
+     "ETL transforms before loading; ELT loads raw data and transforms inside the warehouse with SQL (dbt).",
+     "ELT keeps raw data for reprocessing and uses the warehouse's compute.",
+     "Layers: raw or staging, cleaned, then marts for consumers.",
+     "Orchestrators (Airflow, Dagster, Prefect) run DAGs of tasks with dependencies and schedules.",
+     "Retries with backoff, timeouts, SLAs and alerts on failure.",
+     "Incremental loads process only new or changed data.",
+     "Version-controlled transformations with tests and code review."
+    ],
+    "example": "Fivetran loads app databases into raw tables, dbt builds staging and mart models, and Airflow runs it all at 2am with alerts to Slack."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains ETL vs ELT and why ELT is common now",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "etl",
+      "elt",
+      "transform",
+      "load",
+      "warehouse"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses an orchestrator with a DAG of dependencies",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "orchestrat",
+      "airflow",
+      "dagster",
+      "prefect",
+      "dag",
+      "dependenc"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Handles failures: retries, alerts, SLAs",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "retry",
+      "retries",
+      "alert",
+      "sla",
+      "timeout",
+      "failure"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Structures layers: raw, staging, marts",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "raw",
+      "staging",
+      "mart",
+      "layer",
+      "bronze",
+      "silver",
+      "gold"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses incremental loads and tested, versioned transformations",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "incremental",
+      "dbt",
+      "version control",
+      "test",
+      "git"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Transforming before loading and losing the raw data.",
+    "Cron jobs with hidden dependencies and no alerts.",
+    "Full reloads of huge tables every night."
+   ],
+   "followUps": [
+    "A task upstream failed at 3am. What happens to downstream tasks?",
+    "How do you test SQL transformations?",
+    "How would you load only changed rows from a source database?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a daily pipeline that brings data from the app's database into the warehouse for analysts.",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd use ELT: extract tables from the app database and load them raw into the warehouse, then transform inside the warehouse with SQL in dbt. Keeping raw data means we can reprocess when logic changes. Layers go raw, staging for cleaned and renamed columns, then marts for analysts. Loads are incremental, using an updated-at column or change data capture. An orchestrator like Airflow runs it as a DAG with dependencies, so marts only build after staging succeeds, with retries, an SLA, and an alert on failure. Transformations live in version control with tests."
+    },
+    {
+     "id": "q2",
+     "prompt": "ETL or ELT: which do you prefer and why?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "With a modern cloud warehouse I prefer ELT: load the raw data first, then transform it inside the warehouse. The raw layer is kept, so we can rebuild when logic changes, and the warehouse scales the compute. ETL still makes sense when data must be cleaned or masked before it can be loaded at all, like removing personal data."
+    }
+   ]
+  },
+  {
+   "id": "de-idempotent-backfills",
+   "track": "data",
+   "title": "Idempotent pipelines and backfills",
+   "domain": "de-pipelines",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "de-etl-elt-orchestration"
+   ],
+   "card": {
+    "summary": "A pipeline is idempotent when running it twice for the same input gives the same result. That makes retries safe and backfills routine.",
+    "keyPoints": [
+     "Appending blindly duplicates rows on retry; overwrite or merge instead.",
+     "Process by logical date partition and overwrite that partition (insert overwrite).",
+     "Use MERGE or upsert on a natural key for incremental loads.",
+     "Make runs deterministic: no now() in logic, use the run's logical date.",
+     "Backfill: rerun historic partitions, in parallel with limits, after a logic fix or new column.",
+     "Validate row counts and totals before and after.",
+     "Keep raw data immutable so any partition can be rebuilt."
+    ],
+    "example": "A failed job retried and doubled yesterday's revenue; switching to overwriting the date partition made retries and a 90-day backfill safe."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines idempotence: same result when run again",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "idempoten",
+      "same result",
+      "run twice",
+      "rerun",
+      "re-run"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses partition overwrite or merge/upsert instead of append",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "overwrite",
+      "merge",
+      "upsert",
+      "partition",
+      "append"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses the logical run date, not now()",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "logical date",
+      "execution date",
+      "now()",
+      "deterministic",
+      "run date"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Describes running a backfill safely",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "backfill",
+      "historic",
+      "reprocess",
+      "parallel"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Validates results or keeps raw data immutable",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "validat",
+      "row count",
+      "immutable",
+      "raw data",
+      "check"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "INSERT without delete, so retries duplicate data.",
+    "Using the current date inside transformations.",
+    "Backfilling a year in one giant job."
+   ],
+   "followUps": [
+    "How would you backfill two years without overloading the warehouse?",
+    "Late data arrives for a partition you already processed. What happens?",
+    "How do you make a pipeline that calls an external API idempotent?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What does it mean for a pipeline to be idempotent, and how do you build one?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Idempotent means running it twice on the same input gives the same result, so retries and reruns are safe. Blind appends break that, because a retry duplicates rows. Instead each run processes one partition, usually a date, and overwrites that partition, or uses a merge or upsert on a key. Logic uses the run's logical date, never now(), so it's deterministic. Then a backfill is just rerunning historic partitions, in parallel within limits, after a fix. I keep raw data immutable so anything can be rebuilt, and validate row counts and totals afterwards."
+    },
+    {
+     "id": "q2",
+     "prompt": "A job failed halfway and was retried, and now yesterday's numbers are doubled. What went wrong?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "The job isn't idempotent: it appends rows, so the first partial run's rows stayed and the retry appended them again. I'd delete the duplicates for that day, then change the job to overwrite the date partition, or delete and insert in one transaction, or merge on a unique key, so the same run can happen any number of times with the same result."
+    }
+   ]
+  },
+  {
+   "id": "de-spark-shuffles-skew",
+   "track": "data",
+   "title": "Spark shuffles and data skew",
+   "domain": "de-processing",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "de-columnar-partitioning"
+   ],
+   "card": {
+    "summary": "Spark splits work into tasks over partitions. Joins and aggregations need a shuffle, which moves data across the network, and skewed keys make one task do most of the work.",
+    "keyPoints": [
+     "Narrow transformations (map, filter) stay within a partition; wide ones (groupBy, join) shuffle.",
+     "Shuffles write and read data across the network and disk: the main cost in most jobs.",
+     "Broadcast join: send a small table to every executor and avoid shuffling the big one.",
+     "Skew: a few keys hold most rows, so one task runs for hours while others finish.",
+     "Fix skew with salting, splitting hot keys, or adaptive query execution (AQE) skew join.",
+     "Tune shuffle partitions; AQE can coalesce them.",
+     "Read the Spark UI: stages, task durations, shuffle read size, spills."
+    ],
+    "example": "A join stuck at 199/200 tasks had one customer with 40% of rows; enabling AQE skew join and broadcasting the small table cut it from 2 hours to 12 minutes."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains shuffles: wide transformations move data across the network",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "shuffle",
+      "wide",
+      "network",
+      "narrow"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains data skew and its symptom",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "skew",
+      "hot key",
+      "one task",
+      "straggler",
+      "uneven"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses broadcast joins for small tables",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "broadcast",
+      "small table"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Fixes skew: salting, AQE, splitting hot keys",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "salt",
+      "aqe",
+      "adaptive",
+      "split"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Diagnoses with the Spark UI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "spark ui",
+      "stage",
+      "task duration",
+      "spill"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Adding executors when one skewed task is the bottleneck.",
+    "Broadcasting a table too large for executor memory.",
+    "Calling collect() on a big dataset."
+   ],
+   "followUps": [
+    "How does salting work, step by step?",
+    "What does adaptive query execution change at runtime?",
+    "How do you pick the number of shuffle partitions?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "A Spark job is stuck at 199 of 200 tasks for an hour. What's going on and how do you fix it?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r2",
+      "r1",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "That's classic data skew. A wide operation like a join or groupBy triggers a shuffle, which sends all rows with the same key to one task, and a hot key with a huge share of rows makes one straggler task run far longer than the others. I'd confirm in the Spark UI by looking at task durations and shuffle read size in that stage. Fixes: if one side is small, use a broadcast join and avoid the shuffle; enable adaptive query execution, AQE, which splits skewed partitions; or salt the hot keys by adding a random suffix and aggregating in two steps."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is a shuffle in Spark and why is it expensive?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "A shuffle redistributes data so rows with the same key end up in the same partition, needed for wide transformations like groupBy, join and distinct. Narrow ones like filter don't need it. It's expensive because data is serialized, written to disk and sent across the network between executors. To avoid it, filter early, and use a broadcast join when one table is small."
+    }
+   ]
+  },
+  {
+   "id": "de-sql-window-functions",
+   "track": "data",
+   "title": "SQL window functions",
+   "domain": "de-sql-modeling",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Window functions compute across related rows without collapsing them like GROUP BY does: rankings, running totals, and comparisons with the previous row.",
+    "keyPoints": [
+     "Syntax: function() OVER (PARTITION BY ... ORDER BY ... frame).",
+     "PARTITION BY splits rows into groups; ORDER BY orders within each group.",
+     "ROW_NUMBER is unique; RANK leaves gaps on ties; DENSE_RANK doesn't.",
+     "LAG and LEAD read the previous or next row: day-over-day changes, gaps between events.",
+     "SUM() OVER (ORDER BY ...) gives running totals; frames like ROWS BETWEEN 6 PRECEDING give moving averages.",
+     "Top N per group: ROW_NUMBER in a subquery or CTE, then filter, or QUALIFY where supported.",
+     "Deduplication: keep ROW_NUMBER() = 1 per key ordered by updated time."
+    ],
+    "example": "Latest order per customer: ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) = 1."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains windows keep rows, unlike GROUP BY",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "group by",
+      "keep the rows",
+      "keeps every row",
+      "without collapsing",
+      "each row"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains PARTITION BY and ORDER BY in OVER",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "partition by",
+      "over clause",
+      "order by",
+      "window"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Distinguishes ROW_NUMBER, RANK, DENSE_RANK",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "row_number",
+      "rank",
+      "dense_rank",
+      "ties"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses LAG/LEAD or running totals with frames",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "lag",
+      "lead",
+      "running total",
+      "moving average",
+      "frame",
+      "preceding"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Applies to top N per group or deduplication",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "top n",
+      "per group",
+      "dedup",
+      "latest",
+      "qualify"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Filtering on a window function in WHERE, which runs before it.",
+    "Using RANK when ties should produce one row.",
+    "Forgetting the default frame makes running totals include peers."
+   ],
+   "followUps": [
+    "How would you compute a seven-day moving average of daily revenue?",
+    "How do you find users' consecutive login streaks?",
+    "Why can't you use a window function in WHERE?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What are window functions? How would you get each customer's most recent order?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "A window function computes a value across a set of related rows but, unlike GROUP BY, keeps every row. It uses OVER with PARTITION BY to define groups and ORDER BY to order within each. For the latest order per customer: ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) in a CTE, then keep rows where it equals one, the same trick used to dedup. ROW_NUMBER is unique, RANK gives ties the same number with gaps, DENSE_RANK without gaps. LAG and LEAD read neighboring rows, and SUM over an ordered frame gives a running total or moving average."
+    },
+    {
+     "id": "q2",
+     "prompt": "Write the idea of a query for day-over-day revenue change.",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r2"
+     ],
+     "referenceAnswer": "First aggregate revenue per day with GROUP BY date. Then on that result use LAG(revenue) OVER (ORDER BY day) to get the previous day's revenue on each row, and compute revenue minus the lagged value, or the ratio for a percentage. If there are several stores, add PARTITION BY store so each store compares with its own previous day."
+    }
+   ]
+  },
+  {
+   "id": "de-warehouse-lakehouse",
+   "track": "data",
+   "title": "Warehouse, lake and lakehouse",
+   "domain": "de-storage",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Warehouses store structured, modeled data for fast SQL. Lakes store any data cheaply as files. Lakehouses add table formats to lake files so they behave like warehouse tables.",
+    "keyPoints": [
+     "Warehouse (Snowflake, BigQuery, Redshift): managed SQL, columnar, schema on write, great for BI.",
+     "Data lake (S3, GCS + Parquet): cheap object storage, any format, schema on read; risks becoming a swamp.",
+     "Lakehouse: open table formats (Iceberg, Delta, Hudi) add ACID transactions, schema evolution and time travel to lake files.",
+     "Separation of storage and compute lets each scale and be paid for independently.",
+     "Choose by workload: BI and SQL analysts, ML on raw files, cost at petabyte scale, vendor lock-in.",
+     "Many companies use both: lake for raw and ML, warehouse for curated marts."
+    ],
+    "example": "Clickstream lands as Parquet in S3 in Iceberg tables; Spark trains models on it, while curated marts serve dashboards in Snowflake."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes a warehouse: structured, SQL, schema on write",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "warehouse",
+      "snowflake",
+      "bigquery",
+      "redshift",
+      "schema on write"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes a lake: cheap object storage, any format, schema on read",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "lake",
+      "object storage",
+      "s3",
+      "schema on read",
+      "parquet"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains a lakehouse via table formats with ACID",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "lakehouse",
+      "iceberg",
+      "delta",
+      "hudi",
+      "acid",
+      "table format"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions separation of storage and compute",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "storage and compute",
+      "separat",
+      "scale independently"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Chooses by workload, cost or lock-in",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "workload",
+      "cost",
+      "lock-in",
+      "machine learning",
+      "ml",
+      "bi"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Dumping everything into a lake with no catalog or schema.",
+    "Thinking a lakehouse is a product rather than an architecture.",
+    "Choosing by hype rather than workload."
+   ],
+   "followUps": [
+    "What problems does Iceberg solve compared with plain Parquet folders?",
+    "How would you control warehouse costs?",
+    "When would you keep data only in the lake?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain the difference between a data warehouse, a data lake and a lakehouse.",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "A warehouse like Snowflake or BigQuery stores structured, modeled data with schema on write and gives fast SQL for BI. A data lake stores any data cheaply as files in object storage like S3, often Parquet, with schema on read; it's flexible but can become a swamp. A lakehouse puts an open table format like Iceberg or Delta on top of lake files, adding ACID transactions, schema evolution and time travel, so lake data behaves like warehouse tables. All of them separate storage and compute. I'd choose by workload, cost and lock-in: SQL and BI favor a warehouse, ML on raw files favors the lake."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your company wants to cut warehouse costs on years of raw event data. What would you suggest?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Move rarely queried raw events to the lake as Parquet in object storage, which is much cheaper, managed as Iceberg tables so they stay queryable with ACID and schema evolution. Keep curated, frequently used marts in the warehouse. Many warehouses can query Iceberg tables directly, so analysts still reach old data when needed, and cost drops for the bulk."
     }
    ]
   },

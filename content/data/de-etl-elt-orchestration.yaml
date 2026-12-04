@@ -1,0 +1,67 @@
+id: de-etl-elt-orchestration
+title: ETL, ELT and orchestration
+domain: de-pipelines
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Pipelines extract from sources, load into the warehouse and transform, in that order for ELT. An orchestrator runs the steps as a DAG with dependencies, retries and alerts."
+  key_points:
+    - "ETL transforms before loading; ELT loads raw data and transforms inside the warehouse with SQL (dbt)."
+    - "ELT keeps raw data for reprocessing and uses the warehouse's compute."
+    - "Layers: raw or staging, cleaned, then marts for consumers."
+    - "Orchestrators (Airflow, Dagster, Prefect) run DAGs of tasks with dependencies and schedules."
+    - "Retries with backoff, timeouts, SLAs and alerts on failure."
+    - "Incremental loads process only new or changed data."
+    - "Version-controlled transformations with tests and code review."
+  example: "Fivetran loads app databases into raw tables, dbt builds staging and mart models, and Airflow runs it all at 2am with alerts to Slack."
+
+rubric:
+  - { id: r1, text: "Explains ETL vs ELT and why ELT is common now", weight: 3, core: true, keywords: ["etl", "elt", "transform", "load", "warehouse"] }
+  - { id: r2, text: "Uses an orchestrator with a DAG of dependencies", weight: 3, core: true, keywords: ["orchestrat", "airflow", "dagster", "prefect", "dag", "dependenc"] }
+  - { id: r3, text: "Handles failures: retries, alerts, SLAs", weight: 2, keywords: ["retry", "retries", "alert", "sla", "timeout", "failure"] }
+  - { id: r4, text: "Structures layers: raw, staging, marts", weight: 1, keywords: ["raw", "staging", "mart", "layer", "bronze", "silver", "gold"] }
+  - { id: r5, text: "Uses incremental loads and tested, versioned transformations", weight: 1, keywords: ["incremental", "dbt", "version control", "test", "git"] }
+
+common_mistakes:
+  - "Transforming before loading and losing the raw data."
+  - "Cron jobs with hidden dependencies and no alerts."
+  - "Full reloads of huge tables every night."
+
+follow_ups:
+  - "A task upstream failed at 3am. What happens to downstream tasks?"
+  - "How do you test SQL transformations?"
+  - "How would you load only changed rows from a source database?"
+
+questions:
+  - id: q1
+    prompt: "Design a daily pipeline that brings data from the app's database into the warehouse for analysts."
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd use ELT: extract tables from the app database and load them raw into the warehouse, then
+      transform inside the warehouse with SQL in dbt. Keeping raw data means we can reprocess when
+      logic changes. Layers go raw, staging for cleaned and renamed columns, then marts for
+      analysts. Loads are incremental, using an updated-at column or change data capture. An
+      orchestrator like Airflow runs it as a DAG with dependencies, so marts only build after
+      staging succeeds, with retries, an SLA, and an alert on failure. Transformations live in
+      version control with tests.
+
+  - id: q2
+    prompt: "ETL or ELT: which do you prefer and why?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r4]
+    reference_answer: >
+      With a modern cloud warehouse I prefer ELT: load the raw data first, then transform it inside
+      the warehouse. The raw layer is kept, so we can rebuild when logic changes, and the warehouse
+      scales the compute. ETL still makes sense when data must be cleaned or masked before it can
+      be loaded at all, like removing personal data.
+
+sources:
+  - "dbt: What is ELT? — https://www.getdbt.com/analytics-engineering/elt/"
+  - "Apache Airflow: Core concepts — https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/index.html"
+  - "Reis & Housley, Fundamentals of Data Engineering — https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/"

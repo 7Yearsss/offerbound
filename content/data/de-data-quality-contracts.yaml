@@ -1,0 +1,67 @@
+id: de-data-quality-contracts
+title: Data quality and data contracts
+domain: de-quality
+level: [mid, senior]
+importance: 3
+prerequisites: [de-etl-elt-orchestration]
+status: draft
+
+card:
+  summary: "Bad data that reaches a dashboard costs trust. Test data at every layer, agree on contracts with producers, and catch problems before consumers do."
+  key_points:
+    - "Dimensions of quality: completeness, uniqueness, validity, consistency, freshness."
+    - "Tests in the pipeline: not null, unique keys, accepted values, referential integrity, row-count ranges (dbt tests, Great Expectations)."
+    - "Freshness checks alert when data is late."
+    - "Data contracts: producers commit to a schema and semantics; breaking changes go through review."
+    - "Block bad data: fail the pipeline or quarantine rows instead of publishing them."
+    - "Anomaly detection catches volume and distribution changes."
+    - "Clear ownership and an incident process when something breaks."
+  example: "A backend team renamed a column; the contract check in their CI failed before merge, instead of the revenue dashboard silently showing zero."
+
+rubric:
+  - { id: r1, text: "Names quality dimensions: completeness, uniqueness, validity, freshness", weight: 2, core: true, keywords: ["completeness", "unique", "validity", "valid", "freshness", "accuracy", "null"] }
+  - { id: r2, text: "Adds automated tests in the pipeline", weight: 3, core: true, keywords: ["test", "dbt test", "great expectations", "assertion", "check"] }
+  - { id: r3, text: "Explains data contracts with producers", weight: 2, keywords: ["contract", "producer", "schema change", "breaking change"] }
+  - { id: r4, text: "Blocks or quarantines bad data before consumers see it", weight: 2, keywords: ["block", "quarantine", "fail the pipeline", "before it reaches", "stop"] }
+  - { id: r5, text: "Uses monitoring, anomaly detection or ownership", weight: 1, keywords: ["anomal", "monitor", "alert", "owner", "incident"] }
+
+common_mistakes:
+  - "Finding data problems when an executive asks why a number looks wrong."
+  - "Tests that only warn and are ignored."
+  - "Upstream teams changing schemas with no notice."
+
+follow_ups:
+  - "Which tests would you add first to a new pipeline?"
+  - "How do you get backend teams to agree to data contracts?"
+  - "A test fails at 6am before the board meeting. What do you do?"
+
+questions:
+  - id: q1
+    prompt: "How do you ensure data quality in your pipelines?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I think in dimensions: completeness, uniqueness, validity, consistency and freshness. Each
+      layer has automated tests, like dbt tests or Great Expectations: not null and unique keys,
+      accepted values, referential integrity, and row counts within expected ranges, plus freshness
+      checks. Failing critical tests block publishing, or bad rows are quarantined, so consumers
+      never see them. Upstream, data contracts with producers define the schema and meaning, so a
+      breaking change is caught in their review. On top, anomaly detection on volume and
+      distributions, with clear owners and alerts.
+
+  - id: q2
+    prompt: "The revenue dashboard showed zero yesterday because an upstream column was renamed. How do you prevent this?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r2, r4]
+    reference_answer: >
+      Two layers. Upstream, a data contract with the producing team: the schema is versioned and a
+      breaking change like a rename fails a check in their CI before merge. In our pipeline, tests
+      on the staging models, like not null and row count ranges on revenue, so the run fails and
+      blocks publishing instead of showing zero, with an alert to the owner.
+
+sources:
+  - "dbt: Data tests — https://docs.getdbt.com/docs/build/data-tests"
+  - "Great Expectations documentation — https://docs.greatexpectations.io/docs/"
+  - "Chad Sanderson & Mark Freeman, Data Contracts (O'Reilly) — https://www.oreilly.com/library/view/data-contracts/9781098157623/"

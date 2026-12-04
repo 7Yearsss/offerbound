@@ -1,0 +1,67 @@
+id: de-dimensional-modeling
+title: Dimensional modeling
+domain: de-sql-modeling
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Analytics data is modeled as facts (events with measures) surrounded by dimensions (descriptive context). The star schema makes queries simple and fast."
+  key_points:
+    - "Fact table: one row per event at a declared grain, with measures and foreign keys."
+    - "Dimension tables: who, what, where, when; descriptive attributes used for filtering and grouping."
+    - "Declare the grain first: one row per order line, per day per store, and so on."
+    - "Star schema: facts join directly to denormalized dimensions; snowflake normalizes dimensions further."
+    - "Surrogate keys decouple the warehouse from source system IDs."
+    - "Conformed dimensions (date, customer) are shared across fact tables."
+    - "Wide denormalized tables are a common modern alternative for BI tools."
+  example: "fact_order_lines at one row per product per order, with quantity and amount; joined to dim_customer, dim_product, dim_date."
+
+rubric:
+  - { id: r1, text: "Defines fact and dimension tables", weight: 3, core: true, keywords: ["fact", "dimension", "measure", "attribute"] }
+  - { id: r2, text: "Declares the grain", weight: 3, core: true, keywords: ["grain", "one row per", "granularity"] }
+  - { id: r3, text: "Explains star vs snowflake schema", weight: 2, keywords: ["star schema", "star", "snowflake", "denormaliz"] }
+  - { id: r4, text: "Uses surrogate keys or conformed dimensions", weight: 1, keywords: ["surrogate", "conformed", "shared dimension"] }
+  - { id: r5, text: "Ties the model to analytical queries and BI", weight: 1, keywords: ["analyst", "bi", "dashboard", "query", "report"] }
+
+common_mistakes:
+  - "Mixing grains in one fact table."
+  - "Using source system IDs directly as keys."
+  - "Normalizing everything like an OLTP database."
+
+follow_ups:
+  - "How would you model a customer's address that changes over time?"
+  - "When would you choose one wide table over a star schema?"
+  - "How do you model a many-to-many relationship, like orders with promotions?"
+
+questions:
+  - id: q1
+    prompt: "Design a data model for analyzing e-commerce sales."
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd use a star schema. First declare the grain: one row per product per order, an order line.
+      The fact table holds measures like quantity, price, discount and amount, plus foreign keys to
+      dimensions. Dimensions describe the context: customer, product with category and brand, date
+      with day, week and holiday flags, and store or channel. Dimensions are denormalized so
+      analysts and BI dashboards join once, unlike a snowflake schema that normalizes them further.
+      I'd use surrogate keys, and share conformed dimensions like date and customer with other fact
+      tables such as returns.
+
+  - id: q2
+    prompt: "What's the difference between a fact table and a dimension table?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2]
+    reference_answer: >
+      A fact table records events at a declared grain, one row per order line for example, with
+      numeric measures like amount and quantity and keys to dimensions. It's long and narrow. A
+      dimension table describes the context of those events, like customer, product or date, with
+      attributes you filter and group by. It's shorter and wider.
+
+sources:
+  - "Kimball & Ross, The Data Warehouse Toolkit (3rd ed.) — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/"
+  - "Kimball Group: Dimensional modeling techniques — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/"
+  - "dbt: Dimensional modeling guide — https://docs.getdbt.com/blog/kimball-dimensional-model"

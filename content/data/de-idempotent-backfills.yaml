@@ -1,0 +1,67 @@
+id: de-idempotent-backfills
+title: Idempotent pipelines and backfills
+domain: de-pipelines
+level: [mid, senior]
+importance: 3
+prerequisites: [de-etl-elt-orchestration]
+status: draft
+
+card:
+  summary: "A pipeline is idempotent when running it twice for the same input gives the same result. That makes retries safe and backfills routine."
+  key_points:
+    - "Appending blindly duplicates rows on retry; overwrite or merge instead."
+    - "Process by logical date partition and overwrite that partition (insert overwrite)."
+    - "Use MERGE or upsert on a natural key for incremental loads."
+    - "Make runs deterministic: no now() in logic, use the run's logical date."
+    - "Backfill: rerun historic partitions, in parallel with limits, after a logic fix or new column."
+    - "Validate row counts and totals before and after."
+    - "Keep raw data immutable so any partition can be rebuilt."
+  example: "A failed job retried and doubled yesterday's revenue; switching to overwriting the date partition made retries and a 90-day backfill safe."
+
+rubric:
+  - { id: r1, text: "Defines idempotence: same result when run again", weight: 3, core: true, keywords: ["idempoten", "same result", "run twice", "rerun", "re-run"] }
+  - { id: r2, text: "Uses partition overwrite or merge/upsert instead of append", weight: 3, core: true, keywords: ["overwrite", "merge", "upsert", "partition", "append"] }
+  - { id: r3, text: "Uses the logical run date, not now()", weight: 2, keywords: ["logical date", "execution date", "now()", "deterministic", "run date"] }
+  - { id: r4, text: "Describes running a backfill safely", weight: 2, keywords: ["backfill", "historic", "reprocess", "parallel"] }
+  - { id: r5, text: "Validates results or keeps raw data immutable", weight: 1, keywords: ["validat", "row count", "immutable", "raw data", "check"] }
+
+common_mistakes:
+  - "INSERT without delete, so retries duplicate data."
+  - "Using the current date inside transformations."
+  - "Backfilling a year in one giant job."
+
+follow_ups:
+  - "How would you backfill two years without overloading the warehouse?"
+  - "Late data arrives for a partition you already processed. What happens?"
+  - "How do you make a pipeline that calls an external API idempotent?"
+
+questions:
+  - id: q1
+    prompt: "What does it mean for a pipeline to be idempotent, and how do you build one?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Idempotent means running it twice on the same input gives the same result, so retries and
+      reruns are safe. Blind appends break that, because a retry duplicates rows. Instead each run
+      processes one partition, usually a date, and overwrites that partition, or uses a merge or
+      upsert on a key. Logic uses the run's logical date, never now(), so it's deterministic. Then
+      a backfill is just rerunning historic partitions, in parallel within limits, after a fix. I
+      keep raw data immutable so anything can be rebuilt, and validate row counts and totals
+      afterwards.
+
+  - id: q2
+    prompt: "A job failed halfway and was retried, and now yesterday's numbers are doubled. What went wrong?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1]
+    reference_answer: >
+      The job isn't idempotent: it appends rows, so the first partial run's rows stayed and the
+      retry appended them again. I'd delete the duplicates for that day, then change the job to
+      overwrite the date partition, or delete and insert in one transaction, or merge on a unique
+      key, so the same run can happen any number of times with the same result.
+
+sources:
+  - "Maxime Beauchemin: Functional Data Engineering — https://maximebeauchemin.medium.com/functional-data-engineering-a-modern-paradigm-for-batch-data-processing-2327ec32c42a"
+  - "Apache Airflow: Best practices — https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"
+  - "dbt: Incremental models — https://docs.getdbt.com/docs/build/incremental-models"

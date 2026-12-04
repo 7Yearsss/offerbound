@@ -1,0 +1,67 @@
+id: de-sql-window-functions
+title: SQL window functions
+domain: de-sql-modeling
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Window functions compute across related rows without collapsing them like GROUP BY does: rankings, running totals, and comparisons with the previous row."
+  key_points:
+    - "Syntax: function() OVER (PARTITION BY ... ORDER BY ... frame)."
+    - "PARTITION BY splits rows into groups; ORDER BY orders within each group."
+    - "ROW_NUMBER is unique; RANK leaves gaps on ties; DENSE_RANK doesn't."
+    - "LAG and LEAD read the previous or next row: day-over-day changes, gaps between events."
+    - "SUM() OVER (ORDER BY ...) gives running totals; frames like ROWS BETWEEN 6 PRECEDING give moving averages."
+    - "Top N per group: ROW_NUMBER in a subquery or CTE, then filter, or QUALIFY where supported."
+    - "Deduplication: keep ROW_NUMBER() = 1 per key ordered by updated time."
+  example: "Latest order per customer: ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) = 1."
+
+rubric:
+  - { id: r1, text: "Explains windows keep rows, unlike GROUP BY", weight: 2, core: true, keywords: ["group by", "keep the rows", "keeps every row", "without collapsing", "each row"] }
+  - { id: r2, text: "Explains PARTITION BY and ORDER BY in OVER", weight: 3, core: true, keywords: ["partition by", "over clause", "order by", "window"] }
+  - { id: r3, text: "Distinguishes ROW_NUMBER, RANK, DENSE_RANK", weight: 2, keywords: ["row_number", "rank", "dense_rank", "ties"] }
+  - { id: r4, text: "Uses LAG/LEAD or running totals with frames", weight: 2, keywords: ["lag", "lead", "running total", "moving average", "frame", "preceding"] }
+  - { id: r5, text: "Applies to top N per group or deduplication", weight: 1, keywords: ["top n", "per group", "dedup", "latest", "qualify"] }
+
+common_mistakes:
+  - "Filtering on a window function in WHERE, which runs before it."
+  - "Using RANK when ties should produce one row."
+  - "Forgetting the default frame makes running totals include peers."
+
+follow_ups:
+  - "How would you compute a seven-day moving average of daily revenue?"
+  - "How do you find users' consecutive login streaks?"
+  - "Why can't you use a window function in WHERE?"
+
+questions:
+  - id: q1
+    prompt: "What are window functions? How would you get each customer's most recent order?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      A window function computes a value across a set of related rows but, unlike GROUP BY, keeps
+      every row. It uses OVER with PARTITION BY to define groups and ORDER BY to order within each.
+      For the latest order per customer: ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY
+      created_at DESC) in a CTE, then keep rows where it equals one, the same trick used to dedup.
+      ROW_NUMBER is unique, RANK gives ties the same number with gaps, DENSE_RANK without gaps.
+      LAG and LEAD read neighboring rows, and SUM over an ordered frame gives a running total or
+      moving average.
+
+  - id: q2
+    prompt: "Write the idea of a query for day-over-day revenue change."
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r2]
+    reference_answer: >
+      First aggregate revenue per day with GROUP BY date. Then on that result use LAG(revenue)
+      OVER (ORDER BY day) to get the previous day's revenue on each row, and compute revenue minus
+      the lagged value, or the ratio for a percentage. If there are several stores, add PARTITION
+      BY store so each store compares with its own previous day.
+
+sources:
+  - "PostgreSQL documentation: Window functions — https://www.postgresql.org/docs/current/tutorial-window.html"
+  - "Mode: SQL window functions tutorial — https://mode.com/sql-tutorial/sql-window-functions"
+  - "BigQuery: Window function calls — https://cloud.google.com/bigquery/docs/reference/standard-sql/window-function-calls"

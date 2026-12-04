@@ -396,15 +396,13 @@ final class BehavioralMixTests: XCTestCase {
 }
 
 final class TrackOutlineTests: XCTestCase {
-    func testOutlinedTracksHaveNoContentYet() throws {
+    func testEveryRoleHasContentToPractise() throws {
         let library = try ContentLibrary.bundled()
-        XCTAssertTrue(library.hasContent("backend"))
-        XCTAssertTrue(library.hasContent("ai-engineer"))
-        XCTAssertTrue(library.hasContent("frontend"))
-        XCTAssertTrue(library.hasContent("ios"))
-        XCTAssertTrue(library.hasContent("pm"))
-        XCTAssertNotNil(library.track("data"))
-        XCTAssertFalse(library.hasContent("data"))
+        for track in ["backend", "ai-engineer", "frontend", "ios", "data", "pm"] {
+            XCTAssertTrue(library.hasContent(track), track)
+            let domains = library.practiceDomains(for: track)
+            XCTAssertTrue(domains.contains { library.isBehavioral(domain: $0.id) }, "\(track) mixes in behavioral")
+        }
         XCTAssertFalse(library.hasContent("nope"))
     }
 }

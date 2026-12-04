@@ -1,0 +1,66 @@
+id: de-warehouse-lakehouse
+title: Warehouse, lake and lakehouse
+domain: de-storage
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Warehouses store structured, modeled data for fast SQL. Lakes store any data cheaply as files. Lakehouses add table formats to lake files so they behave like warehouse tables."
+  key_points:
+    - "Warehouse (Snowflake, BigQuery, Redshift): managed SQL, columnar, schema on write, great for BI."
+    - "Data lake (S3, GCS + Parquet): cheap object storage, any format, schema on read; risks becoming a swamp."
+    - "Lakehouse: open table formats (Iceberg, Delta, Hudi) add ACID transactions, schema evolution and time travel to lake files."
+    - "Separation of storage and compute lets each scale and be paid for independently."
+    - "Choose by workload: BI and SQL analysts, ML on raw files, cost at petabyte scale, vendor lock-in."
+    - "Many companies use both: lake for raw and ML, warehouse for curated marts."
+  example: "Clickstream lands as Parquet in S3 in Iceberg tables; Spark trains models on it, while curated marts serve dashboards in Snowflake."
+
+rubric:
+  - { id: r1, text: "Describes a warehouse: structured, SQL, schema on write", weight: 2, core: true, keywords: ["warehouse", "snowflake", "bigquery", "redshift", "schema on write"] }
+  - { id: r2, text: "Describes a lake: cheap object storage, any format, schema on read", weight: 2, core: true, keywords: ["lake", "object storage", "s3", "schema on read", "parquet"] }
+  - { id: r3, text: "Explains a lakehouse via table formats with ACID", weight: 3, core: true, keywords: ["lakehouse", "iceberg", "delta", "hudi", "acid", "table format"] }
+  - { id: r4, text: "Mentions separation of storage and compute", weight: 1, keywords: ["storage and compute", "separat", "scale independently"] }
+  - { id: r5, text: "Chooses by workload, cost or lock-in", weight: 2, keywords: ["workload", "cost", "lock-in", "machine learning", "ml", "bi"] }
+
+common_mistakes:
+  - "Dumping everything into a lake with no catalog or schema."
+  - "Thinking a lakehouse is a product rather than an architecture."
+  - "Choosing by hype rather than workload."
+
+follow_ups:
+  - "What problems does Iceberg solve compared with plain Parquet folders?"
+  - "How would you control warehouse costs?"
+  - "When would you keep data only in the lake?"
+
+questions:
+  - id: q1
+    prompt: "Explain the difference between a data warehouse, a data lake and a lakehouse."
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      A warehouse like Snowflake or BigQuery stores structured, modeled data with schema on write
+      and gives fast SQL for BI. A data lake stores any data cheaply as files in object storage
+      like S3, often Parquet, with schema on read; it's flexible but can become a swamp. A
+      lakehouse puts an open table format like Iceberg or Delta on top of lake files, adding ACID
+      transactions, schema evolution and time travel, so lake data behaves like warehouse tables.
+      All of them separate storage and compute. I'd choose by workload, cost and lock-in: SQL and
+      BI favor a warehouse, ML on raw files favors the lake.
+
+  - id: q2
+    prompt: "Your company wants to cut warehouse costs on years of raw event data. What would you suggest?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      Move rarely queried raw events to the lake as Parquet in object storage, which is much
+      cheaper, managed as Iceberg tables so they stay queryable with ACID and schema evolution.
+      Keep curated, frequently used marts in the warehouse. Many warehouses can query Iceberg
+      tables directly, so analysts still reach old data when needed, and cost drops for the bulk.
+
+sources:
+  - "Armbrust et al., Lakehouse: A New Generation of Open Platforms (CIDR 2021) — https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf"
+  - "Apache Iceberg documentation — https://iceberg.apache.org/docs/latest/"
+  - "Reis & Housley, Fundamentals of Data Engineering — https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/"

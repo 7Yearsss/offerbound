@@ -1,0 +1,68 @@
+id: de-spark-shuffles-skew
+title: Spark shuffles and data skew
+domain: de-processing
+level: [mid, senior]
+importance: 3
+prerequisites: [de-columnar-partitioning]
+status: draft
+
+card:
+  summary: "Spark splits work into tasks over partitions. Joins and aggregations need a shuffle, which moves data across the network, and skewed keys make one task do most of the work."
+  key_points:
+    - "Narrow transformations (map, filter) stay within a partition; wide ones (groupBy, join) shuffle."
+    - "Shuffles write and read data across the network and disk: the main cost in most jobs."
+    - "Broadcast join: send a small table to every executor and avoid shuffling the big one."
+    - "Skew: a few keys hold most rows, so one task runs for hours while others finish."
+    - "Fix skew with salting, splitting hot keys, or adaptive query execution (AQE) skew join."
+    - "Tune shuffle partitions; AQE can coalesce them."
+    - "Read the Spark UI: stages, task durations, shuffle read size, spills."
+  example: "A join stuck at 199/200 tasks had one customer with 40% of rows; enabling AQE skew join and broadcasting the small table cut it from 2 hours to 12 minutes."
+
+rubric:
+  - { id: r1, text: "Explains shuffles: wide transformations move data across the network", weight: 3, core: true, keywords: ["shuffle", "wide", "network", "narrow"] }
+  - { id: r2, text: "Explains data skew and its symptom", weight: 3, core: true, keywords: ["skew", "hot key", "one task", "straggler", "uneven"] }
+  - { id: r3, text: "Uses broadcast joins for small tables", weight: 2, keywords: ["broadcast", "small table"] }
+  - { id: r4, text: "Fixes skew: salting, AQE, splitting hot keys", weight: 2, keywords: ["salt", "aqe", "adaptive", "split"] }
+  - { id: r5, text: "Diagnoses with the Spark UI", weight: 1, keywords: ["spark ui", "stage", "task duration", "spill"] }
+
+common_mistakes:
+  - "Adding executors when one skewed task is the bottleneck."
+  - "Broadcasting a table too large for executor memory."
+  - "Calling collect() on a big dataset."
+
+follow_ups:
+  - "How does salting work, step by step?"
+  - "What does adaptive query execution change at runtime?"
+  - "How do you pick the number of shuffle partitions?"
+
+questions:
+  - id: q1
+    prompt: "A Spark job is stuck at 199 of 200 tasks for an hour. What's going on and how do you fix it?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r2, r1, r3, r4, r5]
+    reference_answer: >
+      That's classic data skew. A wide operation like a join or groupBy triggers a shuffle, which
+      sends all rows with the same key to one task, and a hot key with a huge share of rows makes
+      one straggler task run far longer than the others. I'd confirm in the Spark UI by looking at
+      task durations and shuffle read size in that stage. Fixes: if one side is small, use a
+      broadcast join and avoid the shuffle; enable adaptive query execution, AQE, which splits
+      skewed partitions; or salt the hot keys by adding a random suffix and aggregating in two
+      steps.
+
+  - id: q2
+    prompt: "What is a shuffle in Spark and why is it expensive?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3]
+    reference_answer: >
+      A shuffle redistributes data so rows with the same key end up in the same partition, needed
+      for wide transformations like groupBy, join and distinct. Narrow ones like filter don't need
+      it. It's expensive because data is serialized, written to disk and sent across the network
+      between executors. To avoid it, filter early, and use a broadcast join when one table is
+      small.
+
+sources:
+  - "Apache Spark: RDD programming guide, Shuffle operations — https://spark.apache.org/docs/latest/rdd-programming-guide.html#shuffle-operations"
+  - "Apache Spark: Performance tuning (AQE) — https://spark.apache.org/docs/latest/sql-performance-tuning.html"
+  - "Databricks: Skew join optimization — https://docs.databricks.com/en/optimizations/skew-join.html"
