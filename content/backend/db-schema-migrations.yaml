@@ -1,0 +1,66 @@
+id: db-schema-migrations
+title: Zero-downtime schema migrations
+domain: databases
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "During a deploy, old and new code run against the same database. Change the schema in backward-compatible steps (expand, migrate, contract) and watch out for locks on big tables."
+  key_points:
+    - "Versioned migrations in code (Flyway, Liquibase, Rails), applied by CI or at deploy."
+    - "Expand and contract: add new column, write both, backfill, switch reads, remove old."
+    - "Each step must work with both the old and new application version."
+    - "Renaming a column directly breaks running instances; do it as add, copy, drop."
+    - "Big tables: some ALTERs lock writes; use online tools or concurrent index creation."
+    - "Backfill in batches to avoid long transactions and replication lag."
+    - "Rolling back code must not need rolling back the schema."
+  example: "Renaming email to email_address took three deploys: add the new column and dual-write, backfill in batches, switch reads, then drop the old column a week later."
+
+rubric:
+  - { id: r1, text: "Uses versioned migrations in code", weight: 1, keywords: ["flyway", "liquibase", "versioned", "migration script", "migration tool"] }
+  - { id: r2, text: "Explains expand and contract", weight: 3, core: true, keywords: ["expand", "contract", "dual-write", "dual write", "write to both", "both columns"] }
+  - { id: r3, text: "Keeps every step compatible with old and new code", weight: 3, core: true, keywords: ["backward compatible", "backward-compatible", "old and new", "old code", "both versions"] }
+  - { id: r4, text: "Avoids locks: online tools, concurrent indexes, batched backfills", weight: 2, keywords: ["lock", "concurrently", "batches", "batch", "online"] }
+  - { id: r5, text: "Plans rollback", weight: 1, keywords: ["roll back", "rollback", "revert"] }
+
+common_mistakes:
+  - "Renaming a column in one deploy."
+  - "Backfilling millions of rows in one transaction."
+  - "Adding an index that locks writes on a busy table."
+
+follow_ups:
+  - "How do you add a NOT NULL column to a huge table?"
+  - "How do you roll back a migration that already ran?"
+  - "Who runs migrations: the app at startup or a separate job?"
+
+questions:
+  - id: q1
+    prompt: "How do you rename a column in a production database without downtime?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r2, r3, r4, r1, r5]
+    reference_answer: >
+      Not in one step, because during the deploy old code still reads the old column. I'd use
+      expand and contract across several versioned Flyway migrations. Expand: add the new column and
+      deploy code that writes to both. Backfill existing rows in batches so there are no long locks.
+      Then switch reads to the new column. Contract: once no running code uses the old column, drop
+      it. Every step is backward compatible with the old and new code, so I can roll back the
+      application at any point without touching the schema.
+
+  - id: q2
+    prompt: "A migration that added an index froze the app for ten minutes. What happened?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r3]
+    reference_answer: >
+      Creating the index took a lock that blocked writes on a big table for the whole build, so
+      requests piled up. In Postgres I'd create indexes concurrently, which doesn't block writes, and
+      use online schema change tools in MySQL. Large backfills should run in batches. Migrations
+      should be backward compatible and reviewed for locking before they reach production.
+
+sources:
+  - "Martin Fowler: Evolutionary Database Design — https://martinfowler.com/articles/evodb.html"
+  - "PostgreSQL documentation: CREATE INDEX CONCURRENTLY — https://www.postgresql.org/docs/current/sql-createindex.html"
+  - "Stripe: Online migrations at scale — https://stripe.com/blog/online-migrations"

@@ -13,9 +13,9 @@ domains:
       - { id: db-indexing-query-plans, priority: p0, status: draft }
       - { id: db-locking-optimistic-pessimistic, priority: p0, status: draft }
       - { id: db-replication-read-replicas, priority: p0, status: draft }
-      - { id: db-sharding-partitioning, priority: p1, status: todo }
+      - { id: db-sharding-partitioning, priority: p1, status: draft }
       - { id: db-sql-vs-nosql, priority: p0, status: draft }
-      - { id: db-schema-migrations, priority: p1, status: todo }
+      - { id: db-schema-migrations, priority: p1, status: draft }
 
   - id: caching
     title: Caching
@@ -23,7 +23,7 @@ domains:
       - { id: cache-patterns-aside-through, priority: p0, status: draft }
       - { id: cache-consistency-invalidation, priority: p0, status: draft }
       - { id: cache-stampede-hot-keys, priority: p0, status: draft }
-      - { id: cache-eviction-ttl, priority: p1, status: todo }
+      - { id: cache-eviction-ttl, priority: p1, status: draft }
 
   - id: messaging
     title: Messaging & async processing
@@ -31,7 +31,7 @@ domains:
       - { id: mq-delivery-semantics, priority: p0, status: draft }
       - { id: mq-idempotent-consumers, priority: p0, status: draft }
       - { id: mq-ordering-partitioning, priority: p0, status: draft }
-      - { id: mq-dead-letter-queues, priority: p1, status: todo }
+      - { id: mq-dead-letter-queues, priority: p1, status: draft }
       - { id: mq-transactional-outbox, priority: p0, status: draft }
 
   - id: resilience
@@ -41,15 +41,15 @@ domains:
       - { id: resilience-timeouts-deadlines, priority: p0, status: draft }
       - { id: resilience-circuit-breakers, priority: p0, status: draft }
       - { id: resilience-rate-limiting, priority: p0, status: draft }
-      - { id: resilience-backpressure-load-shedding, priority: p1, status: todo }
+      - { id: resilience-backpressure-load-shedding, priority: p1, status: draft }
 
   - id: distributed
     title: Distributed systems
     points:
       - { id: dist-cap-consistency-models, priority: p0, status: draft }
       - { id: dist-distributed-transactions-saga, priority: p0, status: draft }
-      - { id: dist-consensus-leader-election, priority: p1, status: todo }
-      - { id: dist-distributed-locks, priority: p1, status: todo }
+      - { id: dist-consensus-leader-election, priority: p1, status: draft }
+      - { id: dist-distributed-locks, priority: p1, status: draft }
 
   - id: api
     title: API design
@@ -57,14 +57,14 @@ domains:
       - { id: api-rest-design, priority: p0, status: draft }
       - { id: api-pagination, priority: p0, status: draft }
       - { id: api-idempotency-keys, priority: p0, status: draft }
-      - { id: api-versioning, priority: p1, status: todo }
+      - { id: api-versioning, priority: p1, status: draft }
 
   - id: concurrency
     title: Concurrency
     points:
       - { id: conc-race-conditions-locks, priority: p0, status: draft }
       - { id: conc-deadlocks, priority: p0, status: draft }
-      - { id: conc-thread-pools-async, priority: p1, status: todo }
+      - { id: conc-thread-pools-async, priority: p1, status: draft }
 
   - id: networking
     title: Networking & the web

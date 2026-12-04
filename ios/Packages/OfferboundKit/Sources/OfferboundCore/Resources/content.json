@@ -165,7 +165,7 @@
       {
        "id": "db-sharding-partitioning",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "db-sql-vs-nosql",
@@ -175,7 +175,7 @@
       {
        "id": "db-schema-migrations",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -201,7 +201,7 @@
       {
        "id": "cache-eviction-ttl",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -227,7 +227,7 @@
       {
        "id": "mq-dead-letter-queues",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "mq-transactional-outbox",
@@ -263,7 +263,7 @@
       {
        "id": "resilience-backpressure-load-shedding",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -284,12 +284,12 @@
       {
        "id": "dist-consensus-leader-election",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "dist-distributed-locks",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -315,7 +315,7 @@
       {
        "id": "api-versioning",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -336,7 +336,7 @@
       {
        "id": "conc-thread-pools-async",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -1811,6 +1811,133 @@
       "r2"
      ],
      "referenceAnswer": "PUT replaces the resource at a known URL with what you send, so sending it twice leaves the same state: it's idempotent. PATCH sends a partial change; it can be idempotent, like setting a field, or not, like 'add one to a counter'. POST creates something or triggers an action, and sending it twice usually creates two things, so it isn't idempotent. It matters for retries: clients and proxies can safely retry idempotent requests after a timeout, but retrying a POST can double-charge or double-create, which is why payment APIs add idempotency keys to POST."
+    }
+   ]
+  },
+  {
+   "id": "api-versioning",
+   "track": "backend",
+   "title": "API versioning and evolution",
+   "domain": "api",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Clients you don't control keep calling old API shapes for years. Evolve APIs with additive, backward-compatible changes, and version only when you must break them.",
+    "keyPoints": [
+     "Backward-compatible: adding fields, endpoints, optional parameters.",
+     "Breaking: removing or renaming fields, changing types or meaning, new required inputs.",
+     "Clients must ignore unknown fields (tolerant reader).",
+     "Versioning styles: URL path (/v2), header, or date-based versions (Stripe).",
+     "Deprecate with notice, Deprecation and Sunset headers, and usage metrics per version.",
+     "Mobile apps make old versions live for years.",
+     "Contract tests and schemas (OpenAPI) catch accidental breaks."
+    ],
+    "example": "Adding a currency field was additive; changing price from cents to decimal shipped as a new version while v1 kept working for 18 months for old app installs."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Distinguishes additive from breaking changes",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "backward compatible",
+      "backward-compatible",
+      "additive",
+      "breaking change",
+      "adding a field",
+      "new field"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names versioning styles: path, header, date",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "/v2",
+      "v1",
+      "url path",
+      "header",
+      "date-based"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Deprecates with notice, sunset and usage tracking",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "deprecat",
+      "sunset",
+      "notice",
+      "usage metrics",
+      "migrate"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions tolerant readers or long-lived mobile clients",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "tolerant reader",
+      "ignore unknown",
+      "mobile",
+      "old app"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Catches breaks with contract tests or schemas",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "contract test",
+      "openapi",
+      "schema"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Renaming a field in place.",
+    "Creating v2 for every small change.",
+    "Shutting down an old version without knowing who uses it."
+   ],
+   "followUps": [
+    "How long would you keep v1 running?",
+    "How do you handle versioning for a mobile app's backend?",
+    "How does GraphQL change the versioning story?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you evolve a public API without breaking clients?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I prefer additive, backward-compatible changes: adding a new field, endpoint or optional parameter, and clients follow the tolerant reader rule of ignoring unknown fields. A breaking change, like renaming a field or changing its meaning, gets a new version, in the URL path like /v2 or a header, while v1 keeps running, which matters for mobile apps that stay installed for years. I deprecate old versions with notice and Sunset headers, watch usage metrics per version, and help clients migrate. An OpenAPI schema with contract tests in CI catches accidental breaks."
+    },
+    {
+     "id": "q2",
+     "prompt": "Is adding a required field to a request a breaking change?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "Yes. Existing clients don't send it, so their requests start failing: that's a breaking change. To make it backward compatible, add it as optional with a sensible default, and only require it in a new version, with a deprecation notice and time for clients to migrate."
     }
    ]
   },
@@ -3390,6 +3517,136 @@
    ]
   },
   {
+   "id": "cache-eviction-ttl",
+   "track": "backend",
+   "title": "Cache eviction and TTL",
+   "domain": "caching",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "A cache is limited memory, so something must leave: eviction policies decide what, and TTLs decide when data is too old to trust. Watch for stampedes when popular keys expire.",
+    "keyPoints": [
+     "LRU evicts the least recently used; LFU the least frequently used; Redis offers allkeys-lru and others.",
+     "TTL bounds staleness; pick it from how stale the data may be.",
+     "Add jitter to TTLs so keys don't expire at the same moment.",
+     "Cache stampede: a hot key expires and thousands of requests hit the database at once.",
+     "Prevent it with a lock or single-flight per key, early refresh, or serving stale while refreshing.",
+     "Monitor hit rate, evictions and memory.",
+     "Negative caching stores 'not found' briefly to protect against repeated misses."
+    ],
+    "example": "The homepage key expired every hour and 5,000 requests hit the database together; single-flight refresh plus 10% TTL jitter removed the spikes."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains eviction policies like LRU and LFU",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "lru",
+      "lfu",
+      "least recently",
+      "least frequently",
+      "evict"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses TTLs from acceptable staleness",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "ttl",
+      "time to live",
+      "expire",
+      "stale"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains cache stampede",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "stampede",
+      "thundering herd",
+      "dogpile",
+      "same moment",
+      "all at once"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prevents stampedes: locks, single-flight, jitter, early refresh",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "single-flight",
+      "single flight",
+      "jitter",
+      "early refresh",
+      "mutex",
+      "one request"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Monitors hit rate or uses negative caching",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "hit rate",
+      "hit ratio",
+      "negative caching",
+      "evictions"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Every key with the same TTL.",
+    "No protection when a hot key expires.",
+    "Not watching evictions until the hit rate collapses."
+   ],
+   "followUps": [
+    "How would you pick a TTL for product prices?",
+    "When is LFU better than LRU?",
+    "How do you implement single-flight across many servers?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you choose eviction and expiry for a cache, and what can go wrong when keys expire?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Eviction decides what leaves when memory is full: LRU evicts the least recently used keys, LFU the least frequently used, which suits stable hot sets. The TTL decides when to expire, based on how stale the data is allowed to be. The danger is a cache stampede: a hot key expires and thousands of requests hit the database all at once. To prevent it I add jitter to TTLs, use single-flight so only one request rebuilds a key while others wait or get the stale value, and refresh popular keys early. I monitor the hit rate and evictions."
+    },
+    {
+     "id": "q2",
+     "prompt": "Every hour the database CPU spikes for a few seconds. Caching is in place. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4",
+      "r2"
+     ],
+     "referenceAnswer": "Probably many keys share the same one-hour TTL and expire at the same moment, or one hot key expires and every request misses together, a stampede. I'd add random jitter to the TTLs so expiry spreads out, and use a lock or single-flight per key so one request rebuilds it while the rest are served the stale value."
+    }
+   ]
+  },
+  {
    "id": "cache-patterns-aside-through",
    "track": "backend",
    "title": "Caching patterns",
@@ -3949,6 +4206,134 @@
    ]
   },
   {
+   "id": "conc-thread-pools-async",
+   "track": "backend",
+   "title": "Thread pools and async I/O",
+   "domain": "concurrency",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Servers spend most time waiting on I/O. Thread-per-request wastes threads while waiting; async I/O and virtual threads let few OS threads serve many requests. Size pools by the kind of work.",
+    "keyPoints": [
+     "CPU-bound pools: about one thread per core.",
+     "I/O-bound pools: more threads, roughly cores × (1 + wait time / compute time).",
+     "Bounded pools and queues; reject or apply backpressure when full.",
+     "Blocking calls inside an event loop (Node, Netty) stall every request on it.",
+     "Async/await or reactive code frees the thread while waiting.",
+     "Java virtual threads make blocking code cheap again; avoid pinning with synchronized.",
+     "Separate pools per dependency (bulkheads) so one slow call can't take everything."
+    ],
+    "example": "A Spring service on 200 platform threads saturated at 200 concurrent slow calls; switching to virtual threads served 5,000 concurrent requests on the same machine."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Sizes pools differently for CPU-bound and I/O-bound work",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cpu-bound",
+      "cpu bound",
+      "i/o-bound",
+      "io-bound",
+      "per core",
+      "number of cores"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains thread-per-request waste and async I/O",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "thread per request",
+      "thread-per-request",
+      "async",
+      "non-blocking",
+      "event loop",
+      "waiting"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Bounds pools and queues",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "bounded",
+      "unbounded",
+      "reject",
+      "backpressure"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Warns against blocking an event loop",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "block the event loop",
+      "blocking call",
+      "stall",
+      "blocks the loop"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions virtual threads or bulkheads",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "virtual thread",
+      "loom",
+      "bulkhead",
+      "separate pool"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "One giant unbounded thread pool for everything.",
+    "Blocking database calls inside a Node or Netty event loop.",
+    "CPU-heavy work on an I/O pool."
+   ],
+   "followUps": [
+    "How do virtual threads differ from async/await?",
+    "What is thread pinning?",
+    "How would you size a pool for a service calling a 200 ms API?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you size thread pools for a backend service, and when would you use async I/O?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "It depends on the work. CPU-bound work needs about one thread per core, more just adds switching. I/O-bound work spends most time waiting, so it needs more threads, roughly cores times one plus wait over compute. Thread per request wastes a thread while it's waiting, so at high concurrency async non-blocking I/O, an event loop, serves many requests with few threads, but a blocking call inside it stalls everything. In Java, virtual threads give that scale with plain blocking code. Pools and queues must be bounded, with a separate pool per slow dependency as a bulkhead."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our Node.js API becomes unresponsive whenever one endpoint runs. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r2"
+     ],
+     "referenceAnswer": "Node runs JavaScript on a single event loop. That endpoint probably makes a blocking call, like synchronous file I/O or a heavy CPU computation, which stalls the loop, so no other request can run until it finishes. The fix: use the async non-blocking API for I/O, and move CPU-heavy work to a worker thread or another service."
+    }
+   ]
+  },
+  {
    "id": "db-indexing-query-plans",
    "track": "backend",
    "title": "Indexes and query plans",
@@ -4396,6 +4781,265 @@
       "r6"
      ],
      "referenceAnswer": "With asynchronous replication the primary commits and returns right away, and replicas catch up afterwards. Writes are fast, but replicas lag, and if the primary dies, any writes that hadn't shipped are lost when you promote a replica. With synchronous replication the primary waits until at least one replica confirms before acknowledging, so a confirmed write survives losing the primary, but every write pays a network round trip, and if the synchronous replica is down, writes can stall. A common middle ground is one synchronous replica nearby for durability and the rest asynchronous for reads."
+    }
+   ]
+  },
+  {
+   "id": "db-schema-migrations",
+   "track": "backend",
+   "title": "Zero-downtime schema migrations",
+   "domain": "databases",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "During a deploy, old and new code run against the same database. Change the schema in backward-compatible steps (expand, migrate, contract) and watch out for locks on big tables.",
+    "keyPoints": [
+     "Versioned migrations in code (Flyway, Liquibase, Rails), applied by CI or at deploy.",
+     "Expand and contract: add new column, write both, backfill, switch reads, remove old.",
+     "Each step must work with both the old and new application version.",
+     "Renaming a column directly breaks running instances; do it as add, copy, drop.",
+     "Big tables: some ALTERs lock writes; use online tools or concurrent index creation.",
+     "Backfill in batches to avoid long transactions and replication lag.",
+     "Rolling back code must not need rolling back the schema."
+    ],
+    "example": "Renaming email to email_address took three deploys: add the new column and dual-write, backfill in batches, switch reads, then drop the old column a week later."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses versioned migrations in code",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "flyway",
+      "liquibase",
+      "versioned",
+      "migration script",
+      "migration tool"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains expand and contract",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "expand",
+      "contract",
+      "dual-write",
+      "dual write",
+      "write to both",
+      "both columns"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Keeps every step compatible with old and new code",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "backward compatible",
+      "backward-compatible",
+      "old and new",
+      "old code",
+      "both versions"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Avoids locks: online tools, concurrent indexes, batched backfills",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "lock",
+      "concurrently",
+      "batches",
+      "batch",
+      "online"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Plans rollback",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "roll back",
+      "rollback",
+      "revert"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Renaming a column in one deploy.",
+    "Backfilling millions of rows in one transaction.",
+    "Adding an index that locks writes on a busy table."
+   ],
+   "followUps": [
+    "How do you add a NOT NULL column to a huge table?",
+    "How do you roll back a migration that already ran?",
+    "Who runs migrations: the app at startup or a separate job?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you rename a column in a production database without downtime?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4",
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "Not in one step, because during the deploy old code still reads the old column. I'd use expand and contract across several versioned Flyway migrations. Expand: add the new column and deploy code that writes to both. Backfill existing rows in batches so there are no long locks. Then switch reads to the new column. Contract: once no running code uses the old column, drop it. Every step is backward compatible with the old and new code, so I can roll back the application at any point without touching the schema."
+    },
+    {
+     "id": "q2",
+     "prompt": "A migration that added an index froze the app for ten minutes. What happened?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r3"
+     ],
+     "referenceAnswer": "Creating the index took a lock that blocked writes on a big table for the whole build, so requests piled up. In Postgres I'd create indexes concurrently, which doesn't block writes, and use online schema change tools in MySQL. Large backfills should run in batches. Migrations should be backward compatible and reviewed for locking before they reach production."
+    }
+   ]
+  },
+  {
+   "id": "db-sharding-partitioning",
+   "track": "backend",
+   "title": "Sharding and partitioning",
+   "domain": "databases",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "When one database can't hold the data or the write load, split it. Partitioning splits a table inside one database; sharding spreads data across databases by a shard key, and the key choice decides everything.",
+    "keyPoints": [
+     "Try first: indexes, read replicas, vertical scaling, archiving old data.",
+     "Partitioning: one table split by range or hash inside one database; prunes scans, eases deletion.",
+     "Sharding: rows spread across independent databases by a shard key.",
+     "A good shard key spreads load evenly and keeps most queries on one shard (tenant ID, user ID).",
+     "Hash sharding spreads evenly; range sharding keeps ranges together but creates hot spots.",
+     "Costs: cross-shard queries and joins, distributed transactions, rebalancing.",
+     "Consistent hashing or many virtual shards make rebalancing cheaper."
+    ],
+    "example": "A SaaS app sharded by tenant ID across 16 databases; one huge tenant got its own shard, and cross-tenant reports moved to the warehouse."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Tries simpler options first: indexes, replicas, scaling up",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "read replica",
+      "replica",
+      "index",
+      "vertical",
+      "scale up",
+      "archive"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Distinguishes partitioning within a database from sharding across databases",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "partition",
+      "sharding",
+      "shard",
+      "across databases",
+      "multiple databases"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Chooses a shard key that spreads load and keeps queries local",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "shard key",
+      "partition key",
+      "tenant id",
+      "user id",
+      "evenly",
+      "hot spot",
+      "hotspot"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Names costs: cross-shard queries, transactions, rebalancing",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "cross-shard",
+      "cross shard",
+      "rebalanc",
+      "join",
+      "distributed transaction"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses consistent hashing or virtual shards",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "consistent hashing",
+      "virtual shard",
+      "logical shard",
+      "hash ring"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Sharding before trying indexes and replicas.",
+    "Sharding by a timestamp, sending all writes to one shard.",
+    "Ignoring queries that will now span every shard."
+   ],
+   "followUps": [
+    "One tenant is ten times bigger than the rest. What do you do?",
+    "How do you move to more shards without downtime?",
+    "How do you run a report across all shards?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our main database is running out of capacity. How would you shard it?",
+     "difficulty": 3,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I'd check simpler options: missing indexes, a read replica for read traffic, scaling up, archiving old data, and partitioning big tables inside the database. If writes or size still exceed one machine, I'd shard across databases. The shard key matters most: it should spread load evenly and keep most queries on one shard, so for a SaaS product the tenant ID; a timestamp would create a hot spot. The costs are cross-shard queries and joins, no simple distributed transaction, and rebalancing, so I'd use many logical shards mapped to fewer databases, or consistent hashing, to move data more easily."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between partitioning and sharding?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Partitioning splits one table into pieces inside a single database, by range like month or by hash, so queries can skip partitions and old data is easy to drop. Sharding spreads rows across multiple databases, each on its own machine, by a shard key, to scale beyond one server. Both depend on choosing a key that spreads the data evenly and matches how it's queried."
     }
    ]
   },
@@ -6505,6 +7149,263 @@
       "r5"
      ],
      "referenceAnswer": "With three replicas, if every write must be acknowledged by W nodes and every read asks R nodes, then when R plus W is more than three, any read set overlaps any write set in at least one node, so the read sees the latest value and picks the newest version. A common choice is W equals two and R equals two: you tolerate one node being down for both reads and writes. If you want fast reads you could do W three and R one, but then any single node failure blocks writes. There are caveats: concurrent writes and sloppy quorums can still give surprises, so it's not full linearizability without more work."
+    }
+   ]
+  },
+  {
+   "id": "dist-consensus-leader-election",
+   "track": "backend",
+   "title": "Consensus and leader election",
+   "domain": "distributed",
+   "levels": [
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Consensus lets a group of nodes agree on a value, like who the leader is or the order of writes, even when some fail. Raft does it with elected leaders, terms and majority quorums.",
+    "keyPoints": [
+     "Why: replicated state needs one agreed order of changes despite crashes and network splits.",
+     "Raft: a leader per term; followers vote; a candidate needs a majority.",
+     "Writes commit when a majority has them in their log.",
+     "Majority quorums mean a cluster of 2f+1 nodes tolerates f failures.",
+     "Split brain is prevented because two majorities always overlap.",
+     "Use etcd, ZooKeeper or Consul rather than implementing it.",
+     "Old leaders must be fenced with terms or fencing tokens."
+    ],
+    "example": "A three-node etcd cluster keeps working when one node dies; when the network splits two against one, only the side with two nodes can elect a leader."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains what consensus is for: agreeing despite failures",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "agree",
+      "consensus",
+      "replicat",
+      "despite failures",
+      "crash"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes Raft or Paxos: leader, terms, votes",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "raft",
+      "paxos",
+      "leader",
+      "term",
+      "vote",
+      "candidate"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains majority quorums and failure tolerance",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "majority",
+      "quorum",
+      "2f+1",
+      "three nodes",
+      "five nodes"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains split brain prevention or fencing",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "split brain",
+      "split-brain",
+      "fencing",
+      "overlap",
+      "partition"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses etcd, ZooKeeper or Consul instead of building it",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "etcd",
+      "zookeeper",
+      "consul"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Running a two-node cluster and expecting it to survive a failure.",
+    "Implementing leader election with a timestamp in a database row.",
+    "Ignoring the old leader that still thinks it leads."
+   ],
+   "followUps": [
+    "Why use an odd number of nodes?",
+    "What happens to writes during a leader election?",
+    "How does a fencing token help?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does a distributed system elect a leader safely?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "It uses consensus, so nodes agree on one leader despite crashes and network partitions. In Raft, time is divided into terms. If followers stop hearing from the leader, one becomes a candidate, increments the term and asks for votes; it wins with a majority. Writes commit once a majority has them. Because two majorities always overlap, there can't be two leaders in the same term, which prevents split brain; with three nodes the cluster survives one failure, with five, two. A deposed leader is fenced by the higher term. In practice I'd use etcd or ZooKeeper rather than build it."
+    },
+    {
+     "id": "q2",
+     "prompt": "Why do consensus clusters usually have three or five nodes?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Decisions need a majority quorum. With three nodes the majority is two, so one can fail; with five, three, so two can fail; 2f+1 nodes tolerate f failures. An even number adds no tolerance: four nodes still only survive one failure, and a network split two against two leaves no majority at all. The overlap between majorities is what prevents split brain."
+    }
+   ]
+  },
+  {
+   "id": "dist-distributed-locks",
+   "track": "backend",
+   "title": "Distributed locks",
+   "domain": "distributed",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "dist-consensus-leader-election"
+   ],
+   "card": {
+    "summary": "A distributed lock makes one process at a time do something across machines. Locks expire and processes pause, so correctness needs fencing tokens, and often a database constraint is the better tool.",
+    "keyPoints": [
+     "Use: one cron run, one worker per job, one writer to a resource.",
+     "Redis SET key value NX PX ttl gives a simple lease; release only if the value is yours.",
+     "Leases expire: a GC pause or slow network means two holders can overlap.",
+     "Fencing tokens: an increasing number with each lock; the resource rejects older tokens.",
+     "For correctness, use a consensus store (etcd, ZooKeeper) or the database itself.",
+     "Often simpler: unique constraints, SELECT ... FOR UPDATE, idempotent operations.",
+     "Distinguish efficiency locks (duplicate work is fine) from correctness locks."
+    ],
+    "example": "A nightly billing job took a Redis lease; a 40-second GC pause let a second instance start. Adding a fencing token checked by the billing table stopped double charges."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the use and a lease-based lock with TTL",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "lease",
+      "setnx",
+      "nx",
+      "ttl",
+      "expire",
+      "only one"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains why expiry plus pauses breaks mutual exclusion",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "gc pause",
+      "pause",
+      "two holders",
+      "overlap",
+      "both think"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses fencing tokens",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "fencing",
+      "token",
+      "monotonic",
+      "increasing number"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prefers consensus stores or database constraints for correctness",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "etcd",
+      "zookeeper",
+      "unique constraint",
+      "for update",
+      "database lock"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Distinguishes efficiency from correctness locks",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "efficiency",
+      "correctness",
+      "duplicate work"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Deleting a lock that another process now holds.",
+    "Assuming a Redis lock guarantees exclusive access.",
+    "Using a lock where a unique constraint would do."
+   ],
+   "followUps": [
+    "What's the problem with Redlock?",
+    "How long should the lease be?",
+    "How would you make the job safe without any lock?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you make sure only one instance runs a scheduled job at a time?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First decide if it's an efficiency lock, where an occasional duplicate run is fine, or a correctness lock. For efficiency, a Redis lease is enough: SET with NX and a TTL, so only one instance gets it, released only if the value is still ours. For correctness that's not safe: a GC pause or slow network can outlast the TTL, so two holders overlap. Then I'd add a fencing token, an increasing number checked by the resource, or rely on the database: a unique constraint on the job run, or a row lock with FOR UPDATE, or etcd."
+    },
+    {
+     "id": "q2",
+     "prompt": "Two workers both thought they held the lock and processed the same payment. How?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "The first worker's lease expired while it was paused, for example a long GC pause, so the lock was handed to the second worker while the first still believed it held it. Both think they're the owner. The fix is a fencing token: each grant gets an increasing number, and the payment write is rejected if it carries an older token. Better still, a unique constraint on the payment makes a duplicate impossible."
     }
    ]
   },
@@ -12331,6 +13232,134 @@
    ]
   },
   {
+   "id": "mq-dead-letter-queues",
+   "track": "backend",
+   "title": "Retries and dead-letter queues",
+   "domain": "messaging",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "mq-idempotent-consumers"
+   ],
+   "card": {
+    "summary": "Some messages will fail. Retry transient failures with backoff, and move messages that keep failing to a dead-letter queue so one bad message can't block the rest.",
+    "keyPoints": [
+     "Transient errors (timeouts) deserve retries; permanent ones (invalid payload) don't.",
+     "Retry with exponential backoff and a maximum attempt count.",
+     "Poison message: fails every time and blocks or loops forever without a limit.",
+     "After max attempts, move it to a dead-letter queue with the error and context.",
+     "Alert on DLQ depth; inspect, fix the bug, then redrive messages.",
+     "Consumers must be idempotent, because retries and redrives repeat work.",
+     "Ordered streams: a failing message blocks its partition; park it and continue carefully."
+    ],
+    "example": "An order message with a malformed address failed five times and went to the DLQ with the error; an alert fired, the parser was fixed, and the message was redriven."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Separates transient from permanent failures",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "transient",
+      "permanent",
+      "invalid",
+      "temporary",
+      "won't succeed"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Retries with backoff and a maximum",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "backoff",
+      "max attempts",
+      "maximum",
+      "retry limit",
+      "retries"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Moves repeatedly failing messages to a dead-letter queue",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dead-letter",
+      "dead letter",
+      "dlq",
+      "poison"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Monitors the DLQ and redrives after a fix",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "redrive",
+      "replay",
+      "alert",
+      "inspect",
+      "reprocess"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Keeps consumers idempotent",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "idempoten",
+      "duplicate",
+      "dedup"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Infinite retries on a message that can never succeed.",
+    "A DLQ nobody looks at.",
+    "Redriving without making the consumer idempotent."
+   ],
+   "followUps": [
+    "How do you handle failures in an ordered Kafka partition?",
+    "What would you store alongside a dead-lettered message?",
+    "How do you redrive 10,000 messages safely?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you handle messages that fail processing?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First separate transient failures, like a timeout to a dependency, from permanent ones, like an invalid payload that will never succeed. Transient ones get retries with exponential backoff up to a maximum number of attempts. After that, or immediately for permanent errors, the message goes to a dead-letter queue with the error and context, so a poison message can't block the rest. An alert fires on DLQ depth; we inspect, fix the bug and redrive the messages. Since retries and redrives repeat work, the consumer must be idempotent."
+    },
+    {
+     "id": "q2",
+     "prompt": "One bad message is stuck in a retry loop and the queue is backing up. What do you do?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r2"
+     ],
+     "referenceAnswer": "It's a poison message being retried forever. Short term, move it aside to a dead-letter queue so the rest flow again. Long term, configure a retry limit with backoff, after which failed messages go to the DLQ automatically with their error, so one bad message can never block the consumer again."
+    }
+   ]
+  },
+  {
    "id": "mq-delivery-semantics",
    "track": "backend",
    "title": "Delivery guarantees",
@@ -15912,6 +16941,135 @@
       "r5"
      ],
      "referenceAnswer": "First I measure where time goes: latency per query, whether the index fits in memory, and current recall@k against an exact baseline on a sample. If it's an HNSW graph that no longer fits in memory, I'd add quantization or shard it. I'd tune search parameters like ef_search or nprobe on IVF clusters while watching recall. I'd also check filters: a selective metadata filter can make the graph search do far more work, so partitioning by tenant may help."
+    }
+   ]
+  },
+  {
+   "id": "resilience-backpressure-load-shedding",
+   "track": "backend",
+   "title": "Backpressure and load shedding",
+   "domain": "resilience",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "resilience-timeouts-deadlines"
+   ],
+   "card": {
+    "summary": "When load exceeds capacity, a system that accepts everything fails for everyone. Bound every buffer, push back on producers, and reject excess work early so the rest is served well.",
+    "keyPoints": [
+     "Unbounded buffers turn overload into ever-growing latency and memory exhaustion.",
+     "Backpressure: a slow consumer signals producers to slow down (bounded buffers, flow control).",
+     "Load shedding: reject requests early with 429 or 503 when over capacity.",
+     "Shed by priority: keep checkouts, drop background or low-value traffic first.",
+     "Rate limiting per client protects against one noisy caller.",
+     "Adaptive concurrency limits adjust to measured latency.",
+     "Clients should retry with backoff and jitter to avoid retry storms."
+    ],
+    "example": "During a sale, the API shed recommendation requests with 503 when in-flight requests passed a limit, keeping checkout latency under 300 ms."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains why accepting everything fails: unbounded buffers, latency",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "unbounded",
+      "bounded",
+      "buffer",
+      "overload",
+      "memory"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains backpressure: slowing producers",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "backpressure",
+      "back pressure",
+      "flow control",
+      "slow down"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Sheds load early with 429/503",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "load shedding",
+      "shed",
+      "reject",
+      "429",
+      "503"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prioritizes important traffic or rate limits clients",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "priority",
+      "prioritiz",
+      "rate limit",
+      "critical",
+      "noisy"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Prevents retry storms with backoff and jitter or adaptive limits",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "retry storm",
+      "jitter",
+      "adaptive",
+      "concurrency limit"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Unbounded thread pools and in-memory buffers.",
+    "Shedding after doing most of the work.",
+    "Clients retrying immediately on 503."
+   ],
+   "followUps": [
+    "How do you decide the limit for in-flight requests?",
+    "Which requests would you drop first in an e-commerce API?",
+    "How does backpressure work in a streaming pipeline?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Your service gets five times its normal traffic. How do you keep it from falling over?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "If it accepts everything, unbounded buffers grow, latency climbs for every request, and eventually memory runs out, so it fails for everyone. Every buffer and pool must be bounded. Internally, backpressure slows producers when consumers fall behind. At the edge, load shedding rejects excess requests early with 503 or 429, before doing work. I'd prioritize: keep checkout and login, shed background and low-value traffic first, and rate limit noisy clients. An adaptive concurrency limit can follow measured latency, and clients retry with backoff and jitter to avoid a retry storm."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between backpressure and load shedding?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Backpressure slows the producer down: a bounded buffer fills up and the producer has to wait, like flow control in a stream, so no work is lost. Load shedding drops work: when the service is over capacity it rejects requests early with a 503 so the requests it accepts are served quickly. Backpressure fits internal pipelines; shedding fits user-facing APIs where waiting is worse than failing fast."
     }
    ]
   },

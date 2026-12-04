@@ -1,0 +1,67 @@
+id: conc-thread-pools-async
+title: Thread pools and async I/O
+domain: concurrency
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Servers spend most time waiting on I/O. Thread-per-request wastes threads while waiting; async I/O and virtual threads let few OS threads serve many requests. Size pools by the kind of work."
+  key_points:
+    - "CPU-bound pools: about one thread per core."
+    - "I/O-bound pools: more threads, roughly cores × (1 + wait time / compute time)."
+    - "Bounded pools and queues; reject or apply backpressure when full."
+    - "Blocking calls inside an event loop (Node, Netty) stall every request on it."
+    - "Async/await or reactive code frees the thread while waiting."
+    - "Java virtual threads make blocking code cheap again; avoid pinning with synchronized."
+    - "Separate pools per dependency (bulkheads) so one slow call can't take everything."
+  example: "A Spring service on 200 platform threads saturated at 200 concurrent slow calls; switching to virtual threads served 5,000 concurrent requests on the same machine."
+
+rubric:
+  - { id: r1, text: "Sizes pools differently for CPU-bound and I/O-bound work", weight: 3, core: true, keywords: ["cpu-bound", "cpu bound", "i/o-bound", "io-bound", "per core", "number of cores"] }
+  - { id: r2, text: "Explains thread-per-request waste and async I/O", weight: 3, core: true, keywords: ["thread per request", "thread-per-request", "async", "non-blocking", "event loop", "waiting"] }
+  - { id: r3, text: "Bounds pools and queues", weight: 1, keywords: ["bounded", "unbounded", "reject", "backpressure"] }
+  - { id: r4, text: "Warns against blocking an event loop", weight: 2, keywords: ["block the event loop", "blocking call", "stall", "blocks the loop"] }
+  - { id: r5, text: "Mentions virtual threads or bulkheads", weight: 1, keywords: ["virtual thread", "loom", "bulkhead", "separate pool"] }
+
+common_mistakes:
+  - "One giant unbounded thread pool for everything."
+  - "Blocking database calls inside a Node or Netty event loop."
+  - "CPU-heavy work on an I/O pool."
+
+follow_ups:
+  - "How do virtual threads differ from async/await?"
+  - "What is thread pinning?"
+  - "How would you size a pool for a service calling a 200 ms API?"
+
+questions:
+  - id: q1
+    prompt: "How would you size thread pools for a backend service, and when would you use async I/O?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      It depends on the work. CPU-bound work needs about one thread per core, more just adds
+      switching. I/O-bound work spends most time waiting, so it needs more threads, roughly cores
+      times one plus wait over compute. Thread per request wastes a thread while it's waiting, so
+      at high concurrency async non-blocking I/O, an event loop, serves many requests with few
+      threads, but a blocking call inside it stalls everything. In Java, virtual threads give that
+      scale with plain blocking code. Pools and queues must be bounded, with a separate pool per
+      slow dependency as a bulkhead.
+
+  - id: q2
+    prompt: "Our Node.js API becomes unresponsive whenever one endpoint runs. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r2]
+    reference_answer: >
+      Node runs JavaScript on a single event loop. That endpoint probably makes a blocking call, like
+      synchronous file I/O or a heavy CPU computation, which stalls the loop, so no other request
+      can run until it finishes. The fix: use the async non-blocking API for I/O, and move CPU-heavy
+      work to a worker thread or another service.
+
+sources:
+  - "Brian Goetz et al., Java Concurrency in Practice, ch. 8 (sizing thread pools) — https://jcip.net/"
+  - "OpenJDK JEP 444: Virtual Threads — https://openjdk.org/jeps/444"
+  - "Node.js: Don't block the event loop — https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop"

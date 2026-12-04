@@ -1,0 +1,66 @@
+id: api-versioning
+title: API versioning and evolution
+domain: api
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Clients you don't control keep calling old API shapes for years. Evolve APIs with additive, backward-compatible changes, and version only when you must break them."
+  key_points:
+    - "Backward-compatible: adding fields, endpoints, optional parameters."
+    - "Breaking: removing or renaming fields, changing types or meaning, new required inputs."
+    - "Clients must ignore unknown fields (tolerant reader)."
+    - "Versioning styles: URL path (/v2), header, or date-based versions (Stripe)."
+    - "Deprecate with notice, Deprecation and Sunset headers, and usage metrics per version."
+    - "Mobile apps make old versions live for years."
+    - "Contract tests and schemas (OpenAPI) catch accidental breaks."
+  example: "Adding a currency field was additive; changing price from cents to decimal shipped as a new version while v1 kept working for 18 months for old app installs."
+
+rubric:
+  - { id: r1, text: "Distinguishes additive from breaking changes", weight: 3, core: true, keywords: ["backward compatible", "backward-compatible", "additive", "breaking change", "adding a field", "new field"] }
+  - { id: r2, text: "Names versioning styles: path, header, date", weight: 2, keywords: ["/v2", "v1", "url path", "header", "date-based"] }
+  - { id: r3, text: "Deprecates with notice, sunset and usage tracking", weight: 2, core: true, keywords: ["deprecat", "sunset", "notice", "usage metrics", "migrate"] }
+  - { id: r4, text: "Mentions tolerant readers or long-lived mobile clients", weight: 1, keywords: ["tolerant reader", "ignore unknown", "mobile", "old app"] }
+  - { id: r5, text: "Catches breaks with contract tests or schemas", weight: 2, keywords: ["contract test", "openapi", "schema"] }
+
+common_mistakes:
+  - "Renaming a field in place."
+  - "Creating v2 for every small change."
+  - "Shutting down an old version without knowing who uses it."
+
+follow_ups:
+  - "How long would you keep v1 running?"
+  - "How do you handle versioning for a mobile app's backend?"
+  - "How does GraphQL change the versioning story?"
+
+questions:
+  - id: q1
+    prompt: "How do you evolve a public API without breaking clients?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I prefer additive, backward-compatible changes: adding a new field, endpoint or optional
+      parameter, and clients follow the tolerant reader rule of ignoring unknown fields. A breaking
+      change, like renaming a field or changing its meaning, gets a new version, in the URL path
+      like /v2 or a header, while v1 keeps running, which matters for mobile apps that stay installed
+      for years. I deprecate old versions with notice and Sunset headers, watch usage metrics per
+      version, and help clients migrate. An OpenAPI schema with contract tests in CI catches
+      accidental breaks.
+
+  - id: q2
+    prompt: "Is adding a required field to a request a breaking change?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r3]
+    reference_answer: >
+      Yes. Existing clients don't send it, so their requests start failing: that's a breaking change.
+      To make it backward compatible, add it as optional with a sensible default, and only require
+      it in a new version, with a deprecation notice and time for clients to migrate.
+
+sources:
+  - "Stripe: APIs as infrastructure, future-proofing Stripe with versioning — https://stripe.com/blog/api-versioning"
+  - "Google AIP-180: Backwards compatibility — https://google.aip.dev/180"
+  - "IETF RFC 8594: The Sunset HTTP Header Field — https://www.rfc-editor.org/rfc/rfc8594"

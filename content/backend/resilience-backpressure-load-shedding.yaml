@@ -1,0 +1,68 @@
+id: resilience-backpressure-load-shedding
+title: Backpressure and load shedding
+domain: resilience
+level: [mid, senior]
+importance: 2
+prerequisites: [resilience-timeouts-deadlines]
+status: draft
+
+card:
+  summary: "When load exceeds capacity, a system that accepts everything fails for everyone. Bound every buffer, push back on producers, and reject excess work early so the rest is served well."
+  key_points:
+    - "Unbounded buffers turn overload into ever-growing latency and memory exhaustion."
+    - "Backpressure: a slow consumer signals producers to slow down (bounded buffers, flow control)."
+    - "Load shedding: reject requests early with 429 or 503 when over capacity."
+    - "Shed by priority: keep checkouts, drop background or low-value traffic first."
+    - "Rate limiting per client protects against one noisy caller."
+    - "Adaptive concurrency limits adjust to measured latency."
+    - "Clients should retry with backoff and jitter to avoid retry storms."
+  example: "During a sale, the API shed recommendation requests with 503 when in-flight requests passed a limit, keeping checkout latency under 300 ms."
+
+rubric:
+  - { id: r1, text: "Explains why accepting everything fails: unbounded buffers, latency", weight: 2, core: true, keywords: ["unbounded", "bounded", "buffer", "overload", "memory"] }
+  - { id: r2, text: "Explains backpressure: slowing producers", weight: 2, keywords: ["backpressure", "back pressure", "flow control", "slow down"] }
+  - { id: r3, text: "Sheds load early with 429/503", weight: 3, core: true, keywords: ["load shedding", "shed", "reject", "429", "503"] }
+  - { id: r4, text: "Prioritizes important traffic or rate limits clients", weight: 2, keywords: ["priority", "prioritiz", "rate limit", "critical", "noisy"] }
+  - { id: r5, text: "Prevents retry storms with backoff and jitter or adaptive limits", weight: 1, keywords: ["retry storm", "jitter", "adaptive", "concurrency limit"] }
+
+common_mistakes:
+  - "Unbounded thread pools and in-memory buffers."
+  - "Shedding after doing most of the work."
+  - "Clients retrying immediately on 503."
+
+follow_ups:
+  - "How do you decide the limit for in-flight requests?"
+  - "Which requests would you drop first in an e-commerce API?"
+  - "How does backpressure work in a streaming pipeline?"
+
+questions:
+  - id: q1
+    prompt: "Your service gets five times its normal traffic. How do you keep it from falling over?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      If it accepts everything, unbounded buffers grow, latency climbs for every request, and
+      eventually memory runs out, so it fails for everyone. Every buffer and pool must be bounded.
+      Internally, backpressure slows producers when consumers fall behind. At the edge, load
+      shedding rejects excess requests early with 503 or 429, before doing work. I'd prioritize: keep
+      checkout and login, shed background and low-value traffic first, and rate limit noisy clients.
+      An adaptive concurrency limit can follow measured latency, and clients retry with backoff and
+      jitter to avoid a retry storm.
+
+  - id: q2
+    prompt: "What's the difference between backpressure and load shedding?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3]
+    reference_answer: >
+      Backpressure slows the producer down: a bounded buffer fills up and the producer has to wait,
+      like flow control in a stream, so no work is lost. Load shedding drops work: when the service
+      is over capacity it rejects requests early with a 503 so the requests it accepts are served
+      quickly. Backpressure fits internal pipelines; shedding fits user-facing APIs where waiting is
+      worse than failing fast.
+
+sources:
+  - "AWS Builders' Library: Using load shedding to avoid overload — https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/"
+  - "Google SRE Book: Handling overload — https://sre.google/sre-book/handling-overload/"
+  - "Netflix: Performance under load (adaptive concurrency limits) — https://netflixtechblog.medium.com/performance-under-load-3e6fa9a60581"

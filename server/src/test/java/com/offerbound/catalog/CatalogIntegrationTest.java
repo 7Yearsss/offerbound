@@ -43,7 +43,9 @@ class CatalogIntegrationTest {
         assertThat(point.getBody()).contains("\"rubric\"", "\"questions\"", "\"referenceAnswer\"");
 
         assertThat(http.getForEntity("/api/v1/catalog/points/db-sharding-partitioning", String.class).getStatusCode())
-                .as("planned points have no content to serve").isEqualTo(HttpStatus.NOT_FOUND);
+                .isEqualTo(HttpStatus.OK);
+        assertThat(http.getForEntity("/api/v1/catalog/points/no-such-point", String.class).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
 
         var etag = tracks.getHeaders().getETag();
         var headers = new HttpHeaders();

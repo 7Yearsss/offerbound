@@ -1,0 +1,67 @@
+id: dist-consensus-leader-election
+title: Consensus and leader election
+domain: distributed
+level: [senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Consensus lets a group of nodes agree on a value, like who the leader is or the order of writes, even when some fail. Raft does it with elected leaders, terms and majority quorums."
+  key_points:
+    - "Why: replicated state needs one agreed order of changes despite crashes and network splits."
+    - "Raft: a leader per term; followers vote; a candidate needs a majority."
+    - "Writes commit when a majority has them in their log."
+    - "Majority quorums mean a cluster of 2f+1 nodes tolerates f failures."
+    - "Split brain is prevented because two majorities always overlap."
+    - "Use etcd, ZooKeeper or Consul rather than implementing it."
+    - "Old leaders must be fenced with terms or fencing tokens."
+  example: "A three-node etcd cluster keeps working when one node dies; when the network splits two against one, only the side with two nodes can elect a leader."
+
+rubric:
+  - { id: r1, text: "Explains what consensus is for: agreeing despite failures", weight: 2, core: true, keywords: ["agree", "consensus", "replicat", "despite failures", "crash"] }
+  - { id: r2, text: "Describes Raft or Paxos: leader, terms, votes", weight: 3, core: true, keywords: ["raft", "paxos", "leader", "term", "vote", "candidate"] }
+  - { id: r3, text: "Explains majority quorums and failure tolerance", weight: 3, core: true, keywords: ["majority", "quorum", "2f+1", "three nodes", "five nodes"] }
+  - { id: r4, text: "Explains split brain prevention or fencing", weight: 1, keywords: ["split brain", "split-brain", "fencing", "overlap", "partition"] }
+  - { id: r5, text: "Uses etcd, ZooKeeper or Consul instead of building it", weight: 1, keywords: ["etcd", "zookeeper", "consul"] }
+
+common_mistakes:
+  - "Running a two-node cluster and expecting it to survive a failure."
+  - "Implementing leader election with a timestamp in a database row."
+  - "Ignoring the old leader that still thinks it leads."
+
+follow_ups:
+  - "Why use an odd number of nodes?"
+  - "What happens to writes during a leader election?"
+  - "How does a fencing token help?"
+
+questions:
+  - id: q1
+    prompt: "How does a distributed system elect a leader safely?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      It uses consensus, so nodes agree on one leader despite crashes and network partitions. In
+      Raft, time is divided into terms. If followers stop hearing from the leader, one becomes a
+      candidate, increments the term and asks for votes; it wins with a majority. Writes commit once
+      a majority has them. Because two majorities always overlap, there can't be two leaders in the
+      same term, which prevents split brain; with three nodes the cluster survives one failure, with
+      five, two. A deposed leader is fenced by the higher term. In practice I'd use etcd or
+      ZooKeeper rather than build it.
+
+  - id: q2
+    prompt: "Why do consensus clusters usually have three or five nodes?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Decisions need a majority quorum. With three nodes the majority is two, so one can fail; with
+      five, three, so two can fail; 2f+1 nodes tolerate f failures. An even number adds no tolerance:
+      four nodes still only survive one failure, and a network split two against two leaves no
+      majority at all. The overlap between majorities is what prevents split brain.
+
+sources:
+  - "Ongaro & Ousterhout, In Search of an Understandable Consensus Algorithm (Raft) — https://raft.github.io/raft.pdf"
+  - "The Raft website and visualization — https://raft.github.io/"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, ch. 9 — https://dataintensive.net/"

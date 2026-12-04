@@ -1,0 +1,67 @@
+id: db-sharding-partitioning
+title: Sharding and partitioning
+domain: databases
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "When one database can't hold the data or the write load, split it. Partitioning splits a table inside one database; sharding spreads data across databases by a shard key, and the key choice decides everything."
+  key_points:
+    - "Try first: indexes, read replicas, vertical scaling, archiving old data."
+    - "Partitioning: one table split by range or hash inside one database; prunes scans, eases deletion."
+    - "Sharding: rows spread across independent databases by a shard key."
+    - "A good shard key spreads load evenly and keeps most queries on one shard (tenant ID, user ID)."
+    - "Hash sharding spreads evenly; range sharding keeps ranges together but creates hot spots."
+    - "Costs: cross-shard queries and joins, distributed transactions, rebalancing."
+    - "Consistent hashing or many virtual shards make rebalancing cheaper."
+  example: "A SaaS app sharded by tenant ID across 16 databases; one huge tenant got its own shard, and cross-tenant reports moved to the warehouse."
+
+rubric:
+  - { id: r1, text: "Tries simpler options first: indexes, replicas, scaling up", weight: 2, keywords: ["read replica", "replica", "index", "vertical", "scale up", "archive"] }
+  - { id: r2, text: "Distinguishes partitioning within a database from sharding across databases", weight: 2, keywords: ["partition", "sharding", "shard", "across databases", "multiple databases"] }
+  - { id: r3, text: "Chooses a shard key that spreads load and keeps queries local", weight: 3, core: true, keywords: ["shard key", "partition key", "tenant id", "user id", "evenly", "hot spot", "hotspot"] }
+  - { id: r4, text: "Names costs: cross-shard queries, transactions, rebalancing", weight: 3, core: true, keywords: ["cross-shard", "cross shard", "rebalanc", "join", "distributed transaction"] }
+  - { id: r5, text: "Uses consistent hashing or virtual shards", weight: 1, keywords: ["consistent hashing", "virtual shard", "logical shard", "hash ring"] }
+
+common_mistakes:
+  - "Sharding before trying indexes and replicas."
+  - "Sharding by a timestamp, sending all writes to one shard."
+  - "Ignoring queries that will now span every shard."
+
+follow_ups:
+  - "One tenant is ten times bigger than the rest. What do you do?"
+  - "How do you move to more shards without downtime?"
+  - "How do you run a report across all shards?"
+
+questions:
+  - id: q1
+    prompt: "Our main database is running out of capacity. How would you shard it?"
+    difficulty: 3
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I'd check simpler options: missing indexes, a read replica for read traffic, scaling up,
+      archiving old data, and partitioning big tables inside the database. If writes or size still
+      exceed one machine, I'd shard across databases. The shard key matters most: it should spread
+      load evenly and keep most queries on one shard, so for a SaaS product the tenant ID; a
+      timestamp would create a hot spot. The costs are cross-shard queries and joins, no simple
+      distributed transaction, and rebalancing, so I'd use many logical shards mapped to fewer
+      databases, or consistent hashing, to move data more easily.
+
+  - id: q2
+    prompt: "What's the difference between partitioning and sharding?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2, r3]
+    reference_answer: >
+      Partitioning splits one table into pieces inside a single database, by range like month or by
+      hash, so queries can skip partitions and old data is easy to drop. Sharding spreads rows across
+      multiple databases, each on its own machine, by a shard key, to scale beyond one server. Both
+      depend on choosing a key that spreads the data evenly and matches how it's queried.
+
+sources:
+  - "Martin Kleppmann, Designing Data-Intensive Applications, ch. 6 — https://dataintensive.net/"
+  - "PostgreSQL documentation: Table partitioning — https://www.postgresql.org/docs/current/ddl-partitioning.html"
+  - "Vitess: Sharding — https://vitess.io/docs/reference/features/sharding/"

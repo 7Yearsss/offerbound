@@ -1,0 +1,66 @@
+id: cache-eviction-ttl
+title: Cache eviction and TTL
+domain: caching
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "A cache is limited memory, so something must leave: eviction policies decide what, and TTLs decide when data is too old to trust. Watch for stampedes when popular keys expire."
+  key_points:
+    - "LRU evicts the least recently used; LFU the least frequently used; Redis offers allkeys-lru and others."
+    - "TTL bounds staleness; pick it from how stale the data may be."
+    - "Add jitter to TTLs so keys don't expire at the same moment."
+    - "Cache stampede: a hot key expires and thousands of requests hit the database at once."
+    - "Prevent it with a lock or single-flight per key, early refresh, or serving stale while refreshing."
+    - "Monitor hit rate, evictions and memory."
+    - "Negative caching stores 'not found' briefly to protect against repeated misses."
+  example: "The homepage key expired every hour and 5,000 requests hit the database together; single-flight refresh plus 10% TTL jitter removed the spikes."
+
+rubric:
+  - { id: r1, text: "Explains eviction policies like LRU and LFU", weight: 2, core: true, keywords: ["lru", "lfu", "least recently", "least frequently", "evict"] }
+  - { id: r2, text: "Chooses TTLs from acceptable staleness", weight: 2, keywords: ["ttl", "time to live", "expire", "stale"] }
+  - { id: r3, text: "Explains cache stampede", weight: 3, core: true, keywords: ["stampede", "thundering herd", "dogpile", "same moment", "all at once"] }
+  - { id: r4, text: "Prevents stampedes: locks, single-flight, jitter, early refresh", weight: 3, core: true, keywords: ["single-flight", "single flight", "jitter", "early refresh", "mutex", "one request"] }
+  - { id: r5, text: "Monitors hit rate or uses negative caching", weight: 1, keywords: ["hit rate", "hit ratio", "negative caching", "evictions"] }
+
+common_mistakes:
+  - "Every key with the same TTL."
+  - "No protection when a hot key expires."
+  - "Not watching evictions until the hit rate collapses."
+
+follow_ups:
+  - "How would you pick a TTL for product prices?"
+  - "When is LFU better than LRU?"
+  - "How do you implement single-flight across many servers?"
+
+questions:
+  - id: q1
+    prompt: "How do you choose eviction and expiry for a cache, and what can go wrong when keys expire?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Eviction decides what leaves when memory is full: LRU evicts the least recently used keys,
+      LFU the least frequently used, which suits stable hot sets. The TTL decides when to expire,
+      based on how stale the data is allowed to be. The danger is a cache stampede: a hot key
+      expires and thousands of requests hit the database all at once. To prevent it I add jitter
+      to TTLs, use single-flight so only one request rebuilds a key while others wait or get the
+      stale value, and refresh popular keys early. I monitor the hit rate and evictions.
+
+  - id: q2
+    prompt: "Every hour the database CPU spikes for a few seconds. Caching is in place. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4, r2]
+    reference_answer: >
+      Probably many keys share the same one-hour TTL and expire at the same moment, or one hot key
+      expires and every request misses together, a stampede. I'd add random jitter to the TTLs so
+      expiry spreads out, and use a lock or single-flight per key so one request rebuilds it while
+      the rest are served the stale value.
+
+sources:
+  - "Redis documentation: Key eviction — https://redis.io/docs/latest/develop/reference/eviction/"
+  - "Vattani et al., Optimal Probabilistic Cache Stampede Prevention (VLDB 2015) — https://www.vldb.org/pvldb/vol8/p886-vattani.pdf"
+  - "AWS: Caching best practices — https://aws.amazon.com/caching/best-practices/"

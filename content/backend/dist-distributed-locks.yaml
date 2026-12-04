@@ -1,0 +1,67 @@
+id: dist-distributed-locks
+title: Distributed locks
+domain: distributed
+level: [mid, senior]
+importance: 2
+prerequisites: [dist-consensus-leader-election]
+status: draft
+
+card:
+  summary: "A distributed lock makes one process at a time do something across machines. Locks expire and processes pause, so correctness needs fencing tokens, and often a database constraint is the better tool."
+  key_points:
+    - "Use: one cron run, one worker per job, one writer to a resource."
+    - "Redis SET key value NX PX ttl gives a simple lease; release only if the value is yours."
+    - "Leases expire: a GC pause or slow network means two holders can overlap."
+    - "Fencing tokens: an increasing number with each lock; the resource rejects older tokens."
+    - "For correctness, use a consensus store (etcd, ZooKeeper) or the database itself."
+    - "Often simpler: unique constraints, SELECT ... FOR UPDATE, idempotent operations."
+    - "Distinguish efficiency locks (duplicate work is fine) from correctness locks."
+  example: "A nightly billing job took a Redis lease; a 40-second GC pause let a second instance start. Adding a fencing token checked by the billing table stopped double charges."
+
+rubric:
+  - { id: r1, text: "Explains the use and a lease-based lock with TTL", weight: 2, core: true, keywords: ["lease", "setnx", "nx", "ttl", "expire", "only one"] }
+  - { id: r2, text: "Explains why expiry plus pauses breaks mutual exclusion", weight: 3, core: true, keywords: ["gc pause", "pause", "two holders", "overlap", "both think"] }
+  - { id: r3, text: "Uses fencing tokens", weight: 2, keywords: ["fencing", "token", "monotonic", "increasing number"] }
+  - { id: r4, text: "Prefers consensus stores or database constraints for correctness", weight: 2, keywords: ["etcd", "zookeeper", "unique constraint", "for update", "database lock"] }
+  - { id: r5, text: "Distinguishes efficiency from correctness locks", weight: 1, keywords: ["efficiency", "correctness", "duplicate work"] }
+
+common_mistakes:
+  - "Deleting a lock that another process now holds."
+  - "Assuming a Redis lock guarantees exclusive access."
+  - "Using a lock where a unique constraint would do."
+
+follow_ups:
+  - "What's the problem with Redlock?"
+  - "How long should the lease be?"
+  - "How would you make the job safe without any lock?"
+
+questions:
+  - id: q1
+    prompt: "How would you make sure only one instance runs a scheduled job at a time?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First decide if it's an efficiency lock, where an occasional duplicate run is fine, or a
+      correctness lock. For efficiency, a Redis lease is enough: SET with NX and a TTL, so only one
+      instance gets it, released only if the value is still ours. For correctness that's not safe:
+      a GC pause or slow network can outlast the TTL, so two holders overlap. Then I'd add a fencing
+      token, an increasing number checked by the resource, or rely on the database: a unique
+      constraint on the job run, or a row lock with FOR UPDATE, or etcd.
+
+  - id: q2
+    prompt: "Two workers both thought they held the lock and processed the same payment. How?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      The first worker's lease expired while it was paused, for example a long GC pause, so the lock
+      was handed to the second worker while the first still believed it held it. Both think they're
+      the owner. The fix is a fencing token: each grant gets an increasing number, and the payment
+      write is rejected if it carries an older token. Better still, a unique constraint on the
+      payment makes a duplicate impossible.
+
+sources:
+  - "Martin Kleppmann: How to do distributed locking — https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+  - "Redis documentation: Distributed locks — https://redis.io/docs/latest/develop/use/patterns/distributed-locks/"
+  - "Burrows, The Chubby lock service (OSDI 2006) — https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"
