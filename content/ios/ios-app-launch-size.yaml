@@ -1,0 +1,67 @@
+id: ios-app-launch-size
+title: Launch time and app size
+domain: ios-performance
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-performance-instruments]
+status: draft
+
+card:
+  summary: "Users judge an app in the first second. Do less before the first frame, defer everything else, and keep the download small."
+  key_points:
+    - "Cold launch: process start, dylib loading, static initializers, app init, first frame."
+    - "Measure with the App Launch instrument and Xcode Organizer's launch metrics."
+    - "Defer work: SDK setup, analytics, migrations and prefetching after the first frame."
+    - "Fewer dynamic frameworks; prefer static linking."
+    - "Avoid heavy work in init, static initializers and +load."
+    - "App size: asset catalogs, app thinning, on-demand resources, removing unused code and assets."
+    - "Set a launch-time budget and watch it in CI or production metrics."
+  example: "Moving three SDK initializations after the first frame and merging dynamic frameworks cut cold launch from 1.9 s to 0.7 s."
+
+rubric:
+  - { id: r1, text: "Explains launch phases: dyld, initializers, first frame", weight: 2, core: true, keywords: ["cold launch", "first frame", "dyld", "pre-main", "initializer"] }
+  - { id: r2, text: "Measures with the App Launch instrument or Organizer", weight: 2, keywords: ["app launch instrument", "instruments", "organizer", "metrickit", "measure"] }
+  - { id: r3, text: "Defers non-essential work until after first frame", weight: 3, core: true, keywords: ["defer", "lazy", "after the first frame", "later", "background"] }
+  - { id: r4, text: "Reduces dynamic frameworks or static initializers", weight: 2, keywords: ["dynamic framework", "static linking", "static initializer", "+load", "merge"] }
+  - { id: r5, text: "Reduces app size: assets, thinning, unused code", weight: 1, keywords: ["app size", "asset", "thinning", "on-demand resources", "unused"] }
+
+common_mistakes:
+  - "Initializing every SDK in didFinishLaunching."
+  - "Measuring launch in debug builds."
+  - "Dozens of dynamic frameworks."
+
+follow_ups:
+  - "What's the difference between cold, warm and resume launches?"
+  - "How would you stop launch time from regressing?"
+  - "How do you find the largest contributors to app size?"
+
+questions:
+  - id: q1
+    prompt: "Our app takes two seconds to launch. How would you speed it up?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First measure a cold launch on a real device with the App Launch instrument and Organizer
+      data, to see time in dyld loading, static initializers, app setup and the first frame. Then
+      cut work before the first frame: defer SDK setup, analytics, database migrations and
+      prefetching until after it appears, or do them lazily in the background. Reduce dynamic
+      frameworks by static linking, and remove heavy static initializers. While I'm there I'd check
+      app size: unused assets and code, and asset catalogs for thinning.
+
+  - id: q2
+    prompt: "What happens between tapping the icon and seeing the first screen?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r4, r3]
+    reference_answer: >
+      On a cold launch the system creates the process, then dyld loads the app and its dynamic
+      frameworks and runs static initializers, the pre-main phase. Then the app's main runs: the
+      app and scene are set up, the first view is built and the first frame is rendered. Many
+      dynamic frameworks slow the first part, and work in initializers or launch callbacks slows
+      the second, so it should be deferred.
+
+sources:
+  - "Apple: Reducing your app's launch time — https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time"
+  - "WWDC22: Improve app size and runtime performance — https://developer.apple.com/videos/play/wwdc2022/110363/"
+  - "Apple: Reducing your app's size — https://developer.apple.com/documentation/xcode/reducing-your-app-s-size"

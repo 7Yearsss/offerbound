@@ -1,0 +1,68 @@
+id: ios-modularization
+title: Modularization
+domain: ios-architecture
+level: [senior]
+importance: 2
+prerequisites: [ios-app-architecture-patterns]
+status: draft
+
+card:
+  summary: "Splitting an app into Swift packages speeds up builds, enforces boundaries, and lets teams work independently. Split by feature and by layer, and keep the dependency graph pointing one way."
+  key_points:
+    - "Local Swift packages or frameworks per feature (Checkout, Profile) and shared layers (Networking, DesignSystem, Models)."
+    - "Dependencies point one way: features depend on core modules, never on each other."
+    - "Feature interfaces: a small public API module so features don't import each other's internals."
+    - "Benefits: incremental builds, faster tests per module, previews, ownership."
+    - "Access control (internal by default, public API) enforces boundaries."
+    - "Costs: setup, more public API surface, dependency cycles to manage."
+    - "Static vs dynamic linking affects launch time."
+  example: "The app split into 14 packages; changing the Profile feature rebuilt in 20 seconds instead of 4 minutes, and its tests ran alone."
+
+rubric:
+  - { id: r1, text: "Splits into packages by feature and shared layers", weight: 3, core: true, keywords: ["swift package", "package", "module", "framework", "feature module"] }
+  - { id: r2, text: "Keeps dependencies one-directional, no cycles", weight: 2, core: true, keywords: ["dependencies point", "depend on core", "cycle", "one way", "one direction", "dependency graph", "one-directional"] }
+  - { id: r3, text: "Names benefits: build time, isolation, ownership", weight: 2, keywords: ["build time", "faster builds", "incremental", "ownership", "isolat"] }
+  - { id: r4, text: "Uses access control or interface modules for boundaries", weight: 2, keywords: ["access control", "public", "internal", "interface module", "boundar"] }
+  - { id: r5, text: "Knows costs or linking trade-offs", weight: 1, keywords: ["static linking", "dynamic", "launch time", "overhead", "setup"] }
+
+common_mistakes:
+  - "Features importing each other, creating cycles."
+  - "One giant Core module everything depends on."
+  - "Splitting a tiny app into 30 modules."
+
+follow_ups:
+  - "How do two feature modules navigate to each other without depending on each other?"
+  - "How would you start modularizing an existing monolith?"
+  - "Static or dynamic frameworks?"
+
+questions:
+  - id: q1
+    prompt: "How would you modularize a large iOS app?"
+    difficulty: 3
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd split it into local Swift packages: one module per feature, like Checkout and Profile,
+      plus shared layers like Networking, Models and the DesignSystem. Dependencies point one way,
+      features depend on core modules and never on each other, so the graph has no cycles; when
+      features must talk, they go through small interface modules. Access control keeps internals
+      internal and only a small public API. The benefits are faster incremental builds, tests per
+      module, and clear ownership. The costs are setup and more public API, and linking choices
+      affect launch time, so I'd prefer static linking.
+
+  - id: q2
+    prompt: "Our app takes six minutes to build after any change. What would you do?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r1, r2]
+    reference_answer: >
+      First measure with the build timeline to see which targets and files dominate. Usually it's
+      one big target, so every change recompiles a lot. Splitting into Swift packages by feature
+      and shared layers gives incremental builds: changing one feature rebuilds only that module
+      and what depends on it. Keeping dependencies one-directional matters, or a change in a core
+      module still rebuilds everything.
+
+sources:
+  - "Apple: Organizing your code with local packages — https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages"
+  - "Point-Free: Modularization — https://www.pointfree.co/collections/modularization"
+  - "WWDC22: Demystify parallelization in Xcode builds — https://developer.apple.com/videos/play/wwdc2022/110364/"

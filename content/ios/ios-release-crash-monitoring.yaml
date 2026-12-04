@@ -1,0 +1,66 @@
+id: ios-release-crash-monitoring
+title: Releases and crash monitoring
+domain: ios-performance
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "You can't hotfix an iOS app instantly, so releases need safety nets: staged rollout, feature flags, crash reporting with symbols, and a fast path to a fix."
+  key_points:
+    - "CI builds, tests and uploads to TestFlight; beta testers before the store."
+    - "Phased release rolls out over seven days and can be paused."
+    - "Feature flags (remote config) turn off a broken feature without a new build."
+    - "Crash reporting (Xcode Organizer, Crashlytics, Sentry) with dSYMs uploaded for symbolication."
+    - "Track crash-free sessions and users; alert when it drops."
+    - "Expedited review for critical fixes; keep a release checklist."
+    - "MetricKit gives hangs, launch time and energy diagnostics from the field."
+  example: "Crash-free sessions dropped to 98.1% on day one of a phased release; the release was paused, the feature flag turned off, and a fix shipped two days later."
+
+rubric:
+  - { id: r1, text: "Uses TestFlight and CI for releases", weight: 2, keywords: ["testflight", "beta", "ci", "pipeline"] }
+  - { id: r2, text: "Uses phased release and feature flags to limit blast radius", weight: 3, core: true, keywords: ["phased release", "staged rollout", "feature flag", "remote config", "pause"] }
+  - { id: r3, text: "Collects symbolicated crash reports", weight: 3, core: true, keywords: ["crash report", "crashlytics", "sentry", "dsym", "symbolicat", "organizer"] }
+  - { id: r4, text: "Tracks crash-free rate and alerts", weight: 1, keywords: ["crash-free", "crash free", "alert", "metric"] }
+  - { id: r5, text: "Has a path to fixes: expedited review, checklist", weight: 1, keywords: ["expedited", "hotfix", "checklist", "fix"] }
+
+common_mistakes:
+  - "Releasing to 100% of users at once."
+  - "Missing dSYMs, so crash reports are unreadable."
+  - "No way to disable a feature without a new build."
+
+follow_ups:
+  - "A crash only happens on iOS 17 devices. How do you investigate?"
+  - "How do you decide whether to pause a phased release?"
+  - "What belongs in a release checklist?"
+
+questions:
+  - id: q1
+    prompt: "How do you release an iOS app safely and catch problems after release?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      CI builds and tests every change and uploads to TestFlight for beta testers. In the App Store
+      I use a phased release, which rolls out over a week and can be paused, and risky features sit
+      behind feature flags in remote config so I can turn them off without a build. Crash reports
+      come from Crashlytics or the Organizer, with dSYMs uploaded so they're symbolicated. I watch
+      the crash-free sessions rate with alerts, and if something breaks, pause the rollout, flip
+      the flag, and ship a fix, with expedited review if it's critical.
+
+  - id: q2
+    prompt: "Crash reports show only memory addresses. What's missing?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r3]
+    reference_answer: >
+      The dSYM files for that build. Crash reports need them to symbolicate addresses into function
+      names and line numbers. I'd download the dSYMs from App Store Connect or the archive and upload
+      them to Crashlytics or Sentry, and add an upload step to the CI pipeline so every release has
+      them.
+
+sources:
+  - "Apple: Release a version update in phases — https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases"
+  - "Apple: Building your app to include debugging information — https://developer.apple.com/documentation/xcode/building-your-app-to-include-debugging-information"
+  - "Apple: MetricKit — https://developer.apple.com/documentation/metrickit"

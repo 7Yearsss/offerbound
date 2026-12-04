@@ -1,0 +1,66 @@
+id: ios-dependency-injection-testing
+title: Dependency injection and testing
+domain: ios-architecture
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-protocols-generics]
+status: draft
+
+card:
+  summary: "Pass dependencies in rather than reaching for singletons, and testing becomes easy: unit-test logic with fakes, snapshot or UI-test only the critical paths."
+  key_points:
+    - "Initializer injection is the default; the environment works for SwiftUI-wide services."
+    - "Singletons hide dependencies and make tests share state."
+    - "Inject time, randomness and UUIDs too, so tests are deterministic."
+    - "Unit tests on view models and logic with fakes are fast and stable."
+    - "Swift Testing: @Test, #expect, parameterized tests."
+    - "UI tests (XCUITest) for a few critical flows; snapshot tests for visual regressions."
+    - "Run tests in CI on every pull request."
+  example: "A view model takes a clock and an API client; the test injects a fixed date and a fake client, asserting the overdue badge appears."
+
+rubric:
+  - { id: r1, text: "Injects dependencies through initializers or environment", weight: 3, core: true, keywords: ["inject", "initializer", "environment", "pass in", "passed in"] }
+  - { id: r2, text: "Avoids singletons and hidden dependencies", weight: 2, keywords: ["singleton", "shared", "global", "hidden"] }
+  - { id: r3, text: "Unit-tests logic with fakes", weight: 3, core: true, keywords: ["unit test", "fake", "mock", "stub"] }
+  - { id: r4, text: "Makes tests deterministic: time, randomness", weight: 1, keywords: ["clock", "date", "deterministic", "random"] }
+  - { id: r5, text: "Uses UI or snapshot tests for critical flows and CI", weight: 1, keywords: ["xcuitest", "ui test", "snapshot", "swift testing", "ci"] }
+
+common_mistakes:
+  - "Calling URLSession.shared and Date() directly inside view models."
+  - "Hundreds of brittle UI tests."
+  - "Tests that pass or fail depending on the time of day."
+
+follow_ups:
+  - "How would you test code that uses async/await?"
+  - "What would you snapshot-test?"
+  - "How do you inject dependencies deep in a SwiftUI hierarchy?"
+
+questions:
+  - id: q1
+    prompt: "How do you make an iOS codebase testable?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I inject dependencies instead of reaching for singletons: a view model gets its API client,
+      storage and even its clock passed in through the initializer, and app-wide services go in
+      the SwiftUI environment. Singletons hide dependencies and leak shared state between tests.
+      With that, logic gets fast unit tests with fakes that return fixed data, and injecting the
+      date and randomness keeps them deterministic. I write them with Swift Testing. A few critical
+      flows get XCUITest or snapshot tests, and everything runs in CI on each pull request.
+
+  - id: q2
+    prompt: "A test passes locally but fails in CI around midnight. What's going on?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r1]
+    reference_answer: >
+      The code probably reads the current date directly, so the result depends on when the test
+      runs and in which time zone, and around midnight the day changes. The fix is to inject a
+      clock or a fixed date into the code, so the test controls time and is deterministic, and set
+      the calendar and time zone explicitly.
+
+sources:
+  - "Apple: Swift Testing — https://developer.apple.com/documentation/testing"
+  - "Point-Free: swift-dependencies — https://github.com/pointfreeco/swift-dependencies"
+  - "Apple: User interface tests — https://developer.apple.com/documentation/xctest/user-interface-tests"

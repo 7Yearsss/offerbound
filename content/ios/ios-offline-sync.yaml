@@ -1,0 +1,66 @@
+id: ios-offline-sync
+title: Offline-first and sync
+domain: ios-data
+level: [senior]
+importance: 2
+prerequisites: [ios-persistence-swiftdata-coredata, ios-networking-caching]
+status: draft
+
+card:
+  summary: "Offline-first apps read and write the local database, and a sync engine reconciles with the server in the background. The hard parts are queuing changes, retrying safely and resolving conflicts."
+  key_points:
+    - "The UI reads and writes the local store only; it never waits on the network."
+    - "Record local changes in an outbox with stable client IDs."
+    - "Sync pushes the outbox with idempotency keys, then pulls changes since a cursor or timestamp."
+    - "Conflicts: last-write-wins per field, server-wins, or merging; CRDTs for collaborative data."
+    - "Retry with backoff when connectivity returns (NWPathMonitor, background tasks)."
+    - "Show sync status unobtrusively; never lose user data."
+    - "CloudKit and SwiftData sync handle much of this for Apple-only apps."
+  example: "Notes are saved locally with a UUID and an outbox row; when online, the outbox uploads with idempotency keys and a pull fetches changes since the last sync token."
+
+rubric:
+  - { id: r1, text: "Local store is the source of truth for the UI", weight: 3, core: true, keywords: ["local database", "local store", "source of truth", "offline-first", "offline first"] }
+  - { id: r2, text: "Queues local changes in an outbox and syncs them", weight: 3, core: true, keywords: ["outbox", "pending changes", "sync", "push"] }
+  - { id: r3, text: "Resolves conflicts with an explicit strategy", weight: 2, keywords: ["conflict", "last-write-wins", "last write wins", "merge", "crdt"] }
+  - { id: r4, text: "Retries safely: idempotency, backoff, connectivity", weight: 1, keywords: ["idempoten", "backoff", "connectivity", "nwpathmonitor", "retry"] }
+  - { id: r5, text: "Uses sync cursors or platform sync like CloudKit", weight: 1, keywords: ["cursor", "since the last", "sync token", "cloudkit", "timestamp"] }
+
+common_mistakes:
+  - "Showing a spinner until the server responds."
+  - "Retrying creates without idempotency, making duplicates."
+  - "No conflict strategy, so the last device silently overwrites everything."
+
+follow_ups:
+  - "Two devices edit the same note offline. What happens?"
+  - "How do you sync deletes?"
+  - "How would you test sync?"
+
+questions:
+  - id: q1
+    prompt: "Design offline support for a notes app that syncs across devices."
+    difficulty: 3
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      The app is offline-first: the UI only reads and writes a local database, which is the source
+      of truth, so it never waits on the network. Every change gets a client UUID and an entry in
+      an outbox. When online, a sync engine pushes the outbox with idempotency keys, so retries
+      don't duplicate, using backoff and NWPathMonitor to know when connectivity returns, then pulls
+      changes since the last sync token. For conflicts I'd use last-write-wins per field with
+      timestamps, or merging for text. For an Apple-only app, CloudKit handles much of this.
+
+  - id: q2
+    prompt: "Users lose notes they wrote on the subway. What's wrong?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      The app likely sends edits straight to the server and only saves after success, so offline
+      writes fail and vanish. It should write to the local store first, the source of truth, and
+      record the change in an outbox of pending changes. A sync step retries with backoff when
+      connectivity is back, with idempotency keys so a retried save doesn't duplicate the note.
+
+sources:
+  - "Martin Kleppmann et al., Local-first software (Ink & Switch) — https://www.inkandswitch.com/local-first/"
+  - "Apple: Syncing a Core Data store with CloudKit — https://developer.apple.com/documentation/coredata/mirroring_a_core_data_store_with_cloudkit"
+  - "Apple: NWPathMonitor — https://developer.apple.com/documentation/network/nwpathmonitor"

@@ -1,0 +1,66 @@
+id: ios-uikit-interop
+title: SwiftUI and UIKit interop
+domain: ios-ui
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-swiftui-state-data-flow]
+status: draft
+
+card:
+  summary: "Most real apps mix SwiftUI and UIKit. Wrap UIKit views with UIViewRepresentable, host SwiftUI inside UIKit with UIHostingController, and use a coordinator to bridge delegates."
+  key_points:
+    - "UIViewRepresentable / UIViewControllerRepresentable: makeUIView creates once, updateUIView syncs state."
+    - "A Coordinator object acts as the UIKit delegate or target and writes back through bindings."
+    - "UIHostingController embeds SwiftUI in a UIKit screen; sizingOptions for intrinsic size."
+    - "Migrate incrementally: new screens in SwiftUI, keep proven UIKit screens."
+    - "Avoid recreating the UIKit view in updateUIView; only apply changed values."
+    - "Navigation ownership must be clear when both worlds push screens."
+  example: "A UIKit camera preview wrapped in UIViewRepresentable, with a Coordinator receiving capture delegate callbacks and setting a SwiftUI binding."
+
+rubric:
+  - { id: r1, text: "Uses UIViewRepresentable to wrap UIKit in SwiftUI", weight: 3, core: true, keywords: ["uiviewrepresentable", "uiviewcontrollerrepresentable", "representable", "makeuiview", "updateuiview"] }
+  - { id: r2, text: "Uses a Coordinator for delegates and callbacks", weight: 2, core: true, keywords: ["coordinator", "delegate", "callback"] }
+  - { id: r3, text: "Uses UIHostingController for SwiftUI inside UIKit", weight: 2, keywords: ["uihostingcontroller", "hosting controller", "hosting"] }
+  - { id: r4, text: "Plans incremental migration", weight: 2, keywords: ["incremental", "migrat", "screen by screen", "new screens"] }
+  - { id: r5, text: "Avoids recreating views and syncs only changes", weight: 1, keywords: ["recreat", "only changed", "only apply", "sync"] }
+
+common_mistakes:
+  - "Creating a new UIKit view in updateUIView."
+  - "Forgetting the coordinator, so delegate callbacks go nowhere."
+  - "Rewriting a stable UIKit app all at once."
+
+follow_ups:
+  - "How do you size a hosted SwiftUI view inside a UITableViewCell?"
+  - "How would you pass state changes from UIKit back to SwiftUI?"
+  - "Which screens would you migrate first?"
+
+questions:
+  - id: q1
+    prompt: "How do you use a UIKit component inside SwiftUI, and SwiftUI inside UIKit?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      To use UIKit in SwiftUI I write a UIViewRepresentable: makeUIView creates the view once, and
+      updateUIView syncs SwiftUI state into it, applying only changed values instead of recreating
+      it. Delegate callbacks go to a Coordinator, which writes back to SwiftUI through bindings. The
+      other way round, UIHostingController wraps a SwiftUI view so a UIKit screen can push or embed
+      it. That's how I migrate incrementally: new screens in SwiftUI, existing UIKit screens kept
+      until there's a reason to rewrite.
+
+  - id: q2
+    prompt: "Your wrapped UIKit text view loses the cursor position every time state changes. Why?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r5, r1, r2]
+    reference_answer: >
+      updateUIView probably sets the text unconditionally, or recreates the view, every time
+      SwiftUI state changes, which resets the cursor. It should only apply changed values: compare
+      the current text and skip the assignment if it's equal. Edits from the user should flow back
+      through the Coordinator, the text view's delegate, into the binding, so both sides stay in
+      sync without fighting.
+
+sources:
+  - "Apple: UIViewRepresentable — https://developer.apple.com/documentation/swiftui/uiviewrepresentable"
+  - "Apple: UIHostingController — https://developer.apple.com/documentation/swiftui/uihostingcontroller"
+  - "WWDC22: Use SwiftUI with UIKit — https://developer.apple.com/videos/play/wwdc2022/10072/"

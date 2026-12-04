@@ -1,0 +1,67 @@
+id: ios-protocols-generics
+title: Protocols and generics
+domain: ios-swift
+level: [mid, senior]
+importance: 2
+prerequisites: [ios-value-reference-types]
+status: draft
+
+card:
+  summary: "Protocols describe capabilities; generics let one implementation work for many types while keeping full type information. some and any decide whether the concrete type is fixed or hidden behind a box."
+  key_points:
+    - "Protocol-oriented design: small protocols, default implementations in extensions."
+    - "Generics with constraints: func max<T: Comparable>(_ a: T, _ b: T) -> T."
+    - "Associated types make protocols generic (Collection.Element)."
+    - "some P: an opaque type, one concrete type chosen by the implementation, statically dispatched."
+    - "any P: an existential box that can hold any conforming type, with dynamic dispatch and allocation cost."
+    - "Prefer some and generics; use any when you truly need mixed types in one collection."
+    - "Protocols enable testing: inject a protocol, pass a fake in tests."
+  example: "A Repository protocol with a SwiftData implementation in the app and an in-memory fake in tests; view models depend on some Repository."
+
+rubric:
+  - { id: r1, text: "Explains protocols as capabilities with default implementations", weight: 2, core: true, keywords: ["protocol", "conform", "extension", "default implementation"] }
+  - { id: r2, text: "Explains generics with constraints", weight: 2, core: true, keywords: ["generic", "constraint", "comparable", "type parameter"] }
+  - { id: r3, text: "Distinguishes some from any", weight: 3, core: true, keywords: ["opaque", "existential", "some view", "any shape", "boxed"] }
+  - { id: r4, text: "Knows the cost: static vs dynamic dispatch", weight: 2, keywords: ["static dispatch", "dynamic dispatch", "statically", "performance", "allocation"] }
+  - { id: r5, text: "Uses protocols for testing or associated types", weight: 1, keywords: ["associated type", "fake", "mock", "inject"] }
+
+common_mistakes:
+  - "Using any everywhere because it compiles."
+  - "One huge protocol instead of small ones."
+  - "Protocols for types that will only ever have one implementation, without a testing need."
+
+follow_ups:
+  - "Why can't you put a protocol with an associated type in an array before Swift 5.7?"
+  - "When would you use a generic type instead of a protocol?"
+  - "What does a primary associated type do?"
+
+questions:
+  - id: q1
+    prompt: "What's the difference between some and any in Swift?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r4, r1, r2]
+    reference_answer: >
+      Both relate to a protocol. some View is an opaque type: the implementation picks one concrete
+      type, the compiler knows it, so calls are statically dispatched and it works like a generic
+      constraint the caller doesn't see. any Shape is an existential: a box that can hold any
+      conforming type, chosen at runtime, so calls use dynamic dispatch and the box may need an
+      allocation, which costs performance. I default to some and generics, and use any only when I
+      really need mixed types, like an array of different shapes. Protocols themselves describe
+      capabilities, with default implementations in extensions.
+
+  - id: q2
+    prompt: "How do protocols help you test iOS code?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r5, r1]
+    reference_answer: >
+      I put dependencies like networking and storage behind a protocol, for example a
+      UserRepository with a fetch method. The real implementation conforms to it, and the view model
+      takes the protocol, injected through its initializer. In tests I inject a fake that conforms to
+      the same protocol and returns fixed data or errors, so tests are fast and deterministic.
+
+sources:
+  - "The Swift Programming Language: Protocols — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/protocols/"
+  - "The Swift Programming Language: Opaque and Boxed Protocol Types — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/opaquetypes/"
+  - "WWDC22: Embrace Swift generics — https://developer.apple.com/videos/play/wwdc2022/110352/"

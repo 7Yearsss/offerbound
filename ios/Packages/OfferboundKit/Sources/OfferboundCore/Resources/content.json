@@ -794,7 +794,7 @@
       {
        "id": "ios-protocols-generics",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -815,7 +815,7 @@
       {
        "id": "ios-main-thread-ui",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -836,7 +836,7 @@
       {
        "id": "ios-uikit-interop",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -852,12 +852,12 @@
       {
        "id": "ios-dependency-injection-testing",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-modularization",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -878,7 +878,7 @@
       {
        "id": "ios-offline-sync",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -894,12 +894,12 @@
       {
        "id": "ios-app-launch-size",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "ios-release-crash-monitoring",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     }
@@ -9110,6 +9110,138 @@
    ]
   },
   {
+   "id": "ios-app-launch-size",
+   "track": "ios",
+   "title": "Launch time and app size",
+   "domain": "ios-performance",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-performance-instruments"
+   ],
+   "card": {
+    "summary": "Users judge an app in the first second. Do less before the first frame, defer everything else, and keep the download small.",
+    "keyPoints": [
+     "Cold launch: process start, dylib loading, static initializers, app init, first frame.",
+     "Measure with the App Launch instrument and Xcode Organizer's launch metrics.",
+     "Defer work: SDK setup, analytics, migrations and prefetching after the first frame.",
+     "Fewer dynamic frameworks; prefer static linking.",
+     "Avoid heavy work in init, static initializers and +load.",
+     "App size: asset catalogs, app thinning, on-demand resources, removing unused code and assets.",
+     "Set a launch-time budget and watch it in CI or production metrics."
+    ],
+    "example": "Moving three SDK initializations after the first frame and merging dynamic frameworks cut cold launch from 1.9 s to 0.7 s."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains launch phases: dyld, initializers, first frame",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cold launch",
+      "first frame",
+      "dyld",
+      "pre-main",
+      "initializer"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Measures with the App Launch instrument or Organizer",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "app launch instrument",
+      "instruments",
+      "organizer",
+      "metrickit",
+      "measure"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Defers non-essential work until after first frame",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "defer",
+      "lazy",
+      "after the first frame",
+      "later",
+      "background"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Reduces dynamic frameworks or static initializers",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "dynamic framework",
+      "static linking",
+      "static initializer",
+      "+load",
+      "merge"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Reduces app size: assets, thinning, unused code",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "app size",
+      "asset",
+      "thinning",
+      "on-demand resources",
+      "unused"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Initializing every SDK in didFinishLaunching.",
+    "Measuring launch in debug builds.",
+    "Dozens of dynamic frameworks."
+   ],
+   "followUps": [
+    "What's the difference between cold, warm and resume launches?",
+    "How would you stop launch time from regressing?",
+    "How do you find the largest contributors to app size?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our app takes two seconds to launch. How would you speed it up?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First measure a cold launch on a real device with the App Launch instrument and Organizer data, to see time in dyld loading, static initializers, app setup and the first frame. Then cut work before the first frame: defer SDK setup, analytics, database migrations and prefetching until after it appears, or do them lazily in the background. Reduce dynamic frameworks by static linking, and remove heavy static initializers. While I'm there I'd check app size: unused assets and code, and asset catalogs for thinning."
+    },
+    {
+     "id": "q2",
+     "prompt": "What happens between tapping the icon and seeing the first screen?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r3"
+     ],
+     "referenceAnswer": "On a cold launch the system creates the process, then dyld loads the app and its dynamic frameworks and runs static initializers, the pre-main phase. Then the app's main runs: the app and scene are set up, the first view is built and the first frame is rendered. Many dynamic frameworks slow the first part, and work in initializers or launch callbacks slows the second, so it should be deferred."
+    }
+   ]
+  },
+  {
    "id": "ios-async-await-tasks",
    "track": "ios",
    "title": "async/await and tasks",
@@ -9233,6 +9365,262 @@
       "r3"
      ],
      "referenceAnswer": "They're probably awaited one after another, so total time is the sum. Since they're independent I'd start them in parallel with async let, or a task group if the number varies, and await all results together, so time is roughly the slowest call. Because it's structured, if one throws or the screen's task is cancelled, the other child tasks are cancelled too."
+    }
+   ]
+  },
+  {
+   "id": "ios-dependency-injection-testing",
+   "track": "ios",
+   "title": "Dependency injection and testing",
+   "domain": "ios-architecture",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-protocols-generics"
+   ],
+   "card": {
+    "summary": "Pass dependencies in rather than reaching for singletons, and testing becomes easy: unit-test logic with fakes, snapshot or UI-test only the critical paths.",
+    "keyPoints": [
+     "Initializer injection is the default; the environment works for SwiftUI-wide services.",
+     "Singletons hide dependencies and make tests share state.",
+     "Inject time, randomness and UUIDs too, so tests are deterministic.",
+     "Unit tests on view models and logic with fakes are fast and stable.",
+     "Swift Testing: @Test, #expect, parameterized tests.",
+     "UI tests (XCUITest) for a few critical flows; snapshot tests for visual regressions.",
+     "Run tests in CI on every pull request."
+    ],
+    "example": "A view model takes a clock and an API client; the test injects a fixed date and a fake client, asserting the overdue badge appears."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Injects dependencies through initializers or environment",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "inject",
+      "initializer",
+      "environment",
+      "pass in",
+      "passed in"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Avoids singletons and hidden dependencies",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "singleton",
+      "shared",
+      "global",
+      "hidden"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Unit-tests logic with fakes",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "unit test",
+      "fake",
+      "mock",
+      "stub"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Makes tests deterministic: time, randomness",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "clock",
+      "date",
+      "deterministic",
+      "random"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses UI or snapshot tests for critical flows and CI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "xcuitest",
+      "ui test",
+      "snapshot",
+      "swift testing",
+      "ci"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Calling URLSession.shared and Date() directly inside view models.",
+    "Hundreds of brittle UI tests.",
+    "Tests that pass or fail depending on the time of day."
+   ],
+   "followUps": [
+    "How would you test code that uses async/await?",
+    "What would you snapshot-test?",
+    "How do you inject dependencies deep in a SwiftUI hierarchy?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you make an iOS codebase testable?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I inject dependencies instead of reaching for singletons: a view model gets its API client, storage and even its clock passed in through the initializer, and app-wide services go in the SwiftUI environment. Singletons hide dependencies and leak shared state between tests. With that, logic gets fast unit tests with fakes that return fixed data, and injecting the date and randomness keeps them deterministic. I write them with Swift Testing. A few critical flows get XCUITest or snapshot tests, and everything runs in CI on each pull request."
+    },
+    {
+     "id": "q2",
+     "prompt": "A test passes locally but fails in CI around midnight. What's going on?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "The code probably reads the current date directly, so the result depends on when the test runs and in which time zone, and around midnight the day changes. The fix is to inject a clock or a fixed date into the code, so the test controls time and is deterministic, and set the calendar and time zone explicitly."
+    }
+   ]
+  },
+  {
+   "id": "ios-main-thread-ui",
+   "track": "ios",
+   "title": "Main thread and UI updates",
+   "domain": "ios-concurrency",
+   "levels": [
+    "junior",
+    "mid"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-async-await-tasks"
+   ],
+   "card": {
+    "summary": "UIKit and SwiftUI must only be touched from the main thread, and the main thread must never be blocked. Do heavy work elsewhere, then hop back to update the UI.",
+    "keyPoints": [
+     "The main thread runs the run loop: touches, layout, drawing, animations.",
+     "Updating UI off the main thread causes crashes and glitches; the Main Thread Checker catches it.",
+     "Blocking the main thread (sync network, big JSON, image decoding) causes hangs and dropped frames.",
+     "@MainActor marks UI types; await MainActor.run or a @MainActor function hops back.",
+     "Older code: DispatchQueue.main.async after background work.",
+     "Never use DispatchQueue.main.sync from the main thread: deadlock.",
+     "Watchdog kills apps that block the main thread at launch for too long."
+    ],
+    "example": "A JSON parse of 8 MB moved into a nonisolated async function; the view model, marked @MainActor, only assigns the result, and the screen stopped freezing."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "States UI must be updated on the main thread",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "main thread",
+      "ui updates",
+      "update the ui",
+      "uikit"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains blocking the main thread causes hangs",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "block",
+      "hang",
+      "freez",
+      "dropped frames",
+      "unresponsive"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses @MainActor or DispatchQueue.main to hop back",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "mainactor",
+      "main actor",
+      "dispatchqueue.main",
+      "hop back"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Moves heavy work to the background",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "background",
+      "off the main",
+      "nonisolated",
+      "detached"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions debugging tools or deadlocks",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "main thread checker",
+      "deadlock",
+      "watchdog",
+      "instruments"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Updating a label from a URLSession completion handler without hopping to main.",
+    "Decoding large data on the main thread.",
+    "DispatchQueue.main.sync from main."
+   ],
+   "followUps": [
+    "Does async/await guarantee you're back on the main thread after an await?",
+    "What happens if you update @Published from a background thread?",
+    "How would you find what's blocking the main thread at launch?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Why must UI updates happen on the main thread, and how do you make sure they do?",
+     "difficulty": 1,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "UIKit and SwiftUI aren't thread-safe, so UI updates must happen on the main thread, which runs the run loop for touches, layout and drawing; updating from another thread crashes or glitches, and the Main Thread Checker flags it. The opposite rule matters too: never block the main thread with heavy work, or the app freezes and drops frames. So heavy work like decoding runs in the background, in a nonisolated async function, and UI types are marked @MainActor so updates hop back automatically. In older code that's DispatchQueue.main.async."
+    },
+    {
+     "id": "q2",
+     "prompt": "The app freezes briefly when a large list loads. What's likely happening?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Something heavy runs on the main thread and blocks it, probably decoding a large JSON response or building view data synchronously. While it runs, the app can't handle touches or draw, so it freezes. I'd confirm with Instruments, then move the decoding and processing to the background and only assign the finished result on the main actor."
     }
    ]
   },
@@ -9365,6 +9753,139 @@
    ]
   },
   {
+   "id": "ios-modularization",
+   "track": "ios",
+   "title": "Modularization",
+   "domain": "ios-architecture",
+   "levels": [
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-app-architecture-patterns"
+   ],
+   "card": {
+    "summary": "Splitting an app into Swift packages speeds up builds, enforces boundaries, and lets teams work independently. Split by feature and by layer, and keep the dependency graph pointing one way.",
+    "keyPoints": [
+     "Local Swift packages or frameworks per feature (Checkout, Profile) and shared layers (Networking, DesignSystem, Models).",
+     "Dependencies point one way: features depend on core modules, never on each other.",
+     "Feature interfaces: a small public API module so features don't import each other's internals.",
+     "Benefits: incremental builds, faster tests per module, previews, ownership.",
+     "Access control (internal by default, public API) enforces boundaries.",
+     "Costs: setup, more public API surface, dependency cycles to manage.",
+     "Static vs dynamic linking affects launch time."
+    ],
+    "example": "The app split into 14 packages; changing the Profile feature rebuilt in 20 seconds instead of 4 minutes, and its tests ran alone."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Splits into packages by feature and shared layers",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "swift package",
+      "package",
+      "module",
+      "framework",
+      "feature module"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Keeps dependencies one-directional, no cycles",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "dependencies point",
+      "depend on core",
+      "cycle",
+      "one way",
+      "one direction",
+      "dependency graph",
+      "one-directional"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Names benefits: build time, isolation, ownership",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "build time",
+      "faster builds",
+      "incremental",
+      "ownership",
+      "isolat"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses access control or interface modules for boundaries",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "access control",
+      "public",
+      "internal",
+      "interface module",
+      "boundar"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Knows costs or linking trade-offs",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "static linking",
+      "dynamic",
+      "launch time",
+      "overhead",
+      "setup"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Features importing each other, creating cycles.",
+    "One giant Core module everything depends on.",
+    "Splitting a tiny app into 30 modules."
+   ],
+   "followUps": [
+    "How do two feature modules navigate to each other without depending on each other?",
+    "How would you start modularizing an existing monolith?",
+    "Static or dynamic frameworks?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you modularize a large iOS app?",
+     "difficulty": 3,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd split it into local Swift packages: one module per feature, like Checkout and Profile, plus shared layers like Networking, Models and the DesignSystem. Dependencies point one way, features depend on core modules and never on each other, so the graph has no cycles; when features must talk, they go through small interface modules. Access control keeps internals internal and only a small public API. The benefits are faster incremental builds, tests per module, and clear ownership. The costs are setup and more public API, and linking choices affect launch time, so I'd prefer static linking."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our app takes six minutes to build after any change. What would you do?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "First measure with the build timeline to see which targets and files dominate. Usually it's one big target, so every change recompiles a lot. Splitting into Swift packages by feature and shared layers gives incremental builds: changing one feature rebuilds only that module and what depends on it. Keeping dependencies one-directional matters, or a change in a core module still rebuilds everything."
+    }
+   ]
+  },
+  {
    "id": "ios-networking-caching",
    "track": "ios",
    "title": "Networking and caching",
@@ -9491,6 +10012,137 @@
       "r4"
      ],
      "referenceAnswer": "Cache the last response, on disk or through URLCache, and show it immediately, then refresh in the background and update the list, stale-while-revalidate. With an ETag the refresh is a cheap 304 when nothing changed. I'd also cancel the refresh if the user leaves, and show a small inline indicator rather than a full-screen spinner."
+    }
+   ]
+  },
+  {
+   "id": "ios-offline-sync",
+   "track": "ios",
+   "title": "Offline-first and sync",
+   "domain": "ios-data",
+   "levels": [
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-persistence-swiftdata-coredata",
+    "ios-networking-caching"
+   ],
+   "card": {
+    "summary": "Offline-first apps read and write the local database, and a sync engine reconciles with the server in the background. The hard parts are queuing changes, retrying safely and resolving conflicts.",
+    "keyPoints": [
+     "The UI reads and writes the local store only; it never waits on the network.",
+     "Record local changes in an outbox with stable client IDs.",
+     "Sync pushes the outbox with idempotency keys, then pulls changes since a cursor or timestamp.",
+     "Conflicts: last-write-wins per field, server-wins, or merging; CRDTs for collaborative data.",
+     "Retry with backoff when connectivity returns (NWPathMonitor, background tasks).",
+     "Show sync status unobtrusively; never lose user data.",
+     "CloudKit and SwiftData sync handle much of this for Apple-only apps."
+    ],
+    "example": "Notes are saved locally with a UUID and an outbox row; when online, the outbox uploads with idempotency keys and a pull fetches changes since the last sync token."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Local store is the source of truth for the UI",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "local database",
+      "local store",
+      "source of truth",
+      "offline-first",
+      "offline first"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Queues local changes in an outbox and syncs them",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "outbox",
+      "pending changes",
+      "sync",
+      "push"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Resolves conflicts with an explicit strategy",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "conflict",
+      "last-write-wins",
+      "last write wins",
+      "merge",
+      "crdt"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Retries safely: idempotency, backoff, connectivity",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "idempoten",
+      "backoff",
+      "connectivity",
+      "nwpathmonitor",
+      "retry"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses sync cursors or platform sync like CloudKit",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cursor",
+      "since the last",
+      "sync token",
+      "cloudkit",
+      "timestamp"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Showing a spinner until the server responds.",
+    "Retrying creates without idempotency, making duplicates.",
+    "No conflict strategy, so the last device silently overwrites everything."
+   ],
+   "followUps": [
+    "Two devices edit the same note offline. What happens?",
+    "How do you sync deletes?",
+    "How would you test sync?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design offline support for a notes app that syncs across devices.",
+     "difficulty": 3,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The app is offline-first: the UI only reads and writes a local database, which is the source of truth, so it never waits on the network. Every change gets a client UUID and an entry in an outbox. When online, a sync engine pushes the outbox with idempotency keys, so retries don't duplicate, using backoff and NWPathMonitor to know when connectivity returns, then pulls changes since the last sync token. For conflicts I'd use last-write-wins per field with timestamps, or merging for text. For an Apple-only app, CloudKit handles much of this."
+    },
+    {
+     "id": "q2",
+     "prompt": "Users lose notes they wrote on the subway. What's wrong?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "The app likely sends edits straight to the server and only saves after success, so offline writes fail and vanish. It should write to the local store first, the source of truth, and record the change in an outbox of pending changes. A sync step retries with backoff when connectivity is back, with idempotency keys so a retried save doesn't duplicate the note."
     }
    ]
   },
@@ -9749,6 +10401,259 @@
    ]
   },
   {
+   "id": "ios-protocols-generics",
+   "track": "ios",
+   "title": "Protocols and generics",
+   "domain": "ios-swift",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-value-reference-types"
+   ],
+   "card": {
+    "summary": "Protocols describe capabilities; generics let one implementation work for many types while keeping full type information. some and any decide whether the concrete type is fixed or hidden behind a box.",
+    "keyPoints": [
+     "Protocol-oriented design: small protocols, default implementations in extensions.",
+     "Generics with constraints: func max<T: Comparable>(_ a: T, _ b: T) -> T.",
+     "Associated types make protocols generic (Collection.Element).",
+     "some P: an opaque type, one concrete type chosen by the implementation, statically dispatched.",
+     "any P: an existential box that can hold any conforming type, with dynamic dispatch and allocation cost.",
+     "Prefer some and generics; use any when you truly need mixed types in one collection.",
+     "Protocols enable testing: inject a protocol, pass a fake in tests."
+    ],
+    "example": "A Repository protocol with a SwiftData implementation in the app and an in-memory fake in tests; view models depend on some Repository."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains protocols as capabilities with default implementations",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "protocol",
+      "conform",
+      "extension",
+      "default implementation"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains generics with constraints",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "generic",
+      "constraint",
+      "comparable",
+      "type parameter"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Distinguishes some from any",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "opaque",
+      "existential",
+      "some view",
+      "any shape",
+      "boxed"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Knows the cost: static vs dynamic dispatch",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "static dispatch",
+      "dynamic dispatch",
+      "statically",
+      "performance",
+      "allocation"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses protocols for testing or associated types",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "associated type",
+      "fake",
+      "mock",
+      "inject"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using any everywhere because it compiles.",
+    "One huge protocol instead of small ones.",
+    "Protocols for types that will only ever have one implementation, without a testing need."
+   ],
+   "followUps": [
+    "Why can't you put a protocol with an associated type in an array before Swift 5.7?",
+    "When would you use a generic type instead of a protocol?",
+    "What does a primary associated type do?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What's the difference between some and any in Swift?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "Both relate to a protocol. some View is an opaque type: the implementation picks one concrete type, the compiler knows it, so calls are statically dispatched and it works like a generic constraint the caller doesn't see. any Shape is an existential: a box that can hold any conforming type, chosen at runtime, so calls use dynamic dispatch and the box may need an allocation, which costs performance. I default to some and generics, and use any only when I really need mixed types, like an array of different shapes. Protocols themselves describe capabilities, with default implementations in extensions."
+    },
+    {
+     "id": "q2",
+     "prompt": "How do protocols help you test iOS code?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r5",
+      "r1"
+     ],
+     "referenceAnswer": "I put dependencies like networking and storage behind a protocol, for example a UserRepository with a fetch method. The real implementation conforms to it, and the view model takes the protocol, injected through its initializer. In tests I inject a fake that conforms to the same protocol and returns fixed data or errors, so tests are fast and deterministic."
+    }
+   ]
+  },
+  {
+   "id": "ios-release-crash-monitoring",
+   "track": "ios",
+   "title": "Releases and crash monitoring",
+   "domain": "ios-performance",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "You can't hotfix an iOS app instantly, so releases need safety nets: staged rollout, feature flags, crash reporting with symbols, and a fast path to a fix.",
+    "keyPoints": [
+     "CI builds, tests and uploads to TestFlight; beta testers before the store.",
+     "Phased release rolls out over seven days and can be paused.",
+     "Feature flags (remote config) turn off a broken feature without a new build.",
+     "Crash reporting (Xcode Organizer, Crashlytics, Sentry) with dSYMs uploaded for symbolication.",
+     "Track crash-free sessions and users; alert when it drops.",
+     "Expedited review for critical fixes; keep a release checklist.",
+     "MetricKit gives hangs, launch time and energy diagnostics from the field."
+    ],
+    "example": "Crash-free sessions dropped to 98.1% on day one of a phased release; the release was paused, the feature flag turned off, and a fix shipped two days later."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses TestFlight and CI for releases",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "testflight",
+      "beta",
+      "ci",
+      "pipeline"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses phased release and feature flags to limit blast radius",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "phased release",
+      "staged rollout",
+      "feature flag",
+      "remote config",
+      "pause"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Collects symbolicated crash reports",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "crash report",
+      "crashlytics",
+      "sentry",
+      "dsym",
+      "symbolicat",
+      "organizer"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Tracks crash-free rate and alerts",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "crash-free",
+      "crash free",
+      "alert",
+      "metric"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Has a path to fixes: expedited review, checklist",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "expedited",
+      "hotfix",
+      "checklist",
+      "fix"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Releasing to 100% of users at once.",
+    "Missing dSYMs, so crash reports are unreadable.",
+    "No way to disable a feature without a new build."
+   ],
+   "followUps": [
+    "A crash only happens on iOS 17 devices. How do you investigate?",
+    "How do you decide whether to pause a phased release?",
+    "What belongs in a release checklist?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you release an iOS app safely and catch problems after release?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "CI builds and tests every change and uploads to TestFlight for beta testers. In the App Store I use a phased release, which rolls out over a week and can be paused, and risky features sit behind feature flags in remote config so I can turn them off without a build. Crash reports come from Crashlytics or the Organizer, with dSYMs uploaded so they're symbolicated. I watch the crash-free sessions rate with alerts, and if something breaks, pause the rollout, flip the flag, and ship a fix, with expedited review if it's critical."
+    },
+    {
+     "id": "q2",
+     "prompt": "Crash reports show only memory addresses. What's missing?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r3"
+     ],
+     "referenceAnswer": "The dSYM files for that build. Crash reports need them to symbolicate addresses into function names and line numbers. I'd download the dSYMs from App Store Connect or the archive and upload them to Crashlytics or Sentry, and add an upload step to the CI pipeline so every release has them."
+    }
+   ]
+  },
+  {
    "id": "ios-swiftui-state-data-flow",
    "track": "ios",
    "title": "SwiftUI state and data flow",
@@ -9871,6 +10776,131 @@
       "r1"
      ],
      "referenceAnswer": "@State is initialized only once, when the view first appears; after that SwiftUI keeps its own storage and ignores the new initial value. So there are two sources of truth. If the child should edit the parent's value, it should take a @Binding instead. If it only displays it, it should be a plain let property. @State is only for state the view owns."
+    }
+   ]
+  },
+  {
+   "id": "ios-uikit-interop",
+   "track": "ios",
+   "title": "SwiftUI and UIKit interop",
+   "domain": "ios-ui",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "ios-swiftui-state-data-flow"
+   ],
+   "card": {
+    "summary": "Most real apps mix SwiftUI and UIKit. Wrap UIKit views with UIViewRepresentable, host SwiftUI inside UIKit with UIHostingController, and use a coordinator to bridge delegates.",
+    "keyPoints": [
+     "UIViewRepresentable / UIViewControllerRepresentable: makeUIView creates once, updateUIView syncs state.",
+     "A Coordinator object acts as the UIKit delegate or target and writes back through bindings.",
+     "UIHostingController embeds SwiftUI in a UIKit screen; sizingOptions for intrinsic size.",
+     "Migrate incrementally: new screens in SwiftUI, keep proven UIKit screens.",
+     "Avoid recreating the UIKit view in updateUIView; only apply changed values.",
+     "Navigation ownership must be clear when both worlds push screens."
+    ],
+    "example": "A UIKit camera preview wrapped in UIViewRepresentable, with a Coordinator receiving capture delegate callbacks and setting a SwiftUI binding."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses UIViewRepresentable to wrap UIKit in SwiftUI",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "uiviewrepresentable",
+      "uiviewcontrollerrepresentable",
+      "representable",
+      "makeuiview",
+      "updateuiview"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses a Coordinator for delegates and callbacks",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "coordinator",
+      "delegate",
+      "callback"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses UIHostingController for SwiftUI inside UIKit",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "uihostingcontroller",
+      "hosting controller",
+      "hosting"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Plans incremental migration",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "incremental",
+      "migrat",
+      "screen by screen",
+      "new screens"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Avoids recreating views and syncs only changes",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "recreat",
+      "only changed",
+      "only apply",
+      "sync"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Creating a new UIKit view in updateUIView.",
+    "Forgetting the coordinator, so delegate callbacks go nowhere.",
+    "Rewriting a stable UIKit app all at once."
+   ],
+   "followUps": [
+    "How do you size a hosted SwiftUI view inside a UITableViewCell?",
+    "How would you pass state changes from UIKit back to SwiftUI?",
+    "Which screens would you migrate first?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you use a UIKit component inside SwiftUI, and SwiftUI inside UIKit?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "To use UIKit in SwiftUI I write a UIViewRepresentable: makeUIView creates the view once, and updateUIView syncs SwiftUI state into it, applying only changed values instead of recreating it. Delegate callbacks go to a Coordinator, which writes back to SwiftUI through bindings. The other way round, UIHostingController wraps a SwiftUI view so a UIKit screen can push or embed it. That's how I migrate incrementally: new screens in SwiftUI, existing UIKit screens kept until there's a reason to rewrite."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your wrapped UIKit text view loses the cursor position every time state changes. Why?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r5",
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "updateUIView probably sets the text unconditionally, or recreates the view, every time SwiftUI state changes, which resets the cursor. It should only apply changed values: compare the current text and skip the assignment if it's equal. Edits from the user should flow back through the Coordinator, the text view's delegate, into the binding, so both sides stay in sync without fighting."
     }
    ]
   },
