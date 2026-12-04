@@ -1,0 +1,66 @@
+id: beh-mentoring-leadership
+title: Mentoring and leading
+domain: beh-execution
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Leadership questions look for multiplying others: helping someone grow, raising the team's bar, or leading a project without a title. Show what you did and how they changed."
+  key_points:
+    - "Pick a story where someone else grew or the team got better, not just you."
+    - "Explain how you understood their goals and gaps before helping."
+    - "Teach rather than do it for them: pairing, reviews, gradually more ownership."
+    - "Lead projects by setting direction, splitting work, and unblocking people."
+    - "End with their result: promoted, owning an area, shipping independently."
+  example: "Mentored a new graduate: weekly pairing, then let her own a small service end to end; six months later she led the on-call rotation for it."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "joined"] }
+  - { id: r2, text: "Understands the other person's goals or gaps first", weight: 2, keywords: ["goals", "asked what", "understand", "struggling", "gaps", "wanted to"] }
+  - { id: r3, text: "Teaches and delegates rather than doing it for them", weight: 3, core: true, keywords: ["pair", "paired", "taught", "coach", "delegat", "let her", "let him", "let them", "ownership", "own"] }
+  - { id: r4, text: "Leads: sets direction, splits work, unblocks", weight: 2, keywords: ["direction", "split", "unblock", "plan", "led", "organized"] }
+  - { id: r5, text: "Shows the other person's or team's outcome", weight: 3, core: true, keywords: ["promoted", "independently", "on her own", "on his own", "on their own", "now leads", "later led", "result", "grew", "no downtime", "became the", "finished"] }
+
+common_mistakes:
+  - "A leadership story where they did all the work."
+  - "No outcome for the person they helped."
+  - "Confusing being the most senior person with leading."
+
+follow_ups:
+  - "What did you do when the person wasn't improving?"
+  - "How do you balance mentoring with your own work?"
+  - "How did you decide how much to delegate?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you mentored someone."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      When a new graduate joined our team, I was asked to mentor her. First I asked what she
+      wanted to get good at, and she said owning features end to end, while her gaps were testing
+      and debugging production issues. For a month we paired twice a week, with her driving. Then
+      I let her own a small notification service: I reviewed her design, but the decisions were
+      hers. When an incident happened, I coached her through it instead of fixing it myself. Six
+      months later she was shipping independently and later led the on-call rotation for that
+      service. I learned that delegating real ownership taught her more than any pairing session.
+
+  - id: q2
+    prompt: "Tell me about a time you led a project without formal authority."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r4, r3, r5]
+    reference_answer: >
+      Our team needed to migrate three services off an old message broker, and nobody owned it. I
+      wrote a short plan with the order of migration and a rollback path, and organized a weekly
+      half-hour sync. I split the work so each service owner did their own migration, paired with
+      the first team to build a checklist, and spent my time unblocking people. We finished in six
+      weeks with no downtime, and the checklist became the team's standard for migrations.
+
+sources:
+  - "Amazon Leadership Principles: Hire and Develop the Best — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+  - "Will Larson, Staff Engineer — https://staffeng.com/book"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

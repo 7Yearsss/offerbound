@@ -1,0 +1,68 @@
+id: beh-giving-receiving-feedback
+title: Giving and receiving feedback
+domain: beh-collaboration
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Show you can hear hard feedback without getting defensive and act on it, and that you give feedback that is specific, timely and kind."
+  key_points:
+    - "Receiving: listen, ask for examples, thank them, then change something visible."
+    - "Close the loop: go back later and ask whether it improved."
+    - "Giving: in private, soon after the event, about behavior and its impact, not personality."
+    - "Use a structure like situation, behavior, impact, then ask for their view."
+    - "Show the result: the relationship or the work got better."
+  example: "A senior engineer said my code reviews felt like gatekeeping. I asked for examples, started leading with what worked and marking comments as blocking or optional, and asked her a month later; review turnaround on my team dropped from two days to one."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "my manager", "a colleague"] }
+  - { id: r2, text: "Receives feedback openly: listens, asks for examples, doesn't get defensive", weight: 3, core: true, keywords: ["listened", "asked for examples", "asked for specific", "defensive", "thanked", "took it"] }
+  - { id: r3, text: "Changes something concrete in response", weight: 3, core: true, keywords: ["changed", "started", "stopped", "now i", "began"] }
+  - { id: r4, text: "Gives feedback that is private, timely and about behavior and impact", weight: 2, keywords: ["in private", "one-on-one", "one on one", "privately", "impact", "specific", "soon after"] }
+  - { id: r5, text: "Closes the loop with a result or a lesson", weight: 2, keywords: ["followed up", "checked in", "a month later", "result", "improved", "learned", "dropped", "on time", "glad"] }
+
+common_mistakes:
+  - "Feedback that was really praise ('they said I work too hard')."
+  - "Accepting feedback without changing anything."
+  - "Giving feedback in public or months later."
+
+follow_ups:
+  - "Tell me about feedback you disagreed with."
+  - "How do you give feedback to someone more senior?"
+  - "What's the hardest feedback you've had to give?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you received critical feedback. What did you do with it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      In my second year I was the main reviewer for our team's backend code. A senior colleague
+      told me in a one-on-one that my reviews felt like gatekeeping. My first instinct was to be
+      defensive, but I listened and asked for specific examples. She showed me three reviews where
+      I'd left twenty comments with no sign of which mattered. I thanked her and changed how I
+      review: I started with what worked, marked each comment as blocking or optional, and moved
+      style nits to a linter. A month later I followed up with her and the team. Review turnaround
+      dropped from two days to under one, and people started asking me for reviews. I learned to
+      ask for feedback early instead of waiting for it.
+
+  - id: q2
+    prompt: "Tell me about a time you had to give someone difficult feedback."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r4, r3, r5]
+    reference_answer: >
+      A teammate kept missing standup updates and the team was blocked waiting on his work. I
+      talked to him privately, soon after a sprint where it had caused a slip. I kept it specific:
+      in the last two weeks his status was unclear three times, and the impact was that two people
+      waited a day each. Then I asked what was going on. He was overwhelmed by an unclear task. We
+      split it into smaller pieces and he started posting a short update each afternoon. The next
+      sprint went out on time, and he later said he was glad I'd raised it directly.
+
+sources:
+  - "Kim Scott, Radical Candor — https://www.radicalcandor.com/"
+  - "Center for Creative Leadership: Situation-Behavior-Impact feedback tool — https://www.ccl.org/articles/leading-effectively-articles/closing-the-gap-between-intent-vs-impact-sbii/"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

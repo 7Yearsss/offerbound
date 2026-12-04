@@ -474,7 +474,7 @@
       {
        "id": "beh-giving-receiving-feedback",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -511,7 +511,7 @@
       {
        "id": "beh-mentoring-leadership",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     }
@@ -2267,6 +2267,143 @@
    ]
   },
   {
+   "id": "beh-giving-receiving-feedback",
+   "track": "behavioral",
+   "title": "Giving and receiving feedback",
+   "domain": "beh-collaboration",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Show you can hear hard feedback without getting defensive and act on it, and that you give feedback that is specific, timely and kind.",
+    "keyPoints": [
+     "Receiving: listen, ask for examples, thank them, then change something visible.",
+     "Close the loop: go back later and ask whether it improved.",
+     "Giving: in private, soon after the event, about behavior and its impact, not personality.",
+     "Use a structure like situation, behavior, impact, then ask for their view.",
+     "Show the result: the relationship or the work got better."
+    ],
+    "example": "A senior engineer said my code reviews felt like gatekeeping. I asked for examples, started leading with what worked and marking comments as blocking or optional, and asked her a month later; review turnaround on my team dropped from two days to one."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Sets up the situation and their role briefly",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "i was",
+      "my role",
+      "at the time",
+      "our team",
+      "we were",
+      "my manager",
+      "a colleague"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Receives feedback openly: listens, asks for examples, doesn't get defensive",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "listened",
+      "asked for examples",
+      "asked for specific",
+      "defensive",
+      "thanked",
+      "took it"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Changes something concrete in response",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "changed",
+      "started",
+      "stopped",
+      "now i",
+      "began"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Gives feedback that is private, timely and about behavior and impact",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "in private",
+      "one-on-one",
+      "one on one",
+      "privately",
+      "impact",
+      "specific",
+      "soon after"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Closes the loop with a result or a lesson",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "followed up",
+      "checked in",
+      "a month later",
+      "result",
+      "improved",
+      "learned",
+      "dropped",
+      "on time",
+      "glad"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Feedback that was really praise ('they said I work too hard').",
+    "Accepting feedback without changing anything.",
+    "Giving feedback in public or months later."
+   ],
+   "followUps": [
+    "Tell me about feedback you disagreed with.",
+    "How do you give feedback to someone more senior?",
+    "What's the hardest feedback you've had to give?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Tell me about a time you received critical feedback. What did you do with it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "In my second year I was the main reviewer for our team's backend code. A senior colleague told me in a one-on-one that my reviews felt like gatekeeping. My first instinct was to be defensive, but I listened and asked for specific examples. She showed me three reviews where I'd left twenty comments with no sign of which mattered. I thanked her and changed how I review: I started with what worked, marked each comment as blocking or optional, and moved style nits to a linter. A month later I followed up with her and the team. Review turnaround dropped from two days to under one, and people started asking me for reviews. I learned to ask for feedback early instead of waiting for it."
+    },
+    {
+     "id": "q2",
+     "prompt": "Tell me about a time you had to give someone difficult feedback.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "A teammate kept missing standup updates and the team was blocked waiting on his work. I talked to him privately, soon after a sprint where it had caused a slip. I kept it specific: in the last two weeks his status was unclear three times, and the impact was that two people waited a day each. Then I asked what was going on. He was overwhelmed by an unclear task. We split it into smaller pieces and he started posting a short update each afternoon. The next sprint went out on time, and he later said he was glad I'd raised it directly."
+    }
+   ]
+  },
+  {
    "id": "beh-influence-without-authority",
    "track": "behavioral",
    "title": "Influence without authority",
@@ -2411,6 +2548,148 @@
       "r3"
      ],
      "referenceAnswer": "Our incident reviews were informal and the same issues kept coming back. I talked to the engineering managers and on-call engineers to understand the resistance, which was mostly that postmortems felt like blame and took too long. I wrote a short blameless template and ran a pilot on two incidents, doing the write-ups myself to show it took under an hour. Managers saw the action items actually get done, so they agreed to make it standard. Over the next six months repeat incidents dropped by about half."
+    }
+   ]
+  },
+  {
+   "id": "beh-mentoring-leadership",
+   "track": "behavioral",
+   "title": "Mentoring and leading",
+   "domain": "beh-execution",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Leadership questions look for multiplying others: helping someone grow, raising the team's bar, or leading a project without a title. Show what you did and how they changed.",
+    "keyPoints": [
+     "Pick a story where someone else grew or the team got better, not just you.",
+     "Explain how you understood their goals and gaps before helping.",
+     "Teach rather than do it for them: pairing, reviews, gradually more ownership.",
+     "Lead projects by setting direction, splitting work, and unblocking people.",
+     "End with their result: promoted, owning an area, shipping independently."
+    ],
+    "example": "Mentored a new graduate: weekly pairing, then let her own a small service end to end; six months later she led the on-call rotation for it."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Sets up the situation and their role briefly",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "i was",
+      "my role",
+      "at the time",
+      "our team",
+      "we were",
+      "joined"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Understands the other person's goals or gaps first",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "goals",
+      "asked what",
+      "understand",
+      "struggling",
+      "gaps",
+      "wanted to"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Teaches and delegates rather than doing it for them",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "pair",
+      "paired",
+      "taught",
+      "coach",
+      "delegat",
+      "let her",
+      "let him",
+      "let them",
+      "ownership",
+      "own"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Leads: sets direction, splits work, unblocks",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "direction",
+      "split",
+      "unblock",
+      "plan",
+      "led",
+      "organized"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Shows the other person's or team's outcome",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "promoted",
+      "independently",
+      "on her own",
+      "on his own",
+      "on their own",
+      "now leads",
+      "later led",
+      "result",
+      "grew",
+      "no downtime",
+      "became the",
+      "finished"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "A leadership story where they did all the work.",
+    "No outcome for the person they helped.",
+    "Confusing being the most senior person with leading."
+   ],
+   "followUps": [
+    "What did you do when the person wasn't improving?",
+    "How do you balance mentoring with your own work?",
+    "How did you decide how much to delegate?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Tell me about a time you mentored someone.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "When a new graduate joined our team, I was asked to mentor her. First I asked what she wanted to get good at, and she said owning features end to end, while her gaps were testing and debugging production issues. For a month we paired twice a week, with her driving. Then I let her own a small notification service: I reviewed her design, but the decisions were hers. When an incident happened, I coached her through it instead of fixing it myself. Six months later she was shipping independently and later led the on-call rotation for that service. I learned that delegating real ownership taught her more than any pairing session."
+    },
+    {
+     "id": "q2",
+     "prompt": "Tell me about a time you led a project without formal authority.",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Our team needed to migrate three services off an old message broker, and nobody owned it. I wrote a short plan with the order of migration and a rollback path, and organized a weekly half-hour sync. I split the work so each service owner did their own migration, paired with the first team to build a checklist, and spent my time unblocking people. We finished in six weeks with no downtime, and the checklist became the team's standard for migrations."
     }
    ]
   },

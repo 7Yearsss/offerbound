@@ -17,7 +17,7 @@ domains:
     points:
       - { id: beh-conflict-disagreement, priority: p0, status: draft }
       - { id: beh-influence-without-authority, priority: p0, status: draft }
-      - { id: beh-giving-receiving-feedback, priority: p1, status: todo }
+      - { id: beh-giving-receiving-feedback, priority: p1, status: draft }
 
   - id: beh-ownership
     title: Ownership
@@ -30,4 +30,4 @@ domains:
     points:
       - { id: beh-prioritization-deadlines, priority: p0, status: draft }
       - { id: beh-ambiguity, priority: p0, status: draft }
-      - { id: beh-mentoring-leadership, priority: p1, status: todo }
+      - { id: beh-mentoring-leadership, priority: p1, status: draft }
