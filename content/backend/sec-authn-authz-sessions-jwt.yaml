@@ -1,0 +1,73 @@
+id: sec-authn-authz-sessions-jwt
+title: Authentication, sessions and JWTs
+domain: security
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Authentication proves who the user is; authorization decides what they may do. After login, the server remembers the user with either a server-side session or a signed token such as a JWT."
+  key_points:
+    - "Authentication (401 when missing) is identity; authorization (403 when denied) is permission, checked on every request."
+    - "Passwords are stored as slow, salted hashes (bcrypt, scrypt, Argon2), never encrypted or plain."
+    - "Server-side sessions: a random session ID in a cookie points to state in a store; easy to revoke, needs a shared store."
+    - "JWTs carry signed claims the server can verify without a lookup; they can't be revoked before expiry unless you add a denylist, so keep them short-lived with refresh tokens."
+    - "A JWT is signed, not encrypted: anyone can read its payload."
+    - "Cookies should be HttpOnly, Secure and SameSite; tokens in localStorage are exposed to XSS."
+    - "Authorization models: role-based (RBAC), attribute-based (ABAC), and always checking ownership of the resource."
+  example: "A user is removed from a team, but their JWT still says role=admin for the next 24 hours. Short access tokens (minutes) plus a refresh step that re-checks permissions close the gap."
+
+rubric:
+  - { id: r1, text: "Distinguishes authentication from authorization", weight: 2, core: true, keywords: ["authentication", "authorization", "who you are", "what you can do", "401", "403"] }
+  - { id: r2, text: "Compares server-side sessions with JWTs, including revocation", weight: 3, core: true, keywords: ["session", "jwt", "revoke", "stateless", "session id", "lookup"] }
+  - { id: r3, text: "Handles token lifetime: short-lived access tokens with refresh tokens", weight: 2, keywords: ["expiry", "expire", "refresh token", "short-lived", "access token"] }
+  - { id: r4, text: "Stores credentials safely: hashed passwords and secure cookie flags", weight: 2, core: true, keywords: ["bcrypt", "argon2", "hash", "salt", "httponly", "secure", "samesite"] }
+  - { id: r5, text: "Checks authorization per request, including resource ownership (roles or attributes)", weight: 2, keywords: ["rbac", "role", "owner", "every request", "permission"] }
+
+common_mistakes:
+  - "Putting secrets in a JWT payload because it 'looks encrypted'."
+  - "Long-lived JWTs with no way to revoke them."
+  - "Checking the user is logged in but not that they own the record they're editing."
+  - "Hashing passwords with a fast hash like SHA-256 without a salt."
+
+follow_ups:
+  - "A user's account is disabled. How do you stop their JWT from working right away?"
+  - "Where should a single-page app keep its tokens?"
+  - "Why use bcrypt instead of SHA-256 for passwords?"
+
+questions:
+  - id: q1
+    prompt: "Sessions or JWTs for a new web app's login? Walk me through the trade-offs."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r3, r4, r1]
+    reference_answer: >
+      Both start with authentication: checking the password against a salted bcrypt or Argon2
+      hash. With server-side sessions I generate a random session ID, store the session in
+      something like Redis, and send the ID in an HttpOnly, Secure, SameSite cookie. Every
+      request looks it up, which costs a lookup but makes logout and revocation instant. With
+      JWTs the server signs the claims, so any service can verify them without a lookup, which
+      is nice across services, but you can't revoke one before it expires. So I'd keep access
+      tokens short, a few minutes, with a refresh token that's checked against the database. For
+      a single web app I'd usually pick sessions; for many services or mobile clients, short JWTs
+      plus refresh. Authorization is a separate step either way.
+
+  - id: q2
+    prompt: "Users can edit their own invoices at /invoices/{id}. What could go wrong with authorization here?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r5, r1]
+    reference_answer: >
+      The classic bug is checking that the user is authenticated but not that this invoice
+      belongs to them. Then anyone logged in can change the ID in the URL and edit someone
+      else's invoice, an insecure direct object reference. Authentication says who you are;
+      authorization has to check, on every request, that this user may act on this specific
+      resource: the invoice's owner or account matches, or their role allows it, for example an
+      admin in the same organisation. I'd enforce it in one place, in the data access layer or a
+      policy check, return 404 or 403 when it fails, and add tests that try other users' IDs.
+
+sources:
+  - "OWASP Session Management Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+  - "OWASP Password Storage Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+  - "RFC 7519: JSON Web Token — https://www.rfc-editor.org/rfc/rfc7519"

@@ -19,7 +19,7 @@
 - [x] B2 Backend p0：databases、caching
 - [x] B3 Backend p0：messaging、resilience
 - [x] B4 Backend p0：distributed、api、concurrency
-- [ ] B5 Backend p0：networking、security、observability
+- [x] B5 Backend p0：networking、security、observability
 - [ ] B6 Backend p0：system design（语音版）
 - [ ] B7 AI 工程师方向：_track.yaml + p0 知识点（LLM 基础、RAG、Agent / 工具调用、评测、生产化）
 - [ ] B8 行为面试方向：_track.yaml + 话题（冲突、失败、影响力、优先级……），评分维度用 STAR + 信号

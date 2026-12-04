@@ -1,0 +1,71 @@
+id: sec-oauth-oidc
+title: OAuth 2.0 and OpenID Connect
+domain: security
+level: [mid, senior]
+importance: 2
+prerequisites: [sec-authn-authz-sessions-jwt]
+status: draft
+
+card:
+  summary: "OAuth 2.0 lets a user grant an app limited access to their data on another service without sharing their password; OpenID Connect adds a standard way to log the user in."
+  key_points:
+    - "Roles: resource owner (user), client (the app), authorization server (issues tokens), resource server (the API)."
+    - "Authorization code flow: the app redirects to the provider, the user consents, the app receives a code and exchanges it server-side for tokens."
+    - "PKCE adds a one-time secret so a stolen code is useless; required for mobile and single-page apps, recommended for all."
+    - "Scopes limit what the access token may do."
+    - "OAuth is for authorization (access); OIDC adds an ID token (a JWT) that says who the user is, which is what 'Sign in with Google' uses."
+    - "The state parameter protects against CSRF on the redirect; redirect URIs must be registered exactly."
+    - "Client credentials flow is for service-to-service calls with no user."
+  example: "A scheduling app asks for calendar.readonly. The user signs in at Google and agrees; the app gets a code, swaps it for an access token, and can read but not change the calendar."
+
+rubric:
+  - { id: r1, text: "Explains OAuth's purpose: delegated, limited access without sharing passwords", weight: 2, core: true, keywords: ["delegate", "delegated", "without the password", "third-party", "access on behalf"] }
+  - { id: r2, text: "Describes the authorization code flow step by step", weight: 3, core: true, keywords: ["authorization code", "redirect", "consent", "exchange", "code for a token", "callback"] }
+  - { id: r3, text: "Mentions PKCE and why public clients need it", weight: 2, keywords: ["pkce", "code verifier", "code challenge", "mobile", "public client"] }
+  - { id: r4, text: "Distinguishes OAuth (access) from OpenID Connect (identity, ID token)", weight: 2, core: true, keywords: ["openid connect", "oidc", "id token", "identity", "sign in"] }
+  - { id: r5, text: "Mentions scopes, the state parameter or the client credentials flow", weight: 1, keywords: ["scope", "state parameter", "csrf", "client credentials", "redirect uri"] }
+
+common_mistakes:
+  - "Using an OAuth access token as proof of who the user is."
+  - "Using the implicit flow in new apps."
+  - "Skipping the state parameter or allowing wildcard redirect URIs."
+
+follow_ups:
+  - "What does PKCE protect against?"
+  - "Why exchange the code on the server instead of getting a token straight away?"
+  - "How would two of your backend services authenticate to each other?"
+
+questions:
+  - id: q1
+    prompt: "Explain how 'Sign in with Google' works under the hood."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r4, r3, r5]
+    reference_answer: >
+      It's OpenID Connect on top of the OAuth 2.0 authorization code flow. The app redirects the
+      user to Google with its client ID, the scopes it wants, openid, email, a redirect URI, a
+      random state value, and with PKCE a code challenge. The user signs in at Google and
+      consents. Google redirects back with a short-lived authorization code. The app checks the
+      state matches, then exchanges the code plus the PKCE verifier for tokens on a back channel.
+      It gets an access token for Google APIs and, because of OIDC, an ID token: a signed JWT that
+      says who the user is. The app verifies its signature, issuer and audience, then creates its
+      own session. The app never sees the user's Google password.
+
+  - id: q2
+    prompt: "What's the difference between OAuth 2.0 and OpenID Connect?"
+    difficulty: 2
+    time_sec: 90
+    rubric: [r4, r1]
+    reference_answer: >
+      OAuth 2.0 is about delegated authorization: a user lets an app access some of their data
+      on another service, limited by scopes, without giving it their password. The result is an
+      access token for an API, and the app isn't supposed to treat it as proof of identity.
+      OpenID Connect is a layer on top that standardises authentication. It adds the openid
+      scope, an ID token, which is a signed JWT with the user's identity and who issued it, and
+      a userinfo endpoint. So OAuth answers 'can this app read my calendar', OIDC answers 'who is
+      this user', and sign-in buttons use OIDC.
+
+sources:
+  - "OAuth 2.0 Simplified (Aaron Parecki) — https://www.oauth.com/"
+  - "RFC 7636: PKCE — https://www.rfc-editor.org/rfc/rfc7636"
+  - "OpenID Connect Core 1.0 — https://openid.net/specs/openid-connect-core-1_0.html"

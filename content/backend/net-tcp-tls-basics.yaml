@@ -1,0 +1,71 @@
+id: net-tcp-tls-basics
+title: TCP and TLS basics
+domain: networking
+level: [mid, senior]
+importance: 2
+prerequisites: [net-http-lifecycle]
+status: draft
+
+card:
+  summary: "TCP gives an ordered, reliable byte stream on top of unreliable packets; TLS adds encryption and server identity on top of TCP."
+  key_points:
+    - "TCP opens with a three-way handshake (SYN, SYN-ACK, ACK) and closes with FIN; TIME_WAIT keeps the closed socket around briefly."
+    - "Reliability comes from sequence numbers, acknowledgements and retransmission; flow control stops the sender overwhelming the receiver."
+    - "Congestion control (slow start) starts with a small window, so new connections are slow at first; another reason to reuse them."
+    - "UDP has no handshake, ordering or retransmission; it suits real-time media and is the base for QUIC."
+    - "TLS verifies the server's certificate against trusted authorities, then agrees on session keys using asymmetric crypto; data then flows with fast symmetric encryption."
+    - "TLS 1.3 needs one round trip for a new handshake and supports resumption; mutual TLS also checks a client certificate, common between services."
+  example: "A service making thousands of short outbound connections runs out of local ports because each closed socket sits in TIME_WAIT. Pooling connections fixes it."
+
+rubric:
+  - { id: r1, text: "Describes the TCP handshake and how TCP achieves reliable, ordered delivery", weight: 3, core: true, keywords: ["syn", "ack", "handshake", "sequence", "retransmit", "ordered", "reliable"] }
+  - { id: r2, text: "Contrasts TCP with UDP and when each fits", weight: 2, keywords: ["udp", "real-time", "video", "games", "no handshake", "quic"] }
+  - { id: r3, text: "Explains what TLS provides: certificate verification, key exchange, symmetric encryption", weight: 3, core: true, keywords: ["certificate", "certificate authority", "key exchange", "symmetric", "asymmetric", "encrypt"] }
+  - { id: r4, text: "Mentions flow or congestion control, or slow start making new connections slow", weight: 1, keywords: ["flow control", "congestion", "slow start", "window"] }
+  - { id: r5, text: "Mentions mutual TLS, TLS 1.3 round trips or resumption", weight: 1, keywords: ["mutual tls", "mtls", "tls 1.3", "resumption", "client certificate"] }
+
+common_mistakes:
+  - "Saying TLS encrypts everything with the server's public key."
+  - "Thinking UDP is 'unreliable' means it can't be used for anything important."
+  - "Not knowing why a new connection is slower than a warm one."
+
+follow_ups:
+  - "Why does TLS switch to symmetric encryption after the handshake?"
+  - "What is TIME_WAIT and when does it cause problems?"
+  - "How does mutual TLS work between two services?"
+
+questions:
+  - id: q1
+    prompt: "How does HTTPS keep a connection private and make sure you're talking to the real server?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r5, r1]
+    reference_answer: >
+      Under HTTPS there's a TCP connection, opened with the SYN, SYN-ACK, ACK handshake. Then TLS
+      runs its handshake. The server sends its certificate, and the client checks it's signed by
+      a certificate authority it trusts and that it matches the host name, which proves
+      identity. Then both sides do a key exchange, typically Diffie-Hellman, using asymmetric
+      crypto to agree on a shared secret without sending it. From then on data is encrypted with
+      fast symmetric encryption using that key. TLS 1.3 does the whole handshake in one round
+      trip, and resumption can make reconnects even faster. Between services you can use mutual
+      TLS, where the client presents a certificate too.
+
+  - id: q2
+    prompt: "When would you use UDP instead of TCP?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2, r1, r4]
+    reference_answer: >
+      TCP gives a reliable, ordered stream: it numbers bytes, acknowledges them and retransmits
+      lost packets, and it does flow and congestion control. That's what you want for APIs,
+      files or anything where every byte matters. But that reliability costs latency: a lost
+      packet holds up everything behind it. For real-time things like voice, video calls or
+      games, a late packet is useless, so UDP is better: no handshake, no retransmission, and
+      the application decides what to do about loss. DNS uses UDP for small queries too. And
+      QUIC, under HTTP/3, builds its own reliability on top of UDP to avoid TCP's head-of-line
+      blocking.
+
+sources:
+  - "High Performance Browser Networking: Building Blocks of TCP — https://hpbn.co/building-blocks-of-tcp/"
+  - "Cloudflare Learning: What happens in a TLS handshake — https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/"
+  - "RFC 8446: TLS 1.3 — https://www.rfc-editor.org/rfc/rfc8446"

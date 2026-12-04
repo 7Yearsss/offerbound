@@ -69,22 +69,22 @@ domains:
   - id: networking
     title: Networking & the web
     points:
-      - { id: net-http-lifecycle, priority: p0, status: todo }
-      - { id: net-load-balancing, priority: p0, status: todo }
-      - { id: net-tcp-tls-basics, priority: p1, status: todo }
+      - { id: net-http-lifecycle, priority: p0, status: draft }
+      - { id: net-load-balancing, priority: p0, status: draft }
+      - { id: net-tcp-tls-basics, priority: p1, status: draft }
 
   - id: security
     title: Security
     points:
-      - { id: sec-authn-authz-sessions-jwt, priority: p0, status: todo }
-      - { id: sec-oauth-oidc, priority: p1, status: todo }
-      - { id: sec-common-vulnerabilities, priority: p1, status: todo }
+      - { id: sec-authn-authz-sessions-jwt, priority: p0, status: draft }
+      - { id: sec-oauth-oidc, priority: p1, status: draft }
+      - { id: sec-common-vulnerabilities, priority: p1, status: draft }
 
   - id: observability
     title: Observability & debugging
     points:
-      - { id: obs-logs-metrics-traces, priority: p0, status: todo }
-      - { id: obs-debugging-production-incident, priority: p0, status: todo }
+      - { id: obs-logs-metrics-traces, priority: p0, status: draft }
+      - { id: obs-debugging-production-incident, priority: p0, status: draft }
 
   - id: system-design
     title: System design (voice only)

@@ -220,17 +220,17 @@
       {
        "id": "net-http-lifecycle",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "net-load-balancing",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "net-tcp-tls-basics",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -241,17 +241,17 @@
       {
        "id": "sec-authn-authz-sessions-jwt",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "sec-oauth-oidc",
        "priority": "p1",
-       "available": false
+       "available": true
       },
       {
        "id": "sec-common-vulnerabilities",
        "priority": "p1",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -262,12 +262,12 @@
       {
        "id": "obs-logs-metrics-traces",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "obs-debugging-production-incident",
        "priority": "p0",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -2984,6 +2984,676 @@
    ]
   },
   {
+   "id": "net-http-lifecycle",
+   "track": "backend",
+   "title": "What happens in an HTTP request",
+   "domain": "networking",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "A request goes through DNS, a TCP (or QUIC) connection, a TLS handshake, then the HTTP exchange; most latency tuning is about skipping or reusing those steps.",
+    "keyPoints": [
+     "DNS turns the host name into an IP address; results are cached by the OS, resolvers and browsers according to the record's TTL.",
+     "TCP needs a three-way handshake before any data; TLS 1.3 adds one more round trip (zero with session resumption).",
+     "Keep-alive and connection pooling reuse an open connection so later requests skip the handshakes.",
+     "HTTP/1.1 sends one request at a time per connection; HTTP/2 multiplexes many streams over one connection; HTTP/3 runs over QUIC on UDP to avoid TCP head-of-line blocking.",
+     "Status codes: 2xx success, 3xx redirect, 4xx the client's fault, 5xx the server's fault.",
+     "Caching headers (Cache-Control, ETag) let clients and CDNs avoid the request entirely or get a 304 Not Modified.",
+     "Load balancers, reverse proxies and CDNs usually sit between the client and the application server."
+    ],
+    "example": "A mobile app opens a new connection for every API call. Each one pays DNS, TCP and TLS, about three round trips at 80 ms each. Reusing one HTTP/2 connection cuts most calls to a single round trip."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Walks through DNS resolution, connection setup and the TLS handshake in order",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dns",
+      "tcp",
+      "handshake",
+      "tls",
+      "ip address"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes the HTTP request and response: method, headers, status code, body",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "method",
+      "headers",
+      "status code",
+      "body",
+      "get",
+      "response"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains connection reuse (keep-alive, pooling) and why it matters for latency",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "keep-alive",
+      "keep alive",
+      "connection pool",
+      "pooling",
+      "reuse",
+      "round trip"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Contrasts HTTP/1.1, HTTP/2 multiplexing and HTTP/3 over QUIC",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "http/2",
+      "http2",
+      "multiplex",
+      "quic",
+      "http/3",
+      "head-of-line"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions caching or intermediaries (CDN, proxy, load balancer) on the path",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cdn",
+      "cache-control",
+      "etag",
+      "proxy",
+      "load balancer",
+      "304"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Skipping DNS and TLS and starting the story at the HTTP request.",
+    "Saying HTTP/2 is faster because it's 'newer' without explaining multiplexing.",
+    "Mixing up 401 (not authenticated) and 403 (not allowed).",
+    "Opening a new connection per request in a service client."
+   ],
+   "followUps": [
+    "Where does the time go when the first request to a new host takes 400 ms?",
+    "What problem does HTTP/2 solve, and what does it still not solve?",
+    "When would the client get a 304 instead of a 200?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Walk me through what happens between typing a URL into the browser and the page starting to render.",
+     "difficulty": 1,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "First the browser resolves the host name with DNS, checking its own cache, then the OS, then a resolver, to get an IP address. Then it opens a TCP connection with the three-way handshake, and on top of that a TLS handshake to agree on keys and check the certificate. Now it sends the HTTP request: a GET with headers like Host, cookies and Accept. The request often goes through a CDN or a load balancer before reaching an application server, which returns a response with a status code, headers such as Cache-Control, and the HTML body. The browser parses the HTML, finds CSS, scripts and images, and fetches those too, reusing the connection where it can, and starts rendering once it has enough."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our service calls another internal API and every call takes about 120 ms, though the other side says it answers in 10 ms. Where could the time be going?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "My first suspicion is that we're opening a new connection for each call. Then every request pays DNS, the TCP handshake and the TLS handshake before the 10 ms of real work, and across data centres that's several round trips. I'd check whether the HTTP client keeps connections alive and uses a connection pool, and whether the pool is big enough or requests are queueing for a free connection. Switching to HTTP/2 lets many requests multiplex over one connection. I'd also check DNS caching, and measure with timing breakdowns, connect time versus time to first byte, so I'm not guessing."
+    }
+   ]
+  },
+  {
+   "id": "net-load-balancing",
+   "track": "backend",
+   "title": "Load balancing",
+   "domain": "networking",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "A load balancer spreads requests over healthy servers; the choices are which layer it works at, which algorithm it uses, and how it handles health and state.",
+    "keyPoints": [
+     "Layer 4 balancers route by IP and port and are fast but blind to HTTP; layer 7 balancers read the request and can route by path, header or cookie.",
+     "Algorithms: round robin, weighted, least connections, and consistent hashing when the same key should hit the same server.",
+     "Health checks take failing instances out of rotation; passive checks watch real traffic errors.",
+     "Sticky sessions pin a user to one server but make scaling and failover uneven; storing session state outside the server is usually better.",
+     "TLS is often terminated at the balancer, which then talks to backends over a private network or re-encrypts.",
+     "The balancer itself must not be a single point of failure: run it redundantly, and use DNS or anycast in front.",
+     "Connection draining lets in-flight requests finish before an instance is removed during deploys."
+    ],
+    "example": "During a deploy, instances are taken out one at a time. The balancer stops sending them new requests, waits for open ones to finish, then the instance restarts and rejoins after passing health checks."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the purpose: spread load across servers and route around failures with health checks",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "spread",
+      "distribute",
+      "health check",
+      "healthy",
+      "unhealthy",
+      "out of rotation"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names and compares balancing algorithms",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "round robin",
+      "least connections",
+      "weighted",
+      "consistent hashing",
+      "random"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Distinguishes layer 4 from layer 7 balancing",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "layer 4",
+      "layer 7",
+      "l4",
+      "l7",
+      "path",
+      "tcp level"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Discusses session state: sticky sessions versus stateless servers with shared session storage",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "sticky",
+      "session",
+      "stateless",
+      "redis",
+      "affinity"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Avoids the balancer being a single point of failure; mentions draining or TLS termination",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "single point of failure",
+      "redundant",
+      "draining",
+      "tls termination",
+      "anycast"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using sticky sessions by default and then wondering why one server is overloaded.",
+    "Health checks that only test that the process is up, not that it can serve requests.",
+    "Forgetting the load balancer itself needs redundancy.",
+    "Least connections with long-lived connections like WebSockets without considering their cost."
+   ],
+   "followUps": [
+    "When would you choose least connections over round robin?",
+    "How should a health check endpoint be written?",
+    "What happens to WebSocket connections when you deploy?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "We're putting a load balancer in front of four app servers. What decisions do you need to make?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "First, layer 4 or layer 7. If I need to route by path or header, or terminate TLS and look at HTTP, it's layer 7. Then the algorithm: round robin is fine when requests are similar, least connections is better when some requests are much slower, and consistent hashing if the same key should land on the same server, for example for a local cache. Health checks matter a lot: a real endpoint that checks the server can actually serve, so bad instances drop out quickly. I'd keep the servers stateless and put sessions in something like Redis instead of using sticky sessions, so any server can take any request. And the balancer itself runs redundantly, with connection draining for deploys."
+    },
+    {
+     "id": "q2",
+     "prompt": "After adding sticky sessions, one server is at 90% CPU and the others are at 20%. What's going on and what would you change?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "Sticky sessions pin each user to the server they first hit, so the load follows users, not requests. If a few heavy users or a big customer's traffic landed on one server, it stays there, and new servers added later get almost nothing. Health checks also don't help, because the hot server is still healthy. The real fix is to make servers stateless: move session data into a shared store like Redis or put it in a signed token, then turn stickiness off and use least connections or round robin. If something really needs affinity, like a local cache, consistent hashing on a key spreads it more evenly than session cookies."
+    }
+   ]
+  },
+  {
+   "id": "net-tcp-tls-basics",
+   "track": "backend",
+   "title": "TCP and TLS basics",
+   "domain": "networking",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "net-http-lifecycle"
+   ],
+   "card": {
+    "summary": "TCP gives an ordered, reliable byte stream on top of unreliable packets; TLS adds encryption and server identity on top of TCP.",
+    "keyPoints": [
+     "TCP opens with a three-way handshake (SYN, SYN-ACK, ACK) and closes with FIN; TIME_WAIT keeps the closed socket around briefly.",
+     "Reliability comes from sequence numbers, acknowledgements and retransmission; flow control stops the sender overwhelming the receiver.",
+     "Congestion control (slow start) starts with a small window, so new connections are slow at first; another reason to reuse them.",
+     "UDP has no handshake, ordering or retransmission; it suits real-time media and is the base for QUIC.",
+     "TLS verifies the server's certificate against trusted authorities, then agrees on session keys using asymmetric crypto; data then flows with fast symmetric encryption.",
+     "TLS 1.3 needs one round trip for a new handshake and supports resumption; mutual TLS also checks a client certificate, common between services."
+    ],
+    "example": "A service making thousands of short outbound connections runs out of local ports because each closed socket sits in TIME_WAIT. Pooling connections fixes it."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes the TCP handshake and how TCP achieves reliable, ordered delivery",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "syn",
+      "ack",
+      "handshake",
+      "sequence",
+      "retransmit",
+      "ordered",
+      "reliable"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Contrasts TCP with UDP and when each fits",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "udp",
+      "real-time",
+      "video",
+      "games",
+      "no handshake",
+      "quic"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains what TLS provides: certificate verification, key exchange, symmetric encryption",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "certificate",
+      "certificate authority",
+      "key exchange",
+      "symmetric",
+      "asymmetric",
+      "encrypt"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions flow or congestion control, or slow start making new connections slow",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "flow control",
+      "congestion",
+      "slow start",
+      "window"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions mutual TLS, TLS 1.3 round trips or resumption",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "mutual tls",
+      "mtls",
+      "tls 1.3",
+      "resumption",
+      "client certificate"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Saying TLS encrypts everything with the server's public key.",
+    "Thinking UDP is 'unreliable' means it can't be used for anything important.",
+    "Not knowing why a new connection is slower than a warm one."
+   ],
+   "followUps": [
+    "Why does TLS switch to symmetric encryption after the handshake?",
+    "What is TIME_WAIT and when does it cause problems?",
+    "How does mutual TLS work between two services?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does HTTPS keep a connection private and make sure you're talking to the real server?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5",
+      "r1"
+     ],
+     "referenceAnswer": "Under HTTPS there's a TCP connection, opened with the SYN, SYN-ACK, ACK handshake. Then TLS runs its handshake. The server sends its certificate, and the client checks it's signed by a certificate authority it trusts and that it matches the host name, which proves identity. Then both sides do a key exchange, typically Diffie-Hellman, using asymmetric crypto to agree on a shared secret without sending it. From then on data is encrypted with fast symmetric encryption using that key. TLS 1.3 does the whole handshake in one round trip, and resumption can make reconnects even faster. Between services you can use mutual TLS, where the client presents a certificate too."
+    },
+    {
+     "id": "q2",
+     "prompt": "When would you use UDP instead of TCP?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "TCP gives a reliable, ordered stream: it numbers bytes, acknowledges them and retransmits lost packets, and it does flow and congestion control. That's what you want for APIs, files or anything where every byte matters. But that reliability costs latency: a lost packet holds up everything behind it. For real-time things like voice, video calls or games, a late packet is useless, so UDP is better: no handshake, no retransmission, and the application decides what to do about loss. DNS uses UDP for small queries too. And QUIC, under HTTP/3, builds its own reliability on top of UDP to avoid TCP's head-of-line blocking."
+    }
+   ]
+  },
+  {
+   "id": "obs-debugging-production-incident",
+   "track": "backend",
+   "title": "Debugging a production incident",
+   "domain": "observability",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "obs-logs-metrics-traces"
+   ],
+   "card": {
+    "summary": "In an incident, first stop the damage, then find the cause. Work from impact, to what changed, to evidence, and write it up afterwards without blame.",
+    "keyPoints": [
+     "Assess impact first: who is affected, how badly, since when.",
+     "Mitigate before diagnosing: roll back the last deploy, turn off a feature flag, scale up, fail over.",
+     "Ask what changed: deploys, config, traffic, dependencies, data. Most incidents follow a change.",
+     "Narrow down with dashboards, then traces, then logs; form a hypothesis and test it.",
+     "Communicate: one incident lead, regular status updates, a timeline as you go.",
+     "Afterwards, a blameless postmortem with root cause, contributing factors and follow-up actions."
+    ],
+    "example": "Errors climb ten minutes after a deploy. The on-call rolls back first; errors drop. Then the diff shows a new query missing an index, which locked a hot table under load."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Assesses impact and mitigates first (rollback, feature flag, failover) before root-causing",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "rollback",
+      "roll back",
+      "mitigate",
+      "feature flag",
+      "stop the bleeding",
+      "impact",
+      "failover"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Looks for what changed: deploys, config, traffic, dependencies",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "what changed",
+      "deploy",
+      "config",
+      "recent change",
+      "release"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Narrows down with metrics, traces and logs and tests hypotheses",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dashboard",
+      "metrics",
+      "logs",
+      "trace",
+      "hypothesis",
+      "narrow"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Communicates during the incident: roles, status updates, timeline",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "communicate",
+      "status update",
+      "incident commander",
+      "timeline",
+      "stakeholders"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Follows up with a blameless postmortem and preventive actions",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "postmortem",
+      "post-mortem",
+      "blameless",
+      "root cause",
+      "action items",
+      "prevent"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Debugging for an hour while users are still failing instead of rolling back.",
+    "Several people changing things at once with no one coordinating.",
+    "Stopping at 'human error' as the root cause."
+   ],
+   "followUps": [
+    "When would you not roll back?",
+    "What goes into a good postmortem?",
+    "How do you debug when there was no recent deploy?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You're on call and error rates on the checkout API just jumped to 20%. Walk me through what you do.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I confirm the impact: which endpoints, which users, since when, and I declare an incident so people know. Then I look for what changed around that time: a deploy, a config change, a feature flag, a traffic spike, a dependency having problems. If there was a deploy just before, I roll it back straight away, because stopping the damage comes before understanding it. While that happens I narrow down: dashboards to see which service and error type, traces of failing requests to see where they fail, then logs for those trace IDs. I post status updates regularly. Once it's stable, we write a blameless postmortem with the root cause, why we didn't catch it, and action items like a test or an alert."
+    },
+    {
+     "id": "q2",
+     "prompt": "Latency slowly climbed over a week with no deploys. How would you investigate?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r2"
+     ],
+     "referenceAnswer": "No deploy doesn't mean nothing changed, so I'd look for slow-moving changes: data growth, traffic growth, a dependency getting slower, or resources leaking. On the dashboards I'd check whether latency correlates with traffic or just with time. Growing data often means a query that was fine on a small table now scans a large one, so I'd look at slow query logs and query plans. Steady growth with restarts fixing it points to a memory or connection leak, so I'd check heap, GC pauses and pool usage. Traces of slow requests show which span grew. Then I'd test the hypothesis, for example by adding the missing index in staging with production-size data."
+    }
+   ]
+  },
+  {
+   "id": "obs-logs-metrics-traces",
+   "track": "backend",
+   "title": "Logs, metrics and traces",
+   "domain": "observability",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Metrics tell you something is wrong, traces tell you where, logs tell you why. Each is cheap or expensive in different ways, so you use all three.",
+    "keyPoints": [
+     "Metrics are numbers over time (counters, gauges, histograms); cheap to keep and good for dashboards and alerts.",
+     "Watch the RED signals per service: rate, errors, duration; or the four golden signals: latency, traffic, errors, saturation.",
+     "Use percentiles (p50, p95, p99) for latency; averages hide the slow tail.",
+     "Logs are events with detail; structured (JSON) logs with a request ID can be searched and joined.",
+     "Distributed tracing follows one request across services as spans with a shared trace ID; it shows where time went.",
+     "High-cardinality labels (user ID on a metric) blow up metric storage; put those in logs or traces.",
+     "Alert on symptoms users feel (error rate, latency against an SLO), not on every cause."
+    ],
+    "example": "Checkout p99 latency jumps. The dashboard shows it; a trace of a slow checkout shows 900 ms in the inventory call; that service's logs for the trace ID show lock wait timeouts."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains what each of logs, metrics and traces is for and how they complement each other",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "logs",
+      "metrics",
+      "traces",
+      "tracing",
+      "dashboard",
+      "where",
+      "why"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names key service metrics (RED or golden signals) and uses percentiles for latency",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "p99",
+      "p95",
+      "percentile",
+      "error rate",
+      "latency",
+      "throughput",
+      "saturation",
+      "red"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses correlation: request or trace IDs across services, structured logs",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "trace id",
+      "request id",
+      "correlation",
+      "structured",
+      "json",
+      "span"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Alerts on user-facing symptoms or SLOs rather than every cause",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "slo",
+      "alert",
+      "symptom",
+      "page",
+      "error budget"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions cardinality or cost trade-offs and tools (Prometheus, OpenTelemetry)",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "cardinality",
+      "cost",
+      "sampling",
+      "prometheus",
+      "opentelemetry",
+      "grafana"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Watching average latency instead of percentiles.",
+    "Free-text logs with no request ID, impossible to follow across services.",
+    "Alerting on CPU at 80% instead of on what users experience.",
+    "Adding user IDs as metric labels."
+   ],
+   "followUps": [
+    "Why is the average latency a bad thing to alert on?",
+    "How does a trace ID get from one service to the next?",
+    "What would you put on a service's main dashboard?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You're launching a new service. What would you set up so you can tell how it's doing in production?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Three things. Metrics: request rate, error rate and latency per endpoint, the RED signals, with latency as percentiles, p50, p95 and p99, because averages hide the slow tail, plus saturation like pool usage. Those drive the dashboard and alerts. Logs: structured JSON with a request ID and trace ID on every line, so I can search and follow one request. Traces: OpenTelemetry instrumentation so a request across services shows up as spans and I can see where the time goes. For alerts I'd define SLOs, say 99.9% of requests succeed under 300 ms, and page on burning through the error budget rather than on CPU."
+    },
+    {
+     "id": "q2",
+     "prompt": "Average latency looks fine at 80 ms, but users complain the app is slow. How can both be true?",
+     "difficulty": 2,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "The average hides the tail. If most requests take 50 ms and a few percent take two seconds, the average still looks fine, but those slow requests are what people notice, and a page making many calls almost always hits one. I'd look at p95 and p99 latency, and split by endpoint and region. Then pick some slow requests and look at their traces to see which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs usually explain why."
+    }
+   ]
+  },
+  {
    "id": "resilience-circuit-breakers",
    "track": "backend",
    "title": "Circuit breakers and bulkheads",
@@ -3545,6 +4215,401 @@
       "r4"
      ],
      "referenceAnswer": "Each inner call has to finish within what's left of the outer budget, otherwise B keeps calling C after A has already returned an error. So A passes its deadline down, either an absolute time or the remaining milliseconds in a header, like gRPC does. B checks how much is left, subtracts a small margin for its own work, and uses that as the timeout for C. If B wants to retry C, the retry only happens if there's still enough budget. And every service checks the deadline before doing expensive work, so nothing computes answers no one will read."
+    }
+   ]
+  },
+  {
+   "id": "sec-authn-authz-sessions-jwt",
+   "track": "backend",
+   "title": "Authentication, sessions and JWTs",
+   "domain": "security",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Authentication proves who the user is; authorization decides what they may do. After login, the server remembers the user with either a server-side session or a signed token such as a JWT.",
+    "keyPoints": [
+     "Authentication (401 when missing) is identity; authorization (403 when denied) is permission, checked on every request.",
+     "Passwords are stored as slow, salted hashes (bcrypt, scrypt, Argon2), never encrypted or plain.",
+     "Server-side sessions: a random session ID in a cookie points to state in a store; easy to revoke, needs a shared store.",
+     "JWTs carry signed claims the server can verify without a lookup; they can't be revoked before expiry unless you add a denylist, so keep them short-lived with refresh tokens.",
+     "A JWT is signed, not encrypted: anyone can read its payload.",
+     "Cookies should be HttpOnly, Secure and SameSite; tokens in localStorage are exposed to XSS.",
+     "Authorization models: role-based (RBAC), attribute-based (ABAC), and always checking ownership of the resource."
+    ],
+    "example": "A user is removed from a team, but their JWT still says role=admin for the next 24 hours. Short access tokens (minutes) plus a refresh step that re-checks permissions close the gap."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Distinguishes authentication from authorization",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "authentication",
+      "authorization",
+      "who you are",
+      "what you can do",
+      "401",
+      "403"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Compares server-side sessions with JWTs, including revocation",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "session",
+      "jwt",
+      "revoke",
+      "stateless",
+      "session id",
+      "lookup"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Handles token lifetime: short-lived access tokens with refresh tokens",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "expiry",
+      "expire",
+      "refresh token",
+      "short-lived",
+      "access token"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Stores credentials safely: hashed passwords and secure cookie flags",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "bcrypt",
+      "argon2",
+      "hash",
+      "salt",
+      "httponly",
+      "secure",
+      "samesite"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Checks authorization per request, including resource ownership (roles or attributes)",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "rbac",
+      "role",
+      "owner",
+      "every request",
+      "permission"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Putting secrets in a JWT payload because it 'looks encrypted'.",
+    "Long-lived JWTs with no way to revoke them.",
+    "Checking the user is logged in but not that they own the record they're editing.",
+    "Hashing passwords with a fast hash like SHA-256 without a salt."
+   ],
+   "followUps": [
+    "A user's account is disabled. How do you stop their JWT from working right away?",
+    "Where should a single-page app keep its tokens?",
+    "Why use bcrypt instead of SHA-256 for passwords?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Sessions or JWTs for a new web app's login? Walk me through the trade-offs.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "Both start with authentication: checking the password against a salted bcrypt or Argon2 hash. With server-side sessions I generate a random session ID, store the session in something like Redis, and send the ID in an HttpOnly, Secure, SameSite cookie. Every request looks it up, which costs a lookup but makes logout and revocation instant. With JWTs the server signs the claims, so any service can verify them without a lookup, which is nice across services, but you can't revoke one before it expires. So I'd keep access tokens short, a few minutes, with a refresh token that's checked against the database. For a single web app I'd usually pick sessions; for many services or mobile clients, short JWTs plus refresh. Authorization is a separate step either way."
+    },
+    {
+     "id": "q2",
+     "prompt": "Users can edit their own invoices at /invoices/{id}. What could go wrong with authorization here?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r5",
+      "r1"
+     ],
+     "referenceAnswer": "The classic bug is checking that the user is authenticated but not that this invoice belongs to them. Then anyone logged in can change the ID in the URL and edit someone else's invoice, an insecure direct object reference. Authentication says who you are; authorization has to check, on every request, that this user may act on this specific resource: the invoice's owner or account matches, or their role allows it, for example an admin in the same organisation. I'd enforce it in one place, in the data access layer or a policy check, return 404 or 403 when it fails, and add tests that try other users' IDs."
+    }
+   ]
+  },
+  {
+   "id": "sec-common-vulnerabilities",
+   "track": "backend",
+   "title": "Common web vulnerabilities",
+   "domain": "security",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Most breaches come from a handful of well-known mistakes: injection, broken access control, cross-site scripting, cross-site request forgery, and leaked secrets.",
+    "keyPoints": [
+     "SQL injection: never build queries by concatenating input; use parameterized queries or an ORM's bindings.",
+     "XSS: untrusted input rendered as HTML runs as script; escape output by context and set a Content Security Policy.",
+     "CSRF: a malicious site makes the browser send a request with the user's cookies; SameSite cookies and CSRF tokens stop it.",
+     "Broken access control: missing ownership checks (IDOR), the top item in the OWASP Top 10.",
+     "SSRF: the server fetches a URL the attacker chose, reaching internal services; allow-list destinations.",
+     "Secrets belong in a secret manager, not in code or logs; rotate them.",
+     "Defence in depth: validation, least privilege, rate limiting on login, dependency updates."
+    ],
+    "example": "A search box builds \"SELECT * FROM users WHERE name = '\" + q + \"'\". Typing ' OR '1'='1 returns every user. A parameterized query treats the whole input as a value."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains SQL injection and fixes it with parameterized queries",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "sql injection",
+      "parameterized",
+      "prepared statement",
+      "concatenat",
+      "bind"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains XSS and fixes it with output escaping or CSP",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "xss",
+      "cross-site scripting",
+      "escape",
+      "sanitize",
+      "content security policy",
+      "csp"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains CSRF and its defences",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "csrf",
+      "cross-site request forgery",
+      "samesite",
+      "csrf token"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Covers broken access control or IDOR",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "access control",
+      "idor",
+      "owner",
+      "other users"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions secrets handling, SSRF or OWASP Top 10 as a reference",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "secret",
+      "secret manager",
+      "ssrf",
+      "owasp",
+      "least privilege"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Trying to block injection by filtering bad characters instead of parameterizing.",
+    "Escaping input on the way in instead of output by context.",
+    "Thinking HTTPS prevents XSS or CSRF.",
+    "Committing API keys to the repository."
+   ],
+   "followUps": [
+    "Why don't parameterized queries need escaping?",
+    "How do SameSite cookies stop CSRF?",
+    "What would you check first in a security review of a new endpoint?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You're reviewing a new endpoint for security. What would you look for?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "First access control: does it check the user is authenticated and that they're allowed to touch this particular resource, not just any logged-in user? That's the most common bug. Then injection: every database query should use parameterized queries, never string concatenation with input. If it returns user content to a page, output must be escaped, ideally with a Content Security Policy too, to stop XSS. If it changes state and uses cookies, it needs CSRF protection: SameSite cookies or a token. If it fetches URLs, I'd look for SSRF. And I'd check no secrets end up in code or logs, inputs are validated, and there's rate limiting if it's something like login. The OWASP Top 10 is a good checklist."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is SQL injection and how do you prevent it?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "SQL injection happens when user input is concatenated into a SQL string, so the input can change the query itself. A name like ' OR '1'='1 turns a lookup into 'return every row', and worse inputs can drop tables or read other data. The fix is parameterized queries, or prepared statements: the query is sent with placeholders and the values separately, so the database always treats input as data, never as SQL. ORMs do this if you use their bindings. On top of that, the database user should have least privilege, and validation helps, but filtering characters isn't a real fix."
+    }
+   ]
+  },
+  {
+   "id": "sec-oauth-oidc",
+   "track": "backend",
+   "title": "OAuth 2.0 and OpenID Connect",
+   "domain": "security",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "sec-authn-authz-sessions-jwt"
+   ],
+   "card": {
+    "summary": "OAuth 2.0 lets a user grant an app limited access to their data on another service without sharing their password; OpenID Connect adds a standard way to log the user in.",
+    "keyPoints": [
+     "Roles: resource owner (user), client (the app), authorization server (issues tokens), resource server (the API).",
+     "Authorization code flow: the app redirects to the provider, the user consents, the app receives a code and exchanges it server-side for tokens.",
+     "PKCE adds a one-time secret so a stolen code is useless; required for mobile and single-page apps, recommended for all.",
+     "Scopes limit what the access token may do.",
+     "OAuth is for authorization (access); OIDC adds an ID token (a JWT) that says who the user is, which is what 'Sign in with Google' uses.",
+     "The state parameter protects against CSRF on the redirect; redirect URIs must be registered exactly.",
+     "Client credentials flow is for service-to-service calls with no user."
+    ],
+    "example": "A scheduling app asks for calendar.readonly. The user signs in at Google and agrees; the app gets a code, swaps it for an access token, and can read but not change the calendar."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains OAuth's purpose: delegated, limited access without sharing passwords",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "delegate",
+      "delegated",
+      "without the password",
+      "third-party",
+      "access on behalf"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes the authorization code flow step by step",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "authorization code",
+      "redirect",
+      "consent",
+      "exchange",
+      "code for a token",
+      "callback"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Mentions PKCE and why public clients need it",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "pkce",
+      "code verifier",
+      "code challenge",
+      "mobile",
+      "public client"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Distinguishes OAuth (access) from OpenID Connect (identity, ID token)",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "openid connect",
+      "oidc",
+      "id token",
+      "identity",
+      "sign in"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions scopes, the state parameter or the client credentials flow",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "scope",
+      "state parameter",
+      "csrf",
+      "client credentials",
+      "redirect uri"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using an OAuth access token as proof of who the user is.",
+    "Using the implicit flow in new apps.",
+    "Skipping the state parameter or allowing wildcard redirect URIs."
+   ],
+   "followUps": [
+    "What does PKCE protect against?",
+    "Why exchange the code on the server instead of getting a token straight away?",
+    "How would two of your backend services authenticate to each other?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain how 'Sign in with Google' works under the hood.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "It's OpenID Connect on top of the OAuth 2.0 authorization code flow. The app redirects the user to Google with its client ID, the scopes it wants, openid, email, a redirect URI, a random state value, and with PKCE a code challenge. The user signs in at Google and consents. Google redirects back with a short-lived authorization code. The app checks the state matches, then exchanges the code plus the PKCE verifier for tokens on a back channel. It gets an access token for Google APIs and, because of OIDC, an ID token: a signed JWT that says who the user is. The app verifies its signature, issuer and audience, then creates its own session. The app never sees the user's Google password."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the difference between OAuth 2.0 and OpenID Connect?",
+     "difficulty": 2,
+     "timeSec": 90,
+     "rubric": [
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "OAuth 2.0 is about delegated authorization: a user lets an app access some of their data on another service, limited by scopes, without giving it their password. The result is an access token for an API, and the app isn't supposed to treat it as proof of identity. OpenID Connect is a layer on top that standardises authentication. It adds the openid scope, an ID token, which is a signed JWT with the user's identity and who issued it, and a userinfo endpoint. So OAuth answers 'can this app read my calendar', OIDC answers 'who is this user', and sign-in buttons use OIDC."
     }
    ]
   }

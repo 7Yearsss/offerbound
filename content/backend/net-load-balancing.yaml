@@ -1,0 +1,73 @@
+id: net-load-balancing
+title: Load balancing
+domain: networking
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A load balancer spreads requests over healthy servers; the choices are which layer it works at, which algorithm it uses, and how it handles health and state."
+  key_points:
+    - "Layer 4 balancers route by IP and port and are fast but blind to HTTP; layer 7 balancers read the request and can route by path, header or cookie."
+    - "Algorithms: round robin, weighted, least connections, and consistent hashing when the same key should hit the same server."
+    - "Health checks take failing instances out of rotation; passive checks watch real traffic errors."
+    - "Sticky sessions pin a user to one server but make scaling and failover uneven; storing session state outside the server is usually better."
+    - "TLS is often terminated at the balancer, which then talks to backends over a private network or re-encrypts."
+    - "The balancer itself must not be a single point of failure: run it redundantly, and use DNS or anycast in front."
+    - "Connection draining lets in-flight requests finish before an instance is removed during deploys."
+  example: "During a deploy, instances are taken out one at a time. The balancer stops sending them new requests, waits for open ones to finish, then the instance restarts and rejoins after passing health checks."
+
+rubric:
+  - { id: r1, text: "Explains the purpose: spread load across servers and route around failures with health checks", weight: 3, core: true, keywords: ["spread", "distribute", "health check", "healthy", "unhealthy", "out of rotation"] }
+  - { id: r2, text: "Names and compares balancing algorithms", weight: 2, core: true, keywords: ["round robin", "least connections", "weighted", "consistent hashing", "random"] }
+  - { id: r3, text: "Distinguishes layer 4 from layer 7 balancing", weight: 2, keywords: ["layer 4", "layer 7", "l4", "l7", "path", "tcp level"] }
+  - { id: r4, text: "Discusses session state: sticky sessions versus stateless servers with shared session storage", weight: 2, core: true, keywords: ["sticky", "session", "stateless", "redis", "affinity"] }
+  - { id: r5, text: "Avoids the balancer being a single point of failure; mentions draining or TLS termination", weight: 1, keywords: ["single point of failure", "redundant", "draining", "tls termination", "anycast"] }
+
+common_mistakes:
+  - "Using sticky sessions by default and then wondering why one server is overloaded."
+  - "Health checks that only test that the process is up, not that it can serve requests."
+  - "Forgetting the load balancer itself needs redundancy."
+  - "Least connections with long-lived connections like WebSockets without considering their cost."
+
+follow_ups:
+  - "When would you choose least connections over round robin?"
+  - "How should a health check endpoint be written?"
+  - "What happens to WebSocket connections when you deploy?"
+
+questions:
+  - id: q1
+    prompt: "We're putting a load balancer in front of four app servers. What decisions do you need to make?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      First, layer 4 or layer 7. If I need to route by path or header, or terminate TLS and look
+      at HTTP, it's layer 7. Then the algorithm: round robin is fine when requests are similar,
+      least connections is better when some requests are much slower, and consistent hashing if
+      the same key should land on the same server, for example for a local cache. Health checks
+      matter a lot: a real endpoint that checks the server can actually serve, so bad instances
+      drop out quickly. I'd keep the servers stateless and put sessions in something like Redis
+      instead of using sticky sessions, so any server can take any request. And the balancer
+      itself runs redundantly, with connection draining for deploys.
+
+  - id: q2
+    prompt: "After adding sticky sessions, one server is at 90% CPU and the others are at 20%. What's going on and what would you change?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r4, r2, r1]
+    reference_answer: >
+      Sticky sessions pin each user to the server they first hit, so the load follows users, not
+      requests. If a few heavy users or a big customer's traffic landed on one server, it stays
+      there, and new servers added later get almost nothing. Health checks also don't help,
+      because the hot server is still healthy. The real fix is to make servers stateless: move
+      session data into a shared store like Redis or put it in a signed token, then turn
+      stickiness off and use least connections or round robin. If something really needs
+      affinity, like a local cache, consistent hashing on a key spreads it more evenly than
+      session cookies.
+
+sources:
+  - "NGINX: HTTP load balancing — https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/"
+  - "AWS: Elastic Load Balancing features — https://aws.amazon.com/elasticloadbalancing/features/"
+  - "Google SRE book, chapter 20: Load Balancing in the Datacenter — https://sre.google/sre-book/load-balancing-datacenter/"

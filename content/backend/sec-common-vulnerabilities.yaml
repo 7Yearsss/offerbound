@@ -1,0 +1,72 @@
+id: sec-common-vulnerabilities
+title: Common web vulnerabilities
+domain: security
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Most breaches come from a handful of well-known mistakes: injection, broken access control, cross-site scripting, cross-site request forgery, and leaked secrets."
+  key_points:
+    - "SQL injection: never build queries by concatenating input; use parameterized queries or an ORM's bindings."
+    - "XSS: untrusted input rendered as HTML runs as script; escape output by context and set a Content Security Policy."
+    - "CSRF: a malicious site makes the browser send a request with the user's cookies; SameSite cookies and CSRF tokens stop it."
+    - "Broken access control: missing ownership checks (IDOR), the top item in the OWASP Top 10."
+    - "SSRF: the server fetches a URL the attacker chose, reaching internal services; allow-list destinations."
+    - "Secrets belong in a secret manager, not in code or logs; rotate them."
+    - "Defence in depth: validation, least privilege, rate limiting on login, dependency updates."
+  example: "A search box builds \"SELECT * FROM users WHERE name = '\" + q + \"'\". Typing ' OR '1'='1 returns every user. A parameterized query treats the whole input as a value."
+
+rubric:
+  - { id: r1, text: "Explains SQL injection and fixes it with parameterized queries", weight: 3, core: true, keywords: ["sql injection", "parameterized", "prepared statement", "concatenat", "bind"] }
+  - { id: r2, text: "Explains XSS and fixes it with output escaping or CSP", weight: 2, core: true, keywords: ["xss", "cross-site scripting", "escape", "sanitize", "content security policy", "csp"] }
+  - { id: r3, text: "Explains CSRF and its defences", weight: 2, keywords: ["csrf", "cross-site request forgery", "samesite", "csrf token"] }
+  - { id: r4, text: "Covers broken access control or IDOR", weight: 2, keywords: ["access control", "idor", "owner", "other users"] }
+  - { id: r5, text: "Mentions secrets handling, SSRF or OWASP Top 10 as a reference", weight: 1, keywords: ["secret", "secret manager", "ssrf", "owasp", "least privilege"] }
+
+common_mistakes:
+  - "Trying to block injection by filtering bad characters instead of parameterizing."
+  - "Escaping input on the way in instead of output by context."
+  - "Thinking HTTPS prevents XSS or CSRF."
+  - "Committing API keys to the repository."
+
+follow_ups:
+  - "Why don't parameterized queries need escaping?"
+  - "How do SameSite cookies stop CSRF?"
+  - "What would you check first in a security review of a new endpoint?"
+
+questions:
+  - id: q1
+    prompt: "You're reviewing a new endpoint for security. What would you look for?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r4, r2, r3, r5]
+    reference_answer: >
+      First access control: does it check the user is authenticated and that they're allowed to
+      touch this particular resource, not just any logged-in user? That's the most common bug.
+      Then injection: every database query should use parameterized queries, never string
+      concatenation with input. If it returns user content to a page, output must be escaped,
+      ideally with a Content Security Policy too, to stop XSS. If it changes state and uses
+      cookies, it needs CSRF protection: SameSite cookies or a token. If it fetches URLs, I'd
+      look for SSRF. And I'd check no secrets end up in code or logs, inputs are validated, and
+      there's rate limiting if it's something like login. The OWASP Top 10 is a good checklist.
+
+  - id: q2
+    prompt: "What is SQL injection and how do you prevent it?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r5]
+    reference_answer: >
+      SQL injection happens when user input is concatenated into a SQL string, so the input can
+      change the query itself. A name like ' OR '1'='1 turns a lookup into 'return every row',
+      and worse inputs can drop tables or read other data. The fix is parameterized queries, or
+      prepared statements: the query is sent with placeholders and the values separately, so the
+      database always treats input as data, never as SQL. ORMs do this if you use their
+      bindings. On top of that, the database user should have least privilege, and validation
+      helps, but filtering characters isn't a real fix.
+
+sources:
+  - "OWASP Top 10 — https://owasp.org/www-project-top-ten/"
+  - "OWASP SQL Injection Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+  - "OWASP Cross-Site Request Forgery Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"

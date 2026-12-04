@@ -1,0 +1,70 @@
+id: obs-logs-metrics-traces
+title: Logs, metrics and traces
+domain: observability
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Metrics tell you something is wrong, traces tell you where, logs tell you why. Each is cheap or expensive in different ways, so you use all three."
+  key_points:
+    - "Metrics are numbers over time (counters, gauges, histograms); cheap to keep and good for dashboards and alerts."
+    - "Watch the RED signals per service: rate, errors, duration; or the four golden signals: latency, traffic, errors, saturation."
+    - "Use percentiles (p50, p95, p99) for latency; averages hide the slow tail."
+    - "Logs are events with detail; structured (JSON) logs with a request ID can be searched and joined."
+    - "Distributed tracing follows one request across services as spans with a shared trace ID; it shows where time went."
+    - "High-cardinality labels (user ID on a metric) blow up metric storage; put those in logs or traces."
+    - "Alert on symptoms users feel (error rate, latency against an SLO), not on every cause."
+  example: "Checkout p99 latency jumps. The dashboard shows it; a trace of a slow checkout shows 900 ms in the inventory call; that service's logs for the trace ID show lock wait timeouts."
+
+rubric:
+  - { id: r1, text: "Explains what each of logs, metrics and traces is for and how they complement each other", weight: 3, core: true, keywords: ["logs", "metrics", "traces", "tracing", "dashboard", "where", "why"] }
+  - { id: r2, text: "Names key service metrics (RED or golden signals) and uses percentiles for latency", weight: 3, core: true, keywords: ["p99", "p95", "percentile", "error rate", "latency", "throughput", "saturation", "red"] }
+  - { id: r3, text: "Uses correlation: request or trace IDs across services, structured logs", weight: 2, keywords: ["trace id", "request id", "correlation", "structured", "json", "span"] }
+  - { id: r4, text: "Alerts on user-facing symptoms or SLOs rather than every cause", weight: 2, keywords: ["slo", "alert", "symptom", "page", "error budget"] }
+  - { id: r5, text: "Mentions cardinality or cost trade-offs and tools (Prometheus, OpenTelemetry)", weight: 1, keywords: ["cardinality", "cost", "sampling", "prometheus", "opentelemetry", "grafana"] }
+
+common_mistakes:
+  - "Watching average latency instead of percentiles."
+  - "Free-text logs with no request ID, impossible to follow across services."
+  - "Alerting on CPU at 80% instead of on what users experience."
+  - "Adding user IDs as metric labels."
+
+follow_ups:
+  - "Why is the average latency a bad thing to alert on?"
+  - "How does a trace ID get from one service to the next?"
+  - "What would you put on a service's main dashboard?"
+
+questions:
+  - id: q1
+    prompt: "You're launching a new service. What would you set up so you can tell how it's doing in production?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Three things. Metrics: request rate, error rate and latency per endpoint, the RED signals,
+      with latency as percentiles, p50, p95 and p99, because averages hide the slow tail, plus
+      saturation like pool usage. Those drive the dashboard and alerts. Logs: structured JSON
+      with a request ID and trace ID on every line, so I can search and follow one request.
+      Traces: OpenTelemetry instrumentation so a request across services shows up as spans and I
+      can see where the time goes. For alerts I'd define SLOs, say 99.9% of requests succeed
+      under 300 ms, and page on burning through the error budget rather than on CPU.
+
+  - id: q2
+    prompt: "Average latency looks fine at 80 ms, but users complain the app is slow. How can both be true?"
+    difficulty: 2
+    time_sec: 90
+    rubric: [r2, r1]
+    reference_answer: >
+      The average hides the tail. If most requests take 50 ms and a few percent take two
+      seconds, the average still looks fine, but those slow requests are what people notice,
+      and a page making many calls almost always hits one. I'd look at p95 and p99 latency, and
+      split by endpoint and region. Then pick some slow requests and look at their traces to see
+      which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs
+      usually explain why.
+
+sources:
+  - "Google SRE book, chapter 6: Monitoring Distributed Systems — https://sre.google/sre-book/monitoring-distributed-systems/"
+  - "OpenTelemetry: Observability primer — https://opentelemetry.io/docs/concepts/observability-primer/"
+  - "Prometheus: Histograms and summaries — https://prometheus.io/docs/practices/histograms/"

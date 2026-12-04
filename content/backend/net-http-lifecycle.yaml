@@ -1,0 +1,72 @@
+id: net-http-lifecycle
+title: What happens in an HTTP request
+domain: networking
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A request goes through DNS, a TCP (or QUIC) connection, a TLS handshake, then the HTTP exchange; most latency tuning is about skipping or reusing those steps."
+  key_points:
+    - "DNS turns the host name into an IP address; results are cached by the OS, resolvers and browsers according to the record's TTL."
+    - "TCP needs a three-way handshake before any data; TLS 1.3 adds one more round trip (zero with session resumption)."
+    - "Keep-alive and connection pooling reuse an open connection so later requests skip the handshakes."
+    - "HTTP/1.1 sends one request at a time per connection; HTTP/2 multiplexes many streams over one connection; HTTP/3 runs over QUIC on UDP to avoid TCP head-of-line blocking."
+    - "Status codes: 2xx success, 3xx redirect, 4xx the client's fault, 5xx the server's fault."
+    - "Caching headers (Cache-Control, ETag) let clients and CDNs avoid the request entirely or get a 304 Not Modified."
+    - "Load balancers, reverse proxies and CDNs usually sit between the client and the application server."
+  example: "A mobile app opens a new connection for every API call. Each one pays DNS, TCP and TLS, about three round trips at 80 ms each. Reusing one HTTP/2 connection cuts most calls to a single round trip."
+
+rubric:
+  - { id: r1, text: "Walks through DNS resolution, connection setup and the TLS handshake in order", weight: 3, core: true, keywords: ["dns", "tcp", "handshake", "tls", "ip address"] }
+  - { id: r2, text: "Describes the HTTP request and response: method, headers, status code, body", weight: 2, core: true, keywords: ["method", "headers", "status code", "body", "get", "response"] }
+  - { id: r3, text: "Explains connection reuse (keep-alive, pooling) and why it matters for latency", weight: 3, core: true, keywords: ["keep-alive", "keep alive", "connection pool", "pooling", "reuse", "round trip"] }
+  - { id: r4, text: "Contrasts HTTP/1.1, HTTP/2 multiplexing and HTTP/3 over QUIC", weight: 2, keywords: ["http/2", "http2", "multiplex", "quic", "http/3", "head-of-line"] }
+  - { id: r5, text: "Mentions caching or intermediaries (CDN, proxy, load balancer) on the path", weight: 1, keywords: ["cdn", "cache-control", "etag", "proxy", "load balancer", "304"] }
+
+common_mistakes:
+  - "Skipping DNS and TLS and starting the story at the HTTP request."
+  - "Saying HTTP/2 is faster because it's 'newer' without explaining multiplexing."
+  - "Mixing up 401 (not authenticated) and 403 (not allowed)."
+  - "Opening a new connection per request in a service client."
+
+follow_ups:
+  - "Where does the time go when the first request to a new host takes 400 ms?"
+  - "What problem does HTTP/2 solve, and what does it still not solve?"
+  - "When would the client get a 304 instead of a 200?"
+
+questions:
+  - id: q1
+    prompt: "Walk me through what happens between typing a URL into the browser and the page starting to render."
+    difficulty: 1
+    time_sec: 150
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      First the browser resolves the host name with DNS, checking its own cache, then the OS,
+      then a resolver, to get an IP address. Then it opens a TCP connection with the three-way
+      handshake, and on top of that a TLS handshake to agree on keys and check the certificate.
+      Now it sends the HTTP request: a GET with headers like Host, cookies and Accept. The
+      request often goes through a CDN or a load balancer before reaching an application server,
+      which returns a response with a status code, headers such as Cache-Control, and the HTML
+      body. The browser parses the HTML, finds CSS, scripts and images, and fetches those too,
+      reusing the connection where it can, and starts rendering once it has enough.
+
+  - id: q2
+    prompt: "Our service calls another internal API and every call takes about 120 ms, though the other side says it answers in 10 ms. Where could the time be going?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r1, r4]
+    reference_answer: >
+      My first suspicion is that we're opening a new connection for each call. Then every
+      request pays DNS, the TCP handshake and the TLS handshake before the 10 ms of real work,
+      and across data centres that's several round trips. I'd check whether the HTTP client
+      keeps connections alive and uses a connection pool, and whether the pool is big enough or
+      requests are queueing for a free connection. Switching to HTTP/2 lets many requests
+      multiplex over one connection. I'd also check DNS caching, and measure with timing
+      breakdowns, connect time versus time to first byte, so I'm not guessing.
+
+sources:
+  - "MDN: An overview of HTTP — https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview"
+  - "High Performance Browser Networking (Ilya Grigorik) — https://hpbn.co/"
+  - "RFC 9110: HTTP Semantics — https://www.rfc-editor.org/rfc/rfc9110"
