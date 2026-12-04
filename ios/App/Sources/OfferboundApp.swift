@@ -3,9 +3,12 @@ import OfferboundCore
 
 @main
 struct OfferboundApp: App {
+    @State private var model = AppModel.live()
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(model)
         }
     }
 }
@@ -25,7 +28,7 @@ struct RootView: View {
                 TodayView(snapshot: SampleData.today)
             }
             Tab("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: AppTab.path) {
-                PathView(role: SampleData.today.role, domains: SampleData.path)
+                PathView(role: SampleData.today.role)
             }
             Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) {
                 ProgressTabView()

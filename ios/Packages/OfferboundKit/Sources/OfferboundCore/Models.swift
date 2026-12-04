@@ -97,7 +97,7 @@ public struct DomainProgress: Sendable, Hashable, Identifiable {
 }
 
 public struct KnowledgePoint: Sendable, Hashable, Identifiable {
-    public enum State: Sendable { case new, weak, familiar, solid }
+    public enum State: String, Codable, Sendable { case new, weak, familiar, solid }
     public let id: String
     public let title: String
     public let state: State

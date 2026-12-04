@@ -68,3 +68,23 @@ final class ContentLibraryTests: XCTestCase {
         XCTAssertTrue(ids.contains("mq-idempotent-consumers"))
     }
 }
+
+final class PathProgressTests: XCTestCase {
+    func testPathCountsSolidFullyAndFamiliarHalf() throws {
+        let library = try ContentLibrary.bundled()
+        let path = library.path(for: "backend", states: [
+            "db-transaction-isolation": .solid,
+            "db-indexing-query-plans": .familiar,
+            "db-sql-vs-nosql": .weak,
+        ])
+        let databases = try XCTUnwrap(path.first { $0.id == "databases" })
+        XCTAssertEqual(databases.weakCount, 1)
+        let expected = Int((1.5 / Double(databases.points.count) * 100).rounded())
+        XCTAssertEqual(databases.percent, expected)
+        XCTAssertTrue(path.allSatisfy { !$0.points.isEmpty })
+    }
+
+    func testUnknownTrackHasNoPath() throws {
+        XCTAssertTrue(try ContentLibrary.bundled().path(for: "nope", states: [:]).isEmpty)
+    }
+}

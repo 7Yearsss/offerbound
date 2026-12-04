@@ -106,3 +106,32 @@ public struct ContentLibrary: Sendable {
         return point.rubric.filter { wanted.contains($0.id) }
     }
 }
+
+extension ContentLibrary {
+    /// The path for a track: every written knowledge point grouped by domain, with progress from `states`.
+    /// A domain's percent counts solid points fully and familiar ones half; points never practised are `.new`.
+    public func path(for trackID: String, states: [String: KnowledgePoint.State]) -> [DomainProgress] {
+        guard let track = track(trackID) else { return [] }
+        return track.domains.compactMap { domain in
+            let points = domain.points.compactMap { entry -> KnowledgePoint? in
+                guard let point = point(entry.id) else { return nil }
+                return KnowledgePoint(id: point.id, title: point.title, state: states[point.id] ?? .new)
+            }
+            guard !points.isEmpty else { return nil }
+            let earned = points.reduce(0.0) { total, point in
+                switch point.state {
+                case .solid: total + 1
+                case .familiar: total + 0.5
+                case .new, .weak: total
+                }
+            }
+            return DomainProgress(
+                id: domain.id,
+                name: domain.title,
+                percent: Int((earned / Double(points.count) * 100).rounded()),
+                weakCount: points.filter { $0.state == .weak }.count,
+                points: points
+            )
+        }
+    }
+}
