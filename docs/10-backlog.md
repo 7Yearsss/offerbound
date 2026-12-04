@@ -10,8 +10,8 @@
 - [x] A1 iOS 壳子 + TestFlight 流水线
 - [x] A2 题库校验脚本（schema 检查 + 来源 + 引用的 rubric id 存在）并加入 CI
 - [x] A3 题库打包：YAML → JSON，打进 App（离线可用，后端没好之前 App 就能跑）
-- [ ] A4 后端骨架：Spring Boot 3 + Java 21 模块化单体，Postgres + Flyway，健康检查，CI 构建镜像
-- [ ] A5 后端 catalog：启动时导入题库
+- [x] A4 后端骨架：Spring Boot 3 + Java 21 模块化单体，Postgres + Flyway，健康检查，CI 构建镜像
+- [x] A5 后端 catalog：启动时导入题库
 
 ## B. 题库（content/）
 
