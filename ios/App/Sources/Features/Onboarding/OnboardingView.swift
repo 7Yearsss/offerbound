@@ -107,9 +107,8 @@ struct OnboardingView: View {
             }
             .motion(Motion.snappy, value: jobPost.isEmpty)
         case .ratings:
+            // Unrated domains count as "read about it", so nobody is held here rating sixteen rows.
             PrimaryButton(title: "Build my plan", systemImage: "sparkles") { go(1) }
-                .disabled(ratings.count < domains.count)
-                .opacity(ratings.count < domains.count ? 0.4 : 1)
         case .plan:
             PrimaryButton(title: "Start practising", style: .coral) { finish() }
         default:
@@ -426,52 +425,47 @@ private struct FocusRow: View {
 private struct RatingRow: View {
     let title: String
     @Binding var value: Int?
+    private let short = ["New", "Read", "Used", "Daily"]
     private let labels = ["New to it", "Read about it", "Used it", "Use it daily"]
+    @Namespace private var selection
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
-                Spacer()
-                if let value {
-                    Text(labels[value])
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.sub)
-                        .contentTransition(.opacity)
-                        .id(value)
-                        .transition(.opacity)
-                }
-            }
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Palette.ink)
+            HStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { level in
+                    let on = value == level
                     Button {
                         Haptics.selection()
                         value = level
                     } label: {
-                        Capsule()
-                            .fill(fill(for: level))
-                            .frame(height: 30)
-                            .overlay {
-                                if value == level {
-                                    Circle().fill(Palette.paper).frame(width: 8, height: 8)
-                                        .transition(.scale)
+                        Text(short[level])
+                            .font(.subheadline.weight(on ? .semibold : .regular))
+                            .foregroundStyle(on ? Palette.paper : Palette.sub)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 34)
+                            .background {
+                                if on {
+                                    Capsule()
+                                        .fill(Palette.ink.opacity(0.55 + 0.15 * Double(level)))
+                                        .matchedGeometryEffect(id: "pick", in: selection)
                                 }
                             }
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityLabel(labels[level])
-                    .accessibilityAddTraits(value == level ? .isSelected : [])
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            .padding(3)
+            .background(Palette.mute.opacity(0.6), in: Capsule())
         }
         .padding(16)
         .cardSurface(radius: 20, sheen: false)
         .motion(Motion.snappy, value: value)
-    }
-
-    private func fill(for level: Int) -> Color {
-        guard let value, level <= value else { return Palette.mute }
-        return Palette.ink.opacity(0.4 + 0.2 * Double(level))
     }
 }
 

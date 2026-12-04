@@ -40,7 +40,13 @@ struct RolePill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text("\(role.name) · \(role.level.title)")
+                // Full name when there's room; "Backend · Mid" next to a large title.
+                ViewThatFits(in: .horizontal) {
+                    Text("\(role.name) · \(role.level.title)")
+                    Text("\(shortName) · \(role.level.title)")
+                    Text(shortName)
+                }
+                .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(Palette.sub)
@@ -53,6 +59,10 @@ struct RolePill: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Role: \(role.name), \(role.level.title). Switch role")
+    }
+
+    private var shortName: String {
+        role.name.replacingOccurrences(of: " Engineer", with: "").replacingOccurrences(of: " Manager", with: "")
     }
 }
 

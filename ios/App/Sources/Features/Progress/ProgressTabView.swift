@@ -255,18 +255,20 @@ private struct DomainList: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Domains").font(.headline).foregroundStyle(Palette.ink).padding(.bottom, 8)
             ForEach(Array(domains.enumerated()), id: \.element.id) { index, domain in
-                HStack(spacing: 12) {
-                    Text(domain.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
-                        .frame(width: 110, alignment: .leading)
-                        .lineLimit(1)
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(domain.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
+                        Spacer(minLength: 12)
+                        Text("\(domain.percent)")
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(domain.percent == 0 ? Palette.sub : Palette.ink)
+                            .contentTransition(.numericText())
+                    }
                     ProgressBar(value: Double(domain.percent) / 100, tint: domain.weakCount > 0 ? Palette.coral : Palette.ink)
-                    Text("\(domain.percent)")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.sub)
-                        .frame(width: 30, alignment: .trailing)
                 }
-                .frame(minHeight: 40)
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
                 if index < domains.count - 1 { Rectangle().fill(Palette.line).frame(height: 1) }
             }
         }
