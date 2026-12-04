@@ -1,0 +1,68 @@
+id: fe-react-hooks-effects
+title: Hooks and effects
+domain: fe-frameworks
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [fe-closures-scope-this]
+status: draft
+
+card:
+  summary: "Hooks give function components state and side effects. useEffect synchronizes with things outside React; most bugs come from missing dependencies or effects that shouldn't exist."
+  key_points:
+    - "Rules: call hooks at the top level, in the same order, only from components or custom hooks."
+    - "useState for local state; updates are async and batched; use the updater form for derived updates."
+    - "useEffect runs after paint to sync with external systems: subscriptions, timers, network."
+    - "The dependency array lists every value the effect reads; stale closures come from missing ones."
+    - "Return a cleanup function to unsubscribe, cancel requests or clear timers."
+    - "You might not need an effect: derive values during render, handle events in handlers."
+    - "Custom hooks extract reusable stateful logic."
+  example: "A search effect fetched on every query change; adding an AbortController in the cleanup stopped old responses from overwriting new ones."
+
+rubric:
+  - { id: r1, text: "Explains useEffect syncs with external systems after render", weight: 2, core: true, keywords: ["useeffect", "side effect", "after render", "external", "subscri"] }
+  - { id: r2, text: "Explains the dependency array and stale closures", weight: 3, core: true, keywords: ["dependency", "dependencies", "stale", "closure"] }
+  - { id: r3, text: "Uses cleanup functions for subscriptions, timers, requests", weight: 2, core: true, keywords: ["cleanup", "clean up", "unsubscribe", "abort", "clear"] }
+  - { id: r4, text: "Knows when not to use an effect: derive in render, use handlers", weight: 2, keywords: ["derive", "during render", "event handler", "don't need", "not need"] }
+  - { id: r5, text: "Mentions rules of hooks or custom hooks", weight: 1, keywords: ["rules of hooks", "top level", "custom hook", "same order"] }
+
+common_mistakes:
+  - "Leaving dependencies out to stop an effect re-running."
+  - "Fetching in an effect without handling race conditions."
+  - "Using an effect to copy props into state."
+
+follow_ups:
+  - "Why does React run effects twice in development?"
+  - "How do you avoid a race condition when fetching in an effect?"
+  - "When would you use useLayoutEffect instead?"
+
+questions:
+  - id: q1
+    prompt: "How does useEffect work, and what are the common mistakes with it?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      useEffect runs after render to synchronize the component with an external system, like a
+      subscription, a timer or a network request. The dependency array lists every value the
+      effect reads, and React re-runs it when one changes; leaving one out causes stale closures
+      that see old values. The effect can return a cleanup function to unsubscribe, clear a timer
+      or abort a request, which runs before the next effect and on unmount. A common mistake is
+      using an effect at all: values you can derive during render, or work that belongs in an event
+      handler, don't need one. And hooks follow the rules of hooks: top level, same order.
+
+  - id: q2
+    prompt: "A search component sometimes shows results for an older query. Why, and how do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r2, r1]
+    reference_answer: >
+      It's a race condition. The useEffect fetches on every query change, and responses can arrive
+      out of order, so an older response overwrites a newer one. The fix is a cleanup function: use
+      an AbortController and abort the previous request in the cleanup, or set an ignore flag so a
+      stale response is dropped. The query must be in the dependency array so each change starts a
+      fresh effect.
+
+sources:
+  - "React docs: Synchronizing with effects — https://react.dev/learn/synchronizing-with-effects"
+  - "React docs: You might not need an effect — https://react.dev/learn/you-might-not-need-an-effect"
+  - "React docs: Rules of hooks — https://react.dev/reference/rules/rules-of-hooks"

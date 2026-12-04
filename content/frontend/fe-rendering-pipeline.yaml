@@ -1,0 +1,68 @@
+id: fe-rendering-pipeline
+title: Browser rendering pipeline
+domain: fe-browser
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "HTML becomes pixels through parse, style, layout, paint and composite. Knowing which step a change triggers tells you what's cheap to animate and what causes jank."
+  key_points:
+    - "Parse HTML into the DOM and CSS into the CSSOM; combine into the render tree."
+    - "Layout computes sizes and positions; paint fills pixels; composite stacks layers on the GPU."
+    - "Changing width or top triggers layout; changing color triggers paint; transform and opacity only composite."
+    - "Animate transform and opacity for smooth 60 fps motion."
+    - "Layout thrashing: reading layout (offsetHeight) right after writing styles forces synchronous layout, repeatedly."
+    - "Batch reads before writes, or use requestAnimationFrame."
+    - "Render-blocking CSS and synchronous scripts delay the first paint."
+  example: "A sidebar animated with left jittered; switching to transform: translateX made it smooth because it skips layout and paint."
+
+rubric:
+  - { id: r1, text: "Names the steps: DOM, CSSOM, layout, paint, composite", weight: 3, core: true, keywords: ["dom", "cssom", "layout", "paint", "composit", "render tree"] }
+  - { id: r2, text: "Knows which properties trigger which step", weight: 2, core: true, keywords: ["reflow", "repaint", "width", "trigger"] }
+  - { id: r3, text: "Recommends transform and opacity for animation", weight: 2, keywords: ["transform", "opacity", "gpu"] }
+  - { id: r4, text: "Explains layout thrashing and batching", weight: 2, keywords: ["thrash", "forced", "batch", "requestanimationframe", "read and write"] }
+  - { id: r5, text: "Mentions render-blocking resources", weight: 1, keywords: ["render-blocking", "render blocking", "defer", "async script", "first paint"] }
+
+common_mistakes:
+  - "Animating top, left or height and wondering why it stutters."
+  - "Reading offsetHeight inside a loop that writes styles."
+  - "Putting will-change on everything."
+
+follow_ups:
+  - "What does will-change do, and when does it hurt?"
+  - "How would you find what is causing jank on a scroll?"
+  - "Why does a script tag in the head delay the page?"
+
+questions:
+  - id: q1
+    prompt: "Walk me through how a browser turns HTML and CSS into pixels."
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      The browser parses HTML into the DOM and CSS into the CSSOM, and combines them into a render
+      tree of visible elements with computed styles. Layout then computes each element's size and
+      position. Paint fills in pixels like text, colors and borders, and composite stacks the
+      painted layers on the GPU. A change re-runs from the step it affects: changing width
+      triggers layout again, a reflow; changing color only a repaint; transform and opacity only
+      composite, which is why they're the cheap properties to animate. CSS is render-blocking and
+      synchronous scripts block parsing, so defer scripts to speed up the first paint.
+
+  - id: q2
+    prompt: "An animation on our site is janky. How do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r2, r4]
+    reference_answer: >
+      I'd record it in the Performance panel to see whether frames spend time in layout or paint.
+      Usually the animation changes properties like top, left or width, which trigger layout every
+      frame. I'd switch to transform and opacity, which the GPU can composite without layout or
+      paint. I'd also check for layout thrashing, JavaScript that reads offsetHeight after writing
+      styles in a loop, and batch the reads before the writes inside requestAnimationFrame.
+
+sources:
+  - "web.dev: Rendering performance — https://web.dev/articles/rendering-performance"
+  - "MDN: Critical rendering path — https://developer.mozilla.org/en-US/docs/Web/Performance/Critical_rendering_path"
+  - "web.dev: Avoid large, complex layouts and layout thrashing — https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"

@@ -1,0 +1,68 @@
+id: fe-closures-scope-this
+title: Closures, scope and this
+domain: fe-javascript
+level: [junior, mid]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A closure is a function plus the variables it captured from where it was defined. 'this' is different: it depends on how a function is called, except in arrow functions."
+  key_points:
+    - "Lexical scope: a function sees variables from where it is written, not where it is called."
+    - "Closures keep captured variables alive after the outer function returns."
+    - "Uses: private state, factories, callbacks, memoization, React hooks."
+    - "let and const are block-scoped; var is function-scoped and hoisted, the classic loop bug."
+    - "'this' is set by the call: obj.method() binds obj, a plain call binds undefined in strict mode."
+    - "Arrow functions don't have their own 'this'; they use the surrounding one."
+    - "bind, call and apply set 'this' explicitly."
+  example: "A counter factory returns increment(), which updates a count variable no other code can reach: private state through a closure."
+
+rubric:
+  - { id: r1, text: "Defines a closure as a function capturing variables from its defining scope", weight: 3, core: true, keywords: ["closure", "captur", "lexical", "outer function", "remember"] }
+  - { id: r2, text: "Gives a practical use: private state, factory, callbacks, hooks", weight: 2, keywords: ["private", "factory", "callback", "counter", "memoiz", "hook"] }
+  - { id: r3, text: "Explains var vs let in loops or hoisting", weight: 2, keywords: ["var", "let", "block scope", "hoist", "loop"] }
+  - { id: r4, text: "Explains 'this' depends on the call site", weight: 2, core: true, keywords: ["call site", "how it's called", "how it is called", "method", "this"] }
+  - { id: r5, text: "Explains arrow functions and bind", weight: 1, keywords: ["arrow", "bind", "call", "apply"] }
+
+common_mistakes:
+  - "Confusing closures with 'this'."
+  - "Expecting a method passed as a callback to keep its 'this'."
+  - "The var-in-a-loop bug where every callback sees the last value."
+
+follow_ups:
+  - "Can closures cause memory leaks? When?"
+  - "Why do React hooks sometimes see stale values?"
+  - "What does 'this' refer to inside an event handler?"
+
+questions:
+  - id: q1
+    prompt: "What is a closure? Give an example of when you'd use one."
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      A closure is a function together with the variables it captured from the lexical scope where
+      it was defined. Even after the outer function returns, the inner function can still read and
+      update those variables. A classic use is private state: a counter factory keeps a count
+      variable and returns an increment function, and nothing else can touch the count. Callbacks
+      and React hooks rely on closures too. A common pitfall is var in a loop: var isn't block
+      scoped, so every callback sees the final value, while let creates a new binding each
+      iteration.
+
+  - id: q2
+    prompt: "How is 'this' determined in JavaScript?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r5]
+    reference_answer: >
+      It depends on how a function is called, the call site, not where it's written. Called as a
+      method, obj.method(), this is obj. A plain call gives undefined in strict mode. With new, this
+      is the new object. call, apply and bind set it explicitly. Arrow functions are the exception:
+      they have no this of their own and use the surrounding one, which is why they're handy for
+      callbacks. Passing a method as a callback loses its this unless you bind it.
+
+sources:
+  - "MDN: Closures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures"
+  - "MDN: this — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this"
+  - "Kyle Simpson, You Don't Know JS Yet: Scope & Closures — https://github.com/getify/You-Dont-Know-JS"

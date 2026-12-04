@@ -1,0 +1,68 @@
+id: fe-react-rendering-reconciliation
+title: React rendering and reconciliation
+domain: fe-frameworks
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "React re-runs components when state or props change, compares the new element tree with the old one, and applies only the differences to the DOM."
+  key_points:
+    - "A render is calling the component function; it doesn't mean the DOM changed."
+    - "State change re-renders that component and, by default, all its children."
+    - "Reconciliation diffs element trees: same type at the same position keeps the DOM node and state."
+    - "Keys identify list items; index keys break state when items reorder."
+    - "memo skips a child when props are shallowly equal; useMemo and useCallback keep props stable."
+    - "Updates are batched; React 18 batches everywhere and can interrupt rendering (concurrent features)."
+    - "Measure with the React Profiler before optimizing."
+  example: "Typing in a search box re-rendered a 2,000-row table; wrapping the table in memo and passing a stable callback cut each keystroke from 120 ms to 8 ms."
+
+rubric:
+  - { id: r1, text: "Explains render as re-running components on state or prop change", weight: 2, core: true, keywords: ["re-render", "rerender", "state change", "props change", "component function"] }
+  - { id: r2, text: "Explains reconciliation: diffing trees, minimal DOM updates", weight: 3, core: true, keywords: ["reconcil", "diff", "virtual dom", "element tree", "minimal"] }
+  - { id: r3, text: "Explains keys and why index keys break", weight: 2, keywords: ["key", "index", "reorder"] }
+  - { id: r4, text: "Uses memo, useMemo, useCallback to skip work", weight: 2, keywords: ["memo", "usememo", "usecallback", "shallow"] }
+  - { id: r5, text: "Measures with the Profiler; mentions batching or concurrency", weight: 1, keywords: ["profiler", "measure", "batch", "concurrent"] }
+
+common_mistakes:
+  - "Thinking every render touches the DOM."
+  - "Using array index as key for lists that reorder."
+  - "Wrapping everything in useMemo without measuring."
+
+follow_ups:
+  - "Why does memo sometimes not help even though props look the same?"
+  - "What happens to a component's state if its type changes at the same position?"
+  - "What problem do concurrent features like useTransition solve?"
+
+questions:
+  - id: q1
+    prompt: "How does React decide what to update in the DOM?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      When state or props change, React re-renders: it calls the component function again, and by
+      default its children too. A render produces a new element tree, a virtual DOM, and
+      reconciliation diffs it against the previous one. If an element has the same type in the same
+      position, React keeps the DOM node and state and only updates changed attributes, so the DOM
+      gets minimal changes. In lists, keys identify items, and index keys break when items reorder.
+      To skip unnecessary renders, memo compares props shallowly, with useMemo and useCallback
+      keeping them stable. I'd measure with the Profiler first.
+
+  - id: q2
+    prompt: "Typing in an input makes our page sluggish. How do you find and fix the problem?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r5, r1, r4]
+    reference_answer: >
+      I'd record typing with the React Profiler to see which components re-render on each
+      keystroke and how long they take. Often the input's state lives high up, so a state change
+      re-renders a big list below it. Fixes: move the state down next to the input, wrap the
+      expensive child in memo and keep its props stable with useCallback and useMemo, or mark the
+      list update as low priority with useTransition or useDeferredValue.
+
+sources:
+  - "React docs: Render and commit — https://react.dev/learn/render-and-commit"
+  - "React docs: Preserving and resetting state — https://react.dev/learn/preserving-and-resetting-state"
+  - "React docs: memo — https://react.dev/reference/react/memo"

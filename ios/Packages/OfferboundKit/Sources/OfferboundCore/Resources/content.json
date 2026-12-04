@@ -641,12 +641,12 @@
       {
        "id": "fe-event-loop-async",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-closures-scope-this",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-typescript-types",
@@ -662,7 +662,7 @@
       {
        "id": "fe-rendering-pipeline",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-dom-events",
@@ -683,17 +683,17 @@
       {
        "id": "fe-react-rendering-reconciliation",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-react-hooks-effects",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-state-management",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-ssr-hydration",
@@ -709,12 +709,12 @@
       {
        "id": "fe-core-web-vitals",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-bundle-size-code-splitting",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-caching-cdn",
@@ -730,7 +730,7 @@
       {
        "id": "fe-accessibility",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-testing-strategy",
@@ -751,7 +751,7 @@
       {
        "id": "fe-sd-autocomplete",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "fe-sd-infinite-feed",
@@ -4976,6 +4976,1292 @@
       "r6"
      ],
      "referenceAnswer": "It means using a model to grade another model's output, which scales open-ended evaluation like helpfulness or faithfulness to a source. It works best with a specific rubric, clear pass or fail criteria rather than a vague one to ten score, and a reference answer or the source documents to compare against. The pitfalls are biases: judges tend to prefer longer answers, the first option in a comparison, and their own style, and they can be confidently wrong on facts. So I'd calibrate it against human labels on a sample and track agreement, swap the order in pairwise comparisons, and keep code-based checks for anything that can be checked exactly."
+    }
+   ]
+  },
+  {
+   "id": "fe-accessibility",
+   "track": "frontend",
+   "title": "Accessibility",
+   "domain": "fe-quality",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Accessible means usable with a keyboard, a screen reader, zoom and low vision. Semantic HTML gets you most of the way; ARIA fills gaps, it doesn't replace native elements.",
+    "keyPoints": [
+     "Semantic HTML: button, a, label, headings, landmarks carry roles and keyboard behavior for free.",
+     "Everything interactive works with the keyboard, with a visible focus indicator.",
+     "Images need alt text; form inputs need labels; icon buttons need accessible names.",
+     "Color contrast at least 4.5:1 for body text; don't rely on color alone.",
+     "ARIA only when no native element fits; wrong ARIA is worse than none.",
+     "Manage focus in modals and route changes; announce dynamic updates with live regions.",
+     "Test with axe, keyboard only, and a real screen reader."
+    ],
+    "example": "A custom div dropdown was invisible to screen readers and unreachable by Tab; replacing it with a native select fixed both."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses semantic HTML elements first",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "semantic",
+      "native element",
+      "button",
+      "landmark",
+      "heading"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Ensures keyboard access and visible focus",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "keyboard",
+      "focus",
+      "tab"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Covers alt text, labels, contrast",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "alt text",
+      "label",
+      "contrast",
+      "color alone"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses ARIA correctly: only when needed, live regions, focus management",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "aria",
+      "live region",
+      "screen reader"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Tests with tools and assistive technology",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "axe",
+      "lighthouse",
+      "voiceover",
+      "nvda",
+      "test"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Clickable divs with no role or keyboard support.",
+    "Removing focus outlines for looks.",
+    "Adding ARIA roles that conflict with the element."
+   ],
+   "followUps": [
+    "How do you make a modal accessible?",
+    "How would you build accessibility into the team's process?",
+    "What does a screen reader announce for an icon-only button?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you make a web app accessible?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I start with semantic HTML: a real button, links, labels, headings and landmarks give assistive technology the right roles and keyboard behavior for free. Everything interactive must work with the keyboard, in a sensible tab order with a visible focus indicator. Images need alt text, inputs need labels, and text needs enough contrast, never relying on color alone. I use ARIA only when no native element fits, plus live regions for dynamic updates and focus management in modals, so a screen reader user isn't lost. I test with axe, keyboard only, and VoiceOver or NVDA."
+    },
+    {
+     "id": "q2",
+     "prompt": "How would you build an accessible modal dialog?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r1"
+     ],
+     "referenceAnswer": "I'd start from the native dialog element, which gets most behavior right. Focus moves into the modal when it opens and stays trapped inside while open, Escape closes it, and focus returns to the button that opened it. It needs an accessible name from its heading with aria-labelledby, and aria-modal so screen readers ignore the page behind. Every control inside must work with the keyboard."
+    }
+   ]
+  },
+  {
+   "id": "fe-bundle-size-code-splitting",
+   "track": "frontend",
+   "title": "Bundle size and code splitting",
+   "domain": "fe-performance",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Every kilobyte of JavaScript must be downloaded, parsed and executed before the page responds. Ship less, split what's left, and load it when needed.",
+    "keyPoints": [
+     "Analyze first: a bundle analyzer shows which dependencies dominate.",
+     "Code splitting with dynamic import(): split by route, then by heavy components like editors and charts.",
+     "Tree shaking removes unused exports; needs ES modules and side-effect-free packages.",
+     "Replace heavy libraries (moment, all of lodash) with smaller ones or native APIs.",
+     "Lazy-load below-the-fold and on-interaction features; prefetch likely next routes.",
+     "Set a performance budget in CI so size doesn't creep back.",
+     "Compression (Brotli) and long-term caching with hashed filenames."
+    ],
+    "example": "Moving the PDF viewer to a dynamic import cut the main bundle from 1.2 MB to 380 KB; it now loads when the user opens a document."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Measures with a bundle analyzer first",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "analyz",
+      "measure",
+      "source map",
+      "visualiz"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Splits code by route and heavy component with dynamic import",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "code split",
+      "dynamic import",
+      "lazy",
+      "route",
+      "chunk"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses tree shaking and replaces heavy dependencies",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "tree shak",
+      "dependenc",
+      "lodash",
+      "moment",
+      "smaller library",
+      "native"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Prevents regressions with a size budget in CI",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "budget",
+      "ci",
+      "regress"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions compression, caching or prefetching",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "brotli",
+      "gzip",
+      "compress",
+      "cache",
+      "prefetch"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Splitting into hundreds of tiny chunks, adding request overhead.",
+    "Importing a whole library for one function.",
+    "No budget, so the bundle grows back."
+   ],
+   "followUps": [
+    "Why might tree shaking not remove a library you don't use?",
+    "How does lazy loading affect the user when they click?",
+    "What would you put in a performance budget?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our JavaScript bundle is 2 MB. How do you reduce it?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd measure first with a bundle analyzer to see which dependencies dominate. Then code splitting: a dynamic import per route, and for heavy components like editors or charts, so they load lazily as separate chunks when needed. I'd check tree shaking works, which needs ES modules, and replace heavy dependencies like moment or full lodash with smaller ones or native APIs. Assets get Brotli compression and hashed filenames for long caching, and I'd prefetch likely next routes. Finally a size budget in CI so it doesn't regress."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is code splitting and when would you use it?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Code splitting breaks one big bundle into chunks that load on demand, usually with a dynamic import. The first split is by route, so a user only downloads the page they visit. Then I'd lazy load heavy features that aren't needed at first, like a rich editor or a chart library. To hide the delay when it's needed, I prefetch chunks the user is likely to need next."
+    }
+   ]
+  },
+  {
+   "id": "fe-closures-scope-this",
+   "track": "frontend",
+   "title": "Closures, scope and this",
+   "domain": "fe-javascript",
+   "levels": [
+    "junior",
+    "mid"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "A closure is a function plus the variables it captured from where it was defined. 'this' is different: it depends on how a function is called, except in arrow functions.",
+    "keyPoints": [
+     "Lexical scope: a function sees variables from where it is written, not where it is called.",
+     "Closures keep captured variables alive after the outer function returns.",
+     "Uses: private state, factories, callbacks, memoization, React hooks.",
+     "let and const are block-scoped; var is function-scoped and hoisted, the classic loop bug.",
+     "'this' is set by the call: obj.method() binds obj, a plain call binds undefined in strict mode.",
+     "Arrow functions don't have their own 'this'; they use the surrounding one.",
+     "bind, call and apply set 'this' explicitly."
+    ],
+    "example": "A counter factory returns increment(), which updates a count variable no other code can reach: private state through a closure."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines a closure as a function capturing variables from its defining scope",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "closure",
+      "captur",
+      "lexical",
+      "outer function",
+      "remember"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Gives a practical use: private state, factory, callbacks, hooks",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "private",
+      "factory",
+      "callback",
+      "counter",
+      "memoiz",
+      "hook"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains var vs let in loops or hoisting",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "var",
+      "let",
+      "block scope",
+      "hoist",
+      "loop"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains 'this' depends on the call site",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "call site",
+      "how it's called",
+      "how it is called",
+      "method",
+      "this"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Explains arrow functions and bind",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "arrow",
+      "bind",
+      "call",
+      "apply"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Confusing closures with 'this'.",
+    "Expecting a method passed as a callback to keep its 'this'.",
+    "The var-in-a-loop bug where every callback sees the last value."
+   ],
+   "followUps": [
+    "Can closures cause memory leaks? When?",
+    "Why do React hooks sometimes see stale values?",
+    "What does 'this' refer to inside an event handler?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What is a closure? Give an example of when you'd use one.",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "A closure is a function together with the variables it captured from the lexical scope where it was defined. Even after the outer function returns, the inner function can still read and update those variables. A classic use is private state: a counter factory keeps a count variable and returns an increment function, and nothing else can touch the count. Callbacks and React hooks rely on closures too. A common pitfall is var in a loop: var isn't block scoped, so every callback sees the final value, while let creates a new binding each iteration."
+    },
+    {
+     "id": "q2",
+     "prompt": "How is 'this' determined in JavaScript?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "It depends on how a function is called, the call site, not where it's written. Called as a method, obj.method(), this is obj. A plain call gives undefined in strict mode. With new, this is the new object. call, apply and bind set it explicitly. Arrow functions are the exception: they have no this of their own and use the surrounding one, which is why they're handy for callbacks. Passing a method as a callback loses its this unless you bind it."
+    }
+   ]
+  },
+  {
+   "id": "fe-core-web-vitals",
+   "track": "frontend",
+   "title": "Core Web Vitals",
+   "domain": "fe-performance",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "fe-rendering-pipeline"
+   ],
+   "card": {
+    "summary": "Three field metrics describe how a page feels: LCP for loading, INP for responsiveness, CLS for visual stability. Measure them from real users, then fix the cause of each.",
+    "keyPoints": [
+     "LCP: when the largest content element renders; good under 2.5 s.",
+     "INP: latency from input to next paint across the visit; good under 200 ms.",
+     "CLS: unexpected layout shifts; good under 0.1.",
+     "Field data (real users, CrUX, RUM) matters more than one lab Lighthouse run.",
+     "LCP fixes: faster server, preload the hero image, don't lazy-load it, cut render-blocking resources.",
+     "INP fixes: break up long tasks, less JavaScript, yield to the main thread.",
+     "CLS fixes: set image dimensions, reserve space for ads and embeds, careful font loading."
+    ],
+    "example": "LCP dropped from 4.1 s to 1.9 s after removing loading=lazy from the hero image and adding fetchpriority=high."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Names LCP, INP and CLS and what each measures",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "lcp",
+      "inp",
+      "cls",
+      "largest contentful",
+      "layout shift",
+      "interaction to next paint"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Prefers field data from real users over lab runs",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "field data",
+      "real users",
+      "rum",
+      "crux",
+      "lab"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Fixes LCP: server, preload hero, render-blocking resources",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "preload",
+      "hero image",
+      "ttfb",
+      "server response",
+      "render-blocking",
+      "fetchpriority"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Fixes INP: long tasks, less JavaScript",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "long task",
+      "main thread",
+      "less javascript",
+      "yield"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Fixes CLS: dimensions, reserved space, fonts",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "dimensions",
+      "width and height",
+      "reserve space",
+      "font"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Optimizing a Lighthouse score instead of real user data.",
+    "Lazy-loading the LCP image.",
+    "Images without width and height."
+   ],
+   "followUps": [
+    "Lighthouse says 95 but users complain. Why?",
+    "How would you track these metrics over time?",
+    "What's the difference between INP and the old FID?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What are Core Web Vitals, and how would you improve each?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "There are three. LCP, largest contentful paint, measures loading: when the main content appears, good under two and a half seconds. INP, interaction to next paint, measures responsiveness to input. CLS, cumulative layout shift, measures unexpected movement. I'd measure from real users with field data like RUM or CrUX, not a single lab run. For LCP: faster server response, preload the hero image with high fetchpriority and cut render-blocking resources. For INP: break up long tasks on the main thread and ship less JavaScript. For CLS: give images width and height, reserve space for embeds, and load fonts carefully."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our product page's LCP is 4 seconds on mobile. How do you bring it down?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "First I check field data for real users and find the LCP element, usually the hero image. Then I break the time down: server response, resource load delay, load time, render delay. Common fixes: a faster server response or CDN caching, preload the hero image with fetchpriority high and never lazy-load it, serve a smaller modern format, and remove render-blocking CSS and scripts that delay rendering."
+    }
+   ]
+  },
+  {
+   "id": "fe-event-loop-async",
+   "track": "frontend",
+   "title": "Event loop and async",
+   "domain": "fe-javascript",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "JavaScript runs on one thread. The event loop runs a task, drains all microtasks, lets the browser render, then takes the next task, which explains most async ordering puzzles.",
+    "keyPoints": [
+     "Call stack: synchronous code runs to completion; nothing interrupts it.",
+     "Tasks (macrotasks): setTimeout, events, network callbacks; one per loop turn.",
+     "Microtasks: promise callbacks, await continuations, queueMicrotask; all drain after each task.",
+     "Rendering happens between tasks, so long synchronous work freezes the page.",
+     "async/await is promises underneath: code after await runs as a microtask.",
+     "Break up long work with chunks, scheduler.yield, or a Web Worker.",
+     "Promise.all runs in parallel and fails fast; allSettled waits for all."
+    ],
+    "example": "console.log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4) prints 1, 4, 3, 2: sync first, then the microtask, then the timer task."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains single thread and the call stack running to completion",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "single thread",
+      "one thread",
+      "call stack",
+      "synchronous",
+      "run to completion"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Distinguishes tasks from microtasks and their order",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "microtask",
+      "macrotask",
+      "task queue",
+      "settimeout",
+      "promise"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Connects the loop to rendering and blocking",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "render",
+      "block",
+      "freeze",
+      "frame",
+      "long task"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains async/await in terms of promises",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "await",
+      "async",
+      "continuation"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Offers ways to avoid blocking: chunking, workers, yielding",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "web worker",
+      "worker",
+      "chunk",
+      "yield",
+      "break up"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Saying setTimeout(fn, 0) runs immediately.",
+    "Thinking async code runs on another thread.",
+    "Forgetting that microtasks can starve rendering."
+   ],
+   "followUps": [
+    "What happens if a promise callback keeps scheduling more promise callbacks?",
+    "How would you keep the UI responsive while parsing a 50 MB JSON file?",
+    "What's the difference between Promise.all and Promise.allSettled?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain the JavaScript event loop. What order do setTimeout and promise callbacks run in?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "JavaScript runs on a single thread with one call stack, and synchronous code runs to completion. Async callbacks wait in queues. The task queue holds things like setTimeout, events and network callbacks, and the loop takes one task per turn. After each task it drains the microtask queue completely, which holds promise callbacks and await continuations, because async/await is promises underneath. Then the browser can render a frame. So sync code runs first, then promise callbacks, then the setTimeout. That also means a long synchronous task blocks rendering and freezes the page, so heavy work should be broken up into chunks or moved to a web worker."
+    },
+    {
+     "id": "q2",
+     "prompt": "Clicking a button freezes the page for two seconds. What's happening and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "The click handler is doing long synchronous work on the main thread, a single thread, so the call stack never empties and the browser can't render or handle input until it finishes. I'd confirm with the Performance panel, which shows a long task. Fixes: break the work into chunks and yield between them, move heavy computation to a web worker, or avoid it, for example with pagination or virtualization if it's rendering too many elements."
+    }
+   ]
+  },
+  {
+   "id": "fe-react-hooks-effects",
+   "track": "frontend",
+   "title": "Hooks and effects",
+   "domain": "fe-frameworks",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "fe-closures-scope-this"
+   ],
+   "card": {
+    "summary": "Hooks give function components state and side effects. useEffect synchronizes with things outside React; most bugs come from missing dependencies or effects that shouldn't exist.",
+    "keyPoints": [
+     "Rules: call hooks at the top level, in the same order, only from components or custom hooks.",
+     "useState for local state; updates are async and batched; use the updater form for derived updates.",
+     "useEffect runs after paint to sync with external systems: subscriptions, timers, network.",
+     "The dependency array lists every value the effect reads; stale closures come from missing ones.",
+     "Return a cleanup function to unsubscribe, cancel requests or clear timers.",
+     "You might not need an effect: derive values during render, handle events in handlers.",
+     "Custom hooks extract reusable stateful logic."
+    ],
+    "example": "A search effect fetched on every query change; adding an AbortController in the cleanup stopped old responses from overwriting new ones."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains useEffect syncs with external systems after render",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "useeffect",
+      "side effect",
+      "after render",
+      "external",
+      "subscri"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains the dependency array and stale closures",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dependency",
+      "dependencies",
+      "stale",
+      "closure"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Uses cleanup functions for subscriptions, timers, requests",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cleanup",
+      "clean up",
+      "unsubscribe",
+      "abort",
+      "clear"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Knows when not to use an effect: derive in render, use handlers",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "derive",
+      "during render",
+      "event handler",
+      "don't need",
+      "not need"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions rules of hooks or custom hooks",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "rules of hooks",
+      "top level",
+      "custom hook",
+      "same order"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Leaving dependencies out to stop an effect re-running.",
+    "Fetching in an effect without handling race conditions.",
+    "Using an effect to copy props into state."
+   ],
+   "followUps": [
+    "Why does React run effects twice in development?",
+    "How do you avoid a race condition when fetching in an effect?",
+    "When would you use useLayoutEffect instead?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does useEffect work, and what are the common mistakes with it?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "useEffect runs after render to synchronize the component with an external system, like a subscription, a timer or a network request. The dependency array lists every value the effect reads, and React re-runs it when one changes; leaving one out causes stale closures that see old values. The effect can return a cleanup function to unsubscribe, clear a timer or abort a request, which runs before the next effect and on unmount. A common mistake is using an effect at all: values you can derive during render, or work that belongs in an event handler, don't need one. And hooks follow the rules of hooks: top level, same order."
+    },
+    {
+     "id": "q2",
+     "prompt": "A search component sometimes shows results for an older query. Why, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "It's a race condition. The useEffect fetches on every query change, and responses can arrive out of order, so an older response overwrites a newer one. The fix is a cleanup function: use an AbortController and abort the previous request in the cleanup, or set an ignore flag so a stale response is dropped. The query must be in the dependency array so each change starts a fresh effect."
+    }
+   ]
+  },
+  {
+   "id": "fe-react-rendering-reconciliation",
+   "track": "frontend",
+   "title": "React rendering and reconciliation",
+   "domain": "fe-frameworks",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "React re-runs components when state or props change, compares the new element tree with the old one, and applies only the differences to the DOM.",
+    "keyPoints": [
+     "A render is calling the component function; it doesn't mean the DOM changed.",
+     "State change re-renders that component and, by default, all its children.",
+     "Reconciliation diffs element trees: same type at the same position keeps the DOM node and state.",
+     "Keys identify list items; index keys break state when items reorder.",
+     "memo skips a child when props are shallowly equal; useMemo and useCallback keep props stable.",
+     "Updates are batched; React 18 batches everywhere and can interrupt rendering (concurrent features).",
+     "Measure with the React Profiler before optimizing."
+    ],
+    "example": "Typing in a search box re-rendered a 2,000-row table; wrapping the table in memo and passing a stable callback cut each keystroke from 120 ms to 8 ms."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains render as re-running components on state or prop change",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "re-render",
+      "rerender",
+      "state change",
+      "props change",
+      "component function"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains reconciliation: diffing trees, minimal DOM updates",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "reconcil",
+      "diff",
+      "virtual dom",
+      "element tree",
+      "minimal"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Explains keys and why index keys break",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "key",
+      "index",
+      "reorder"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses memo, useMemo, useCallback to skip work",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "memo",
+      "usememo",
+      "usecallback",
+      "shallow"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Measures with the Profiler; mentions batching or concurrency",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "profiler",
+      "measure",
+      "batch",
+      "concurrent"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Thinking every render touches the DOM.",
+    "Using array index as key for lists that reorder.",
+    "Wrapping everything in useMemo without measuring."
+   ],
+   "followUps": [
+    "Why does memo sometimes not help even though props look the same?",
+    "What happens to a component's state if its type changes at the same position?",
+    "What problem do concurrent features like useTransition solve?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does React decide what to update in the DOM?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "When state or props change, React re-renders: it calls the component function again, and by default its children too. A render produces a new element tree, a virtual DOM, and reconciliation diffs it against the previous one. If an element has the same type in the same position, React keeps the DOM node and state and only updates changed attributes, so the DOM gets minimal changes. In lists, keys identify items, and index keys break when items reorder. To skip unnecessary renders, memo compares props shallowly, with useMemo and useCallback keeping them stable. I'd measure with the Profiler first."
+    },
+    {
+     "id": "q2",
+     "prompt": "Typing in an input makes our page sluggish. How do you find and fix the problem?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r5",
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "I'd record typing with the React Profiler to see which components re-render on each keystroke and how long they take. Often the input's state lives high up, so a state change re-renders a big list below it. Fixes: move the state down next to the input, wrap the expensive child in memo and keep its props stable with useCallback and useMemo, or mark the list update as low priority with useTransition or useDeferredValue."
+    }
+   ]
+  },
+  {
+   "id": "fe-rendering-pipeline",
+   "track": "frontend",
+   "title": "Browser rendering pipeline",
+   "domain": "fe-browser",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "HTML becomes pixels through parse, style, layout, paint and composite. Knowing which step a change triggers tells you what's cheap to animate and what causes jank.",
+    "keyPoints": [
+     "Parse HTML into the DOM and CSS into the CSSOM; combine into the render tree.",
+     "Layout computes sizes and positions; paint fills pixels; composite stacks layers on the GPU.",
+     "Changing width or top triggers layout; changing color triggers paint; transform and opacity only composite.",
+     "Animate transform and opacity for smooth 60 fps motion.",
+     "Layout thrashing: reading layout (offsetHeight) right after writing styles forces synchronous layout, repeatedly.",
+     "Batch reads before writes, or use requestAnimationFrame.",
+     "Render-blocking CSS and synchronous scripts delay the first paint."
+    ],
+    "example": "A sidebar animated with left jittered; switching to transform: translateX made it smooth because it skips layout and paint."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Names the steps: DOM, CSSOM, layout, paint, composite",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dom",
+      "cssom",
+      "layout",
+      "paint",
+      "composit",
+      "render tree"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Knows which properties trigger which step",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "reflow",
+      "repaint",
+      "width",
+      "trigger"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Recommends transform and opacity for animation",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "transform",
+      "opacity",
+      "gpu"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains layout thrashing and batching",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "thrash",
+      "forced",
+      "batch",
+      "requestanimationframe",
+      "read and write"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions render-blocking resources",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "render-blocking",
+      "render blocking",
+      "defer",
+      "async script",
+      "first paint"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Animating top, left or height and wondering why it stutters.",
+    "Reading offsetHeight inside a loop that writes styles.",
+    "Putting will-change on everything."
+   ],
+   "followUps": [
+    "What does will-change do, and when does it hurt?",
+    "How would you find what is causing jank on a scroll?",
+    "Why does a script tag in the head delay the page?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Walk me through how a browser turns HTML and CSS into pixels.",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "The browser parses HTML into the DOM and CSS into the CSSOM, and combines them into a render tree of visible elements with computed styles. Layout then computes each element's size and position. Paint fills in pixels like text, colors and borders, and composite stacks the painted layers on the GPU. A change re-runs from the step it affects: changing width triggers layout again, a reflow; changing color only a repaint; transform and opacity only composite, which is why they're the cheap properties to animate. CSS is render-blocking and synchronous scripts block parsing, so defer scripts to speed up the first paint."
+    },
+    {
+     "id": "q2",
+     "prompt": "An animation on our site is janky. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "I'd record it in the Performance panel to see whether frames spend time in layout or paint. Usually the animation changes properties like top, left or width, which trigger layout every frame. I'd switch to transform and opacity, which the GPU can composite without layout or paint. I'd also check for layout thrashing, JavaScript that reads offsetHeight after writing styles in a loop, and batch the reads before the writes inside requestAnimationFrame."
+    }
+   ]
+  },
+  {
+   "id": "fe-sd-autocomplete",
+   "track": "frontend",
+   "title": "Design: autocomplete",
+   "domain": "fe-system-design",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "fe-event-loop-async",
+    "fe-accessibility"
+   ],
+   "card": {
+    "summary": "A search box with suggestions touches every frontend concern: request timing, caching, race conditions, keyboard and screen reader support, and rendering speed.",
+    "keyPoints": [
+     "Debounce input (about 200 to 300 ms) so you don't send a request per keystroke.",
+     "Cancel or ignore stale requests so an old response never replaces a newer one.",
+     "Cache results by query in memory; consider prefix reuse.",
+     "States: idle, loading, results, empty, error.",
+     "Keyboard: arrows move the highlight, Enter selects, Escape closes.",
+     "Accessibility: the combobox pattern with aria-expanded, aria-activedescendant, a listbox.",
+     "Highlight the matching text; virtualize very long lists."
+    ],
+    "example": "Debounce at 250 ms plus an AbortController cut requests by 80% and fixed results flickering back to older queries."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Debounces input to limit requests",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "debounc",
+      "throttl",
+      "every keystroke"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Handles race conditions: cancel or ignore stale responses",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "race",
+      "stale",
+      "abort",
+      "cancel",
+      "out of order"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Caches results",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "cache",
+      "memoiz"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Supports keyboard and screen readers (combobox pattern)",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "keyboard",
+      "arrow",
+      "combobox",
+      "aria",
+      "screen reader"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Covers UI states, highlighting or virtualization",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "loading",
+      "empty",
+      "error state",
+      "highlight",
+      "virtualiz"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "A request on every keystroke.",
+    "Results flicker as old responses arrive late.",
+    "Mouse-only suggestions with no keyboard support."
+   ],
+   "followUps": [
+    "How would you support offline or very slow networks?",
+    "How would you show recent searches before the user types?",
+    "What would the API look like?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design an autocomplete search component.",
+     "difficulty": 2,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Input is debounced by about 250 milliseconds so we don't hit the API on every keystroke. Each request uses an AbortController so a new query cancels the previous one, which prevents the race where a stale response arrives out of order and overwrites newer results. Results are cached by query in memory, so backspacing is instant. The component has loading, empty and error states, highlights the matched text, and virtualizes if the list is long. For keyboard users, arrow keys move the highlight, Enter selects and Escape closes, following the ARIA combobox pattern so screen readers announce the active option."
+    },
+    {
+     "id": "q2",
+     "prompt": "Users say autocomplete sometimes shows results for what they typed earlier. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r1"
+     ],
+     "referenceAnswer": "It's a race condition: requests for \"re\" and \"rea\" are in flight, and the response for the older query arrives last and overwrites the newer one. The fix is to cancel the previous request with an AbortController when a new one starts, or track the latest query and ignore stale responses. Debouncing the input also reduces how many requests overlap."
+    }
+   ]
+  },
+  {
+   "id": "fe-state-management",
+   "track": "frontend",
+   "title": "State management",
+   "domain": "fe-frameworks",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "fe-react-hooks-effects"
+   ],
+   "card": {
+    "summary": "Most state problems come from putting state in the wrong place. Separate server state from client state, keep state as local as possible, and reach for a global store only when many distant parts share it.",
+    "keyPoints": [
+     "Kinds of state: local UI, shared client, server cache, URL, form.",
+     "Keep state as close as possible to where it's used; lift it up only when siblings need it.",
+     "Server state belongs in a query cache (TanStack Query, SWR): caching, refetching, deduplication.",
+     "Context is for rarely changing values like theme or user; every consumer re-renders on change.",
+     "Global stores (Redux, Zustand) for complex shared client state, with selectors to limit re-renders.",
+     "Put shareable state like filters and page in the URL.",
+     "Derive values instead of storing duplicates."
+    ],
+    "example": "A dashboard dropped Redux for server data in favor of TanStack Query, deleting 3,000 lines of loading flags; only the sidebar layout stayed in a small Zustand store."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Separates server state from client state",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "server state",
+      "server data",
+      "client state",
+      "react query",
+      "tanstack",
+      "swr",
+      "cache"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Keeps state local and lifts only when needed",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "local",
+      "lift",
+      "close to",
+      "colocat"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Knows context's re-render cost and good uses",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "context",
+      "re-render",
+      "rerender",
+      "theme"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses a global store for complex shared state, with selectors",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "redux",
+      "zustand",
+      "global store",
+      "selector",
+      "store"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses the URL for shareable state or derives values",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "url",
+      "query param",
+      "derive",
+      "duplicate"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Putting server responses in Redux with hand-written loading flags.",
+    "One giant context that re-renders the whole app.",
+    "Storing values that could be derived."
+   ],
+   "followUps": [
+    "How do you keep a list in sync after a mutation?",
+    "When is Context enough and when isn't it?",
+    "How would you share filters so a link reproduces the same view?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How do you decide where state lives in a React app?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I separate server state from client state. Data from the API goes in a query cache like TanStack Query, which handles caching, refetching and deduplication. Client state stays as local as possible, close to where it's used, and I lift it up only when siblings need it. Context works for rarely changing things like theme or the current user, but every consumer re-renders on change. For complex shared client state I'd use a global store like Zustand or Redux with selectors. Shareable things like filters go in the URL, and anything I can derive I don't store twice."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our Redux store has grown huge and every change is painful. What would you change?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "I'd look at what's in it. Usually most of it is server data with loading and error flags, which a query cache like TanStack Query or SWR handles better, with caching and refetching built in. Then I'd move state that only one component uses back to local state, put filters and pagination in the URL, and remove values that can be derived. What remains in the store is the genuinely shared client state, which is usually small."
     }
    ]
   },

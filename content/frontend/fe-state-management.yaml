@@ -1,0 +1,68 @@
+id: fe-state-management
+title: State management
+domain: fe-frameworks
+level: [mid, senior]
+importance: 3
+prerequisites: [fe-react-hooks-effects]
+status: draft
+
+card:
+  summary: "Most state problems come from putting state in the wrong place. Separate server state from client state, keep state as local as possible, and reach for a global store only when many distant parts share it."
+  key_points:
+    - "Kinds of state: local UI, shared client, server cache, URL, form."
+    - "Keep state as close as possible to where it's used; lift it up only when siblings need it."
+    - "Server state belongs in a query cache (TanStack Query, SWR): caching, refetching, deduplication."
+    - "Context is for rarely changing values like theme or user; every consumer re-renders on change."
+    - "Global stores (Redux, Zustand) for complex shared client state, with selectors to limit re-renders."
+    - "Put shareable state like filters and page in the URL."
+    - "Derive values instead of storing duplicates."
+  example: "A dashboard dropped Redux for server data in favor of TanStack Query, deleting 3,000 lines of loading flags; only the sidebar layout stayed in a small Zustand store."
+
+rubric:
+  - { id: r1, text: "Separates server state from client state", weight: 3, core: true, keywords: ["server state", "server data", "client state", "react query", "tanstack", "swr", "cache"] }
+  - { id: r2, text: "Keeps state local and lifts only when needed", weight: 2, core: true, keywords: ["local", "lift", "close to", "colocat"] }
+  - { id: r3, text: "Knows context's re-render cost and good uses", weight: 2, keywords: ["context", "re-render", "rerender", "theme"] }
+  - { id: r4, text: "Uses a global store for complex shared state, with selectors", weight: 2, keywords: ["redux", "zustand", "global store", "selector", "store"] }
+  - { id: r5, text: "Uses the URL for shareable state or derives values", weight: 1, keywords: ["url", "query param", "derive", "duplicate"] }
+
+common_mistakes:
+  - "Putting server responses in Redux with hand-written loading flags."
+  - "One giant context that re-renders the whole app."
+  - "Storing values that could be derived."
+
+follow_ups:
+  - "How do you keep a list in sync after a mutation?"
+  - "When is Context enough and when isn't it?"
+  - "How would you share filters so a link reproduces the same view?"
+
+questions:
+  - id: q1
+    prompt: "How do you decide where state lives in a React app?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I separate server state from client state. Data from the API goes in a query cache like
+      TanStack Query, which handles caching, refetching and deduplication. Client state stays as
+      local as possible, close to where it's used, and I lift it up only when siblings need it.
+      Context works for rarely changing things like theme or the current user, but every consumer
+      re-renders on change. For complex shared client state I'd use a global store like Zustand or
+      Redux with selectors. Shareable things like filters go in the URL, and anything I can derive I
+      don't store twice.
+
+  - id: q2
+    prompt: "Our Redux store has grown huge and every change is painful. What would you change?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      I'd look at what's in it. Usually most of it is server data with loading and error flags,
+      which a query cache like TanStack Query or SWR handles better, with caching and refetching
+      built in. Then I'd move state that only one component uses back to local state, put filters
+      and pagination in the URL, and remove values that can be derived. What remains in the store
+      is the genuinely shared client state, which is usually small.
+
+sources:
+  - "React docs: Choosing the state structure — https://react.dev/learn/choosing-the-state-structure"
+  - "TanStack Query: Does this replace client state? — https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state"
+  - "Kent C. Dodds: Application State Management with React — https://kentcdodds.com/blog/application-state-management-with-react"

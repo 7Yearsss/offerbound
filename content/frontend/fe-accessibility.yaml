@@ -1,0 +1,68 @@
+id: fe-accessibility
+title: Accessibility
+domain: fe-quality
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Accessible means usable with a keyboard, a screen reader, zoom and low vision. Semantic HTML gets you most of the way; ARIA fills gaps, it doesn't replace native elements."
+  key_points:
+    - "Semantic HTML: button, a, label, headings, landmarks carry roles and keyboard behavior for free."
+    - "Everything interactive works with the keyboard, with a visible focus indicator."
+    - "Images need alt text; form inputs need labels; icon buttons need accessible names."
+    - "Color contrast at least 4.5:1 for body text; don't rely on color alone."
+    - "ARIA only when no native element fits; wrong ARIA is worse than none."
+    - "Manage focus in modals and route changes; announce dynamic updates with live regions."
+    - "Test with axe, keyboard only, and a real screen reader."
+  example: "A custom div dropdown was invisible to screen readers and unreachable by Tab; replacing it with a native select fixed both."
+
+rubric:
+  - { id: r1, text: "Uses semantic HTML elements first", weight: 3, core: true, keywords: ["semantic", "native element", "button", "landmark", "heading"] }
+  - { id: r2, text: "Ensures keyboard access and visible focus", weight: 3, core: true, keywords: ["keyboard", "focus", "tab"] }
+  - { id: r3, text: "Covers alt text, labels, contrast", weight: 2, keywords: ["alt text", "label", "contrast", "color alone"] }
+  - { id: r4, text: "Uses ARIA correctly: only when needed, live regions, focus management", weight: 1, keywords: ["aria", "live region", "screen reader"] }
+  - { id: r5, text: "Tests with tools and assistive technology", weight: 1, keywords: ["axe", "lighthouse", "voiceover", "nvda", "test"] }
+
+common_mistakes:
+  - "Clickable divs with no role or keyboard support."
+  - "Removing focus outlines for looks."
+  - "Adding ARIA roles that conflict with the element."
+
+follow_ups:
+  - "How do you make a modal accessible?"
+  - "How would you build accessibility into the team's process?"
+  - "What does a screen reader announce for an icon-only button?"
+
+questions:
+  - id: q1
+    prompt: "How do you make a web app accessible?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I start with semantic HTML: a real button, links, labels, headings and landmarks give
+      assistive technology the right roles and keyboard behavior for free. Everything interactive
+      must work with the keyboard, in a sensible tab order with a visible focus indicator. Images
+      need alt text, inputs need labels, and text needs enough contrast, never relying on color
+      alone. I use ARIA only when no native element fits, plus live regions for dynamic updates and
+      focus management in modals, so a screen reader user isn't lost. I test with axe, keyboard
+      only, and VoiceOver or NVDA.
+
+  - id: q2
+    prompt: "How would you build an accessible modal dialog?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r4, r1]
+    reference_answer: >
+      I'd start from the native dialog element, which gets most behavior right. Focus moves into
+      the modal when it opens and stays trapped inside while open, Escape closes it, and focus
+      returns to the button that opened it. It needs an accessible name from its heading with
+      aria-labelledby, and aria-modal so screen readers ignore the page behind. Every control
+      inside must work with the keyboard.
+
+sources:
+  - "W3C: Web Content Accessibility Guidelines (WCAG) 2.2 — https://www.w3.org/TR/WCAG22/"
+  - "W3C WAI-ARIA Authoring Practices: Dialog (Modal) pattern — https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+  - "MDN: Accessibility — https://developer.mozilla.org/en-US/docs/Web/Accessibility"

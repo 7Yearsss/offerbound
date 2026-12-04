@@ -400,8 +400,9 @@ final class TrackOutlineTests: XCTestCase {
         let library = try ContentLibrary.bundled()
         XCTAssertTrue(library.hasContent("backend"))
         XCTAssertTrue(library.hasContent("ai-engineer"))
-        XCTAssertNotNil(library.track("frontend"))
-        XCTAssertFalse(library.hasContent("frontend"))
+        XCTAssertTrue(library.hasContent("frontend"))
+        XCTAssertNotNil(library.track("ios"))
+        XCTAssertFalse(library.hasContent("ios"))
         XCTAssertFalse(library.hasContent("nope"))
     }
 }

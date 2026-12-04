@@ -1,0 +1,69 @@
+id: fe-event-loop-async
+title: Event loop and async
+domain: fe-javascript
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "JavaScript runs on one thread. The event loop runs a task, drains all microtasks, lets the browser render, then takes the next task, which explains most async ordering puzzles."
+  key_points:
+    - "Call stack: synchronous code runs to completion; nothing interrupts it."
+    - "Tasks (macrotasks): setTimeout, events, network callbacks; one per loop turn."
+    - "Microtasks: promise callbacks, await continuations, queueMicrotask; all drain after each task."
+    - "Rendering happens between tasks, so long synchronous work freezes the page."
+    - "async/await is promises underneath: code after await runs as a microtask."
+    - "Break up long work with chunks, scheduler.yield, or a Web Worker."
+    - "Promise.all runs in parallel and fails fast; allSettled waits for all."
+  example: "console.log(1); setTimeout(()=>log(2)); Promise.resolve().then(()=>log(3)); log(4) prints 1, 4, 3, 2: sync first, then the microtask, then the timer task."
+
+rubric:
+  - { id: r1, text: "Explains single thread and the call stack running to completion", weight: 2, core: true, keywords: ["single thread", "one thread", "call stack", "synchronous", "run to completion"] }
+  - { id: r2, text: "Distinguishes tasks from microtasks and their order", weight: 3, core: true, keywords: ["microtask", "macrotask", "task queue", "settimeout", "promise"] }
+  - { id: r3, text: "Connects the loop to rendering and blocking", weight: 2, keywords: ["render", "block", "freeze", "frame", "long task"] }
+  - { id: r4, text: "Explains async/await in terms of promises", weight: 2, keywords: ["await", "async", "continuation"] }
+  - { id: r5, text: "Offers ways to avoid blocking: chunking, workers, yielding", weight: 1, keywords: ["web worker", "worker", "chunk", "yield", "break up"] }
+
+common_mistakes:
+  - "Saying setTimeout(fn, 0) runs immediately."
+  - "Thinking async code runs on another thread."
+  - "Forgetting that microtasks can starve rendering."
+
+follow_ups:
+  - "What happens if a promise callback keeps scheduling more promise callbacks?"
+  - "How would you keep the UI responsive while parsing a 50 MB JSON file?"
+  - "What's the difference between Promise.all and Promise.allSettled?"
+
+questions:
+  - id: q1
+    prompt: "Explain the JavaScript event loop. What order do setTimeout and promise callbacks run in?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      JavaScript runs on a single thread with one call stack, and synchronous code runs to
+      completion. Async callbacks wait in queues. The task queue holds things like setTimeout,
+      events and network callbacks, and the loop takes one task per turn. After each task it drains
+      the microtask queue completely, which holds promise callbacks and await continuations,
+      because async/await is promises underneath. Then the browser can render a frame. So sync code
+      runs first, then promise callbacks, then the setTimeout. That also means a long synchronous
+      task blocks rendering and freezes the page, so heavy work should be broken up into chunks or
+      moved to a web worker.
+
+  - id: q2
+    prompt: "Clicking a button freezes the page for two seconds. What's happening and how do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r1, r5]
+    reference_answer: >
+      The click handler is doing long synchronous work on the main thread, a single thread, so the
+      call stack never empties and the browser can't render or handle input until it finishes. I'd
+      confirm with the Performance panel, which shows a long task. Fixes: break the work into
+      chunks and yield between them, move heavy computation to a web worker, or avoid it, for
+      example with pagination or virtualization if it's rendering too many elements.
+
+sources:
+  - "MDN: The event loop — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
+  - "Jake Archibald: Tasks, microtasks, queues and schedules — https://jakearchibald.com/2015/tasks-microtasks-queues-and-schedules/"
+  - "web.dev: Optimize long tasks — https://web.dev/articles/optimize-long-tasks"

@@ -1,0 +1,67 @@
+id: fe-sd-autocomplete
+title: "Design: autocomplete"
+domain: fe-system-design
+level: [mid, senior]
+importance: 3
+prerequisites: [fe-event-loop-async, fe-accessibility]
+status: draft
+
+card:
+  summary: "A search box with suggestions touches every frontend concern: request timing, caching, race conditions, keyboard and screen reader support, and rendering speed."
+  key_points:
+    - "Debounce input (about 200 to 300 ms) so you don't send a request per keystroke."
+    - "Cancel or ignore stale requests so an old response never replaces a newer one."
+    - "Cache results by query in memory; consider prefix reuse."
+    - "States: idle, loading, results, empty, error."
+    - "Keyboard: arrows move the highlight, Enter selects, Escape closes."
+    - "Accessibility: the combobox pattern with aria-expanded, aria-activedescendant, a listbox."
+    - "Highlight the matching text; virtualize very long lists."
+  example: "Debounce at 250 ms plus an AbortController cut requests by 80% and fixed results flickering back to older queries."
+
+rubric:
+  - { id: r1, text: "Debounces input to limit requests", weight: 3, core: true, keywords: ["debounc", "throttl", "every keystroke"] }
+  - { id: r2, text: "Handles race conditions: cancel or ignore stale responses", weight: 3, core: true, keywords: ["race", "stale", "abort", "cancel", "out of order"] }
+  - { id: r3, text: "Caches results", weight: 2, keywords: ["cache", "memoiz"] }
+  - { id: r4, text: "Supports keyboard and screen readers (combobox pattern)", weight: 2, core: true, keywords: ["keyboard", "arrow", "combobox", "aria", "screen reader"] }
+  - { id: r5, text: "Covers UI states, highlighting or virtualization", weight: 1, keywords: ["loading", "empty", "error state", "highlight", "virtualiz"] }
+
+common_mistakes:
+  - "A request on every keystroke."
+  - "Results flicker as old responses arrive late."
+  - "Mouse-only suggestions with no keyboard support."
+
+follow_ups:
+  - "How would you support offline or very slow networks?"
+  - "How would you show recent searches before the user types?"
+  - "What would the API look like?"
+
+questions:
+  - id: q1
+    prompt: "Design an autocomplete search component."
+    difficulty: 2
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Input is debounced by about 250 milliseconds so we don't hit the API on every keystroke. Each
+      request uses an AbortController so a new query cancels the previous one, which prevents the
+      race where a stale response arrives out of order and overwrites newer results. Results are
+      cached by query in memory, so backspacing is instant. The component has loading, empty and
+      error states, highlights the matched text, and virtualizes if the list is long. For keyboard
+      users, arrow keys move the highlight, Enter selects and Escape closes, following the ARIA
+      combobox pattern so screen readers announce the active option.
+
+  - id: q2
+    prompt: "Users say autocomplete sometimes shows results for what they typed earlier. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r1]
+    reference_answer: >
+      It's a race condition: requests for "re" and "rea" are in flight, and the response for the
+      older query arrives last and overwrites the newer one. The fix is to cancel the previous
+      request with an AbortController when a new one starts, or track the latest query and ignore
+      stale responses. Debouncing the input also reduces how many requests overlap.
+
+sources:
+  - "W3C WAI-ARIA Authoring Practices: Combobox pattern — https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+  - "MDN: AbortController — https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+  - "GreatFrontEnd: Autocomplete system design — https://www.greatfrontend.com/questions/system-design/autocomplete"
