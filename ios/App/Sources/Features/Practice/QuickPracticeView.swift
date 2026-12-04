@@ -123,24 +123,3 @@ struct QuickPracticeView: View {
         return options.last
     }
 }
-
-private struct DifficultyDots: View {
-    let level: Int
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(1...3, id: \.self) { i in
-                Circle()
-                    .fill(i <= tier ? Palette.ink : Palette.mute)
-                    .frame(width: 6, height: 6)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(["Easy", "Medium", "Hard"][tier - 1])
-    }
-
-    /// Difficulty 1-2 easy, 3 medium, 4-5 hard.
-    private var tier: Int {
-        level <= 2 ? 1 : level == 3 ? 2 : 3
-    }
-}

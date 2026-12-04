@@ -52,6 +52,41 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    func testPracticeFlow() {
+        continueAfterFailure = true
+        let app = launch(["-demo"])
+        tab("Practice", app)
+        let mic = app.buttons["Answer this question"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 5), "Quick practice has no question")
+        mic.tap()
+        settle(1.5)
+        snap("20-question", app)
+
+        let type = app.buttons["Type instead"]
+        guard type.waitForExistence(timeout: 3) else { return }
+        type.tap()
+        settle()
+        app.typeText("""
+        I would start from the requirements and the trade-off. Use a cache in front of the database with a TTL, \
+        invalidate on write, and protect against a stampede with a lock or request coalescing. \
+        Measure the hit rate and p99 latency, and fall back to the database if the cache is down.
+        """)
+        settle()
+        snap("21-typing", app)
+        app.buttons["Done"].tap()
+        settle()
+        snap("22-review", app)
+        let feedback = app.buttons["Get feedback"]
+        if feedback.waitForExistence(timeout: 3) {
+            feedback.tap()
+            settle(2.5)
+            snap("23-feedback", app)
+            app.swipeUp()
+            settle()
+            snap("24-feedback-more", app)
+        }
+    }
+
     func testOnboarding() {
         continueAfterFailure = true
         let app = launch(["-demo", "-onboarding"])
