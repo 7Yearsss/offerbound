@@ -7,11 +7,13 @@ struct PathView: View {
     @State private var showRoles = false
     @State private var expanded: String?
     @State private var query = ""
+    @State private var stack: [String] = []
+    private let router = Router.shared
     @FocusState private var searching: Bool
 
     var body: some View {
         let domains = model.path
-        NavigationStack {
+        NavigationStack(path: $stack) {
             ZStack {
                 AmbientBackground()
                 ScrollView {
@@ -55,6 +57,12 @@ struct PathView: View {
             RoleSheet(roles: [role], activeID: role.id).presentationDetents([.medium])
         }
         .sensoryFeedback(.selection, trigger: expanded)
+        .onChange(of: router.pendingPoint, initial: true) { _, id in
+            guard let id, model.point(id) != nil else { return }
+            router.pendingPoint = nil
+            query = ""
+            stack = [id]
+        }
         .onAppear {
             if expanded == nil { expanded = domains.first { $0.weakCount > 0 }?.id ?? domains.first?.id }
         }

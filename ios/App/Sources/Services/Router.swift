@@ -15,6 +15,8 @@ enum Route: String, Sendable, Equatable {
 final class Router {
     static let shared = Router()
     var pending: Route?
+    /// A topic to open on the Path tab, from a Spotlight result.
+    var pendingPoint: String?
 
     @discardableResult
     func handle(_ item: UIApplicationShortcutItem) -> Bool {

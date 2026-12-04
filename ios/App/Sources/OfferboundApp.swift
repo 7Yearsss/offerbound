@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreSpotlight
 import OfferboundCore
 
 @main
@@ -22,6 +23,10 @@ struct OfferboundApp: App {
             .animation(Motion.smooth, value: model.profile == nil)
             .environment(model)
             .modelContainer(model.container)
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                Router.shared.pendingPoint = SpotlightIndex.pointID(from: activity)
+            }
+            .task(id: model.trackID) { SpotlightIndex.rebuild(model: model) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
                     Router.updateQuickActions(model: model)
@@ -78,6 +83,11 @@ struct RootView: View {
             case .mock: MockRoomView()
             case .practice(let point, let question): PracticeFlowView(point: point, question: question)
             }
+        }
+        .onChange(of: router.pendingPoint, initial: true) { _, id in
+            guard id != nil else { return }
+            destination = nil
+            tab = .path
         }
         .onChange(of: router.pending, initial: true) { _, route in
             guard let route, destination == nil else { return }
