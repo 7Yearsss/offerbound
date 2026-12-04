@@ -1,0 +1,69 @@
+id: conc-race-conditions-locks
+title: Race conditions and locks
+domain: concurrency
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A race condition happens when the result depends on the timing of concurrent operations on shared state; you fix it by making the critical section atomic: a lock, an atomic operation, or not sharing the state at all."
+  key_points:
+    - "Classic shape: check-then-act (if not exists, then create) or read-modify-write (count = count + 1) without atomicity."
+    - "A mutex makes a critical section run one thread at a time; keep it short and never call slow I/O while holding it."
+    - "Atomic types (AtomicInteger, compare-and-swap) handle single-variable updates without locks."
+    - "Read-write locks let many readers in at once but writers exclusively."
+    - "Memory visibility: without synchronisation (volatile, locks, atomics) one thread may not see another's writes."
+    - "In-process locks don't help across multiple servers; use the database (constraints, conditional updates) or a distributed lock."
+    - "Often the best fix is to avoid shared mutable state: immutability, confinement to one thread, or message passing."
+  example: "Two threads increment a shared hit counter 1,000 times each and it ends at 1,734. count++ is read, add, write, and the threads interleave. An AtomicLong (or LongAdder under contention) fixes it."
+
+rubric:
+  - { id: r1, text: "Identifies the race precisely: which shared state, and the interleaving that breaks it", weight: 3, core: true }
+  - { id: r2, text: "Proposes a correct fix: lock, atomic operation, or removing shared mutable state", weight: 3, core: true }
+  - { id: r3, text: "Recognises when the race spans processes or servers and in-process locks won't work", weight: 2, core: true }
+  - { id: r4, text: "Discusses lock cost: contention, holding locks during I/O, granularity", weight: 2 }
+  - { id: r5, text: "Mentions memory visibility (volatile, happens-before)", weight: 1 }
+
+common_mistakes:
+  - "Adding synchronized on one server and assuming the problem is solved for a multi-instance service."
+  - "Holding a lock while making a network call."
+  - "Using volatile for count++, which gives visibility but not atomicity."
+  - "Locking far more code than needed."
+
+follow_ups:
+  - "Why isn't volatile enough for a counter?"
+  - "The service runs on 10 instances. How does your fix change?"
+  - "How do you even find a race condition that happens once a week?"
+
+questions:
+  - id: q1
+    prompt: "A signup endpoint checks whether a username exists and creates the user if not. Sometimes two users end up with the same username. Why, and how do you fix it?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      It's a check-then-act race. Two requests for the same name both run the 'does it exist'
+      query at the same moment, both see no, and both insert. A lock in the application
+      wouldn't help, because the requests can land on different servers. The real fix is to let
+      the database enforce it: a unique constraint on username. Then one insert wins and the
+      other gets a constraint violation, which I turn into a 'name taken' error. I'd keep the
+      pre-check for a nice early message, but the constraint is what guarantees correctness.
+
+  - id: q2
+    prompt: "Two threads increment a shared counter a million times each, and the total is less than two million. Explain why and fix it."
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      count plus plus looks like one step but it's three: read the value, add one, write it
+      back. If both threads read 41, both write 42, and one increment is lost. Marking it
+      volatile doesn't help, it only makes writes visible, not the three steps atomic. I'd use
+      an AtomicLong, which does a compare-and-swap, or a lock around the increment. Under heavy
+      contention, Java's LongAdder spreads the counts across cells and sums them when read,
+      which scales better.
+
+sources:
+  - "Brian Goetz et al., Java Concurrency in Practice, chapters 2 and 3"
+  - "Java SE documentation: java.util.concurrent.atomic — https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
+  - "PostgreSQL documentation: Unique Constraints — https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS"

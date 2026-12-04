@@ -199,12 +199,12 @@
       {
        "id": "conc-race-conditions-locks",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "conc-deadlocks",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "conc-thread-pools-async",
@@ -902,6 +902,198 @@
       "r4"
      ],
      "referenceAnswer": "That's a hot key, and adding shards won't help because one key lives on one shard. The first fix is a small in-process cache in the application with a short TTL, a second or a few seconds, so most reads never reach Redis. If it must stay in Redis, I can replicate the key: store copies under key:1 to key:N, which hash to different shards, read a random one, and update all of them on writes. Read replicas for that shard also spread the reads. And I'd look at why one key is that hot, maybe the data can be split."
+    }
+   ]
+  },
+  {
+   "id": "conc-deadlocks",
+   "track": "backend",
+   "title": "Deadlocks",
+   "domain": "concurrency",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "conc-race-conditions-locks"
+   ],
+   "card": {
+    "summary": "A deadlock is a cycle of waiters: each holds a lock the next one needs. Break any of the conditions, most practically by always acquiring locks in the same order.",
+    "keyPoints": [
+     "Four conditions (Coffman): mutual exclusion, hold and wait, no preemption, circular wait. Remove one and deadlock is impossible.",
+     "Consistent lock ordering removes circular wait: e.g. always lock the lower account ID first.",
+     "Timeouts (tryLock with a timeout) turn a hang into a failure you can retry.",
+     "Databases detect deadlocks and abort one transaction; the application must catch that error and retry.",
+     "Keep transactions and critical sections short, and touch rows in a consistent order.",
+     "Diagnose with thread dumps (jstack shows 'Found one Java-level deadlock') or the database's deadlock log.",
+     "Related: livelock (threads keep reacting to each other and make no progress) and starvation."
+    ],
+    "example": "Transfer A→B locks account A then B, while transfer B→A locks B then A. Each waits forever for the other. Locking min(id) then max(id) in every transfer makes the cycle impossible."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines a deadlock as a cycle of threads/transactions each waiting on a lock another holds",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Gives a prevention strategy, most importantly consistent lock ordering",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Mentions detection and recovery: timeouts, database deadlock detection, retry",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Explains how to diagnose a deadlock (thread dump, DB deadlock log)",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Names the necessary conditions or distinguishes livelock/starvation",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Confusing a deadlock with a slow query or lock contention.",
+    "Not retrying after the database aborts a deadlocked transaction.",
+    "Fixing a deadlock by adding a bigger global lock that kills throughput."
+   ],
+   "followUps": [
+    "How does PostgreSQL decide which transaction to abort?",
+    "How would you find a deadlock in a running Java service?",
+    "What's the difference between deadlock and livelock?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "A money transfer locks the source account, then the destination. Under load the service sometimes hangs. What's happening and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "That's a deadlock. A transfer from A to B locks A and waits for B, while a transfer from B to A has locked B and waits for A. Neither can continue. The fix is to always take the locks in a fixed order regardless of direction, for example lower account ID first, so a cycle can't form. If these are database row locks, Postgres will detect the cycle and abort one transaction with a deadlock error, so I'd also catch that and retry. To confirm it, I'd look at a thread dump, which reports Java-level deadlocks, or the database's deadlock log, which shows both statements involved."
+    },
+    {
+     "id": "q2",
+     "prompt": "What conditions are needed for a deadlock, and which one is easiest to break in practice?",
+     "difficulty": 2,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Four: resources are exclusive, a thread holds one resource while waiting for another, resources can't be taken away, and there's a circular chain of waiting. Breaking any one prevents deadlock. The easiest in practice is the circular wait: define a global order for locks and always acquire them in that order. Another practical one is hold-and-wait: acquire everything you need at once, or use tryLock with a timeout, release what you have and retry if you can't get the rest."
+    }
+   ]
+  },
+  {
+   "id": "conc-race-conditions-locks",
+   "track": "backend",
+   "title": "Race conditions and locks",
+   "domain": "concurrency",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "A race condition happens when the result depends on the timing of concurrent operations on shared state; you fix it by making the critical section atomic: a lock, an atomic operation, or not sharing the state at all.",
+    "keyPoints": [
+     "Classic shape: check-then-act (if not exists, then create) or read-modify-write (count = count + 1) without atomicity.",
+     "A mutex makes a critical section run one thread at a time; keep it short and never call slow I/O while holding it.",
+     "Atomic types (AtomicInteger, compare-and-swap) handle single-variable updates without locks.",
+     "Read-write locks let many readers in at once but writers exclusively.",
+     "Memory visibility: without synchronisation (volatile, locks, atomics) one thread may not see another's writes.",
+     "In-process locks don't help across multiple servers; use the database (constraints, conditional updates) or a distributed lock.",
+     "Often the best fix is to avoid shared mutable state: immutability, confinement to one thread, or message passing."
+    ],
+    "example": "Two threads increment a shared hit counter 1,000 times each and it ends at 1,734. count++ is read, add, write, and the threads interleave. An AtomicLong (or LongAdder under contention) fixes it."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Identifies the race precisely: which shared state, and the interleaving that breaks it",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Proposes a correct fix: lock, atomic operation, or removing shared mutable state",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Recognises when the race spans processes or servers and in-process locks won't work",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Discusses lock cost: contention, holding locks during I/O, granularity",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Mentions memory visibility (volatile, happens-before)",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Adding synchronized on one server and assuming the problem is solved for a multi-instance service.",
+    "Holding a lock while making a network call.",
+    "Using volatile for count++, which gives visibility but not atomicity.",
+    "Locking far more code than needed."
+   ],
+   "followUps": [
+    "Why isn't volatile enough for a counter?",
+    "The service runs on 10 instances. How does your fix change?",
+    "How do you even find a race condition that happens once a week?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "A signup endpoint checks whether a username exists and creates the user if not. Sometimes two users end up with the same username. Why, and how do you fix it?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "It's a check-then-act race. Two requests for the same name both run the 'does it exist' query at the same moment, both see no, and both insert. A lock in the application wouldn't help, because the requests can land on different servers. The real fix is to let the database enforce it: a unique constraint on username. Then one insert wins and the other gets a constraint violation, which I turn into a 'name taken' error. I'd keep the pre-check for a nice early message, but the constraint is what guarantees correctness."
+    },
+    {
+     "id": "q2",
+     "prompt": "Two threads increment a shared counter a million times each, and the total is less than two million. Explain why and fix it.",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "count plus plus looks like one step but it's three: read the value, add one, write it back. If both threads read 41, both write 42, and one increment is lost. Marking it volatile doesn't help, it only makes writes visible, not the three steps atomic. I'd use an AtomicLong, which does a compare-and-swap, or a lock around the increment. Under heavy contention, Java's LongAdder spreads the counts across cells and sums them when read, which scales better."
     }
    ]
   },

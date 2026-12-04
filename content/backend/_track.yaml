@@ -62,8 +62,8 @@ domains:
   - id: concurrency
     title: Concurrency
     points:
-      - { id: conc-race-conditions-locks, priority: p0, status: todo }
-      - { id: conc-deadlocks, priority: p0, status: todo }
+      - { id: conc-race-conditions-locks, priority: p0, status: draft }
+      - { id: conc-deadlocks, priority: p0, status: draft }
       - { id: conc-thread-pools-async, priority: p1, status: todo }
 
   - id: networking

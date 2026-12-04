@@ -18,7 +18,7 @@
 - [x] B1 Backend 前 3 个知识点（草稿）
 - [x] B2 Backend p0：databases、caching
 - [x] B3 Backend p0：messaging、resilience
-- [ ] B4 Backend p0：distributed、api、concurrency
+- [x] B4 Backend p0：distributed、api、concurrency
 - [ ] B5 Backend p0：networking、security、observability
 - [ ] B6 Backend p0：system design（语音版）
 - [ ] B7 AI 工程师方向：_track.yaml + p0 知识点（LLM 基础、RAG、Agent / 工具调用、评测、生产化）

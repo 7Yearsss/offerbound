@@ -1,0 +1,69 @@
+id: conc-deadlocks
+title: Deadlocks
+domain: concurrency
+level: [mid, senior]
+importance: 3
+prerequisites: [conc-race-conditions-locks]
+status: draft
+
+card:
+  summary: "A deadlock is a cycle of waiters: each holds a lock the next one needs. Break any of the conditions, most practically by always acquiring locks in the same order."
+  key_points:
+    - "Four conditions (Coffman): mutual exclusion, hold and wait, no preemption, circular wait. Remove one and deadlock is impossible."
+    - "Consistent lock ordering removes circular wait: e.g. always lock the lower account ID first."
+    - "Timeouts (tryLock with a timeout) turn a hang into a failure you can retry."
+    - "Databases detect deadlocks and abort one transaction; the application must catch that error and retry."
+    - "Keep transactions and critical sections short, and touch rows in a consistent order."
+    - "Diagnose with thread dumps (jstack shows 'Found one Java-level deadlock') or the database's deadlock log."
+    - "Related: livelock (threads keep reacting to each other and make no progress) and starvation."
+  example: "Transfer A→B locks account A then B, while transfer B→A locks B then A. Each waits forever for the other. Locking min(id) then max(id) in every transfer makes the cycle impossible."
+
+rubric:
+  - { id: r1, text: "Defines a deadlock as a cycle of threads/transactions each waiting on a lock another holds", weight: 3, core: true }
+  - { id: r2, text: "Gives a prevention strategy, most importantly consistent lock ordering", weight: 3, core: true }
+  - { id: r3, text: "Mentions detection and recovery: timeouts, database deadlock detection, retry", weight: 2, core: true }
+  - { id: r4, text: "Explains how to diagnose a deadlock (thread dump, DB deadlock log)", weight: 2 }
+  - { id: r5, text: "Names the necessary conditions or distinguishes livelock/starvation", weight: 1 }
+
+common_mistakes:
+  - "Confusing a deadlock with a slow query or lock contention."
+  - "Not retrying after the database aborts a deadlocked transaction."
+  - "Fixing a deadlock by adding a bigger global lock that kills throughput."
+
+follow_ups:
+  - "How does PostgreSQL decide which transaction to abort?"
+  - "How would you find a deadlock in a running Java service?"
+  - "What's the difference between deadlock and livelock?"
+
+questions:
+  - id: q1
+    prompt: "A money transfer locks the source account, then the destination. Under load the service sometimes hangs. What's happening and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      That's a deadlock. A transfer from A to B locks A and waits for B, while a transfer from B
+      to A has locked B and waits for A. Neither can continue. The fix is to always take the
+      locks in a fixed order regardless of direction, for example lower account ID first, so a
+      cycle can't form. If these are database row locks, Postgres will detect the cycle and
+      abort one transaction with a deadlock error, so I'd also catch that and retry. To confirm
+      it, I'd look at a thread dump, which reports Java-level deadlocks, or the database's
+      deadlock log, which shows both statements involved.
+
+  - id: q2
+    prompt: "What conditions are needed for a deadlock, and which one is easiest to break in practice?"
+    difficulty: 2
+    time_sec: 90
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      Four: resources are exclusive, a thread holds one resource while waiting for another,
+      resources can't be taken away, and there's a circular chain of waiting. Breaking any one
+      prevents deadlock. The easiest in practice is the circular wait: define a global order for
+      locks and always acquire them in that order. Another practical one is hold-and-wait:
+      acquire everything you need at once, or use tryLock with a timeout, release what you have
+      and retry if you can't get the rest.
+
+sources:
+  - "Coffman, Elphick, Shoshani: System Deadlocks (ACM Computing Surveys, 1971)"
+  - "PostgreSQL documentation: Explicit Locking, Deadlocks — https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS"
+  - "Brian Goetz et al., Java Concurrency in Practice, chapter 10 (Avoiding Liveness Hazards)"
