@@ -40,7 +40,7 @@ public enum OfflineFeedbackEngine {
         Set(words(in: text).filter { $0.count >= 4 && !stopwords.contains($0) }.map(stem))
     }
 
-    static func words(in text: String) -> [String] {
+    public static func words(in text: String) -> [String] {
         text.lowercased()
             .split { !($0.isLetter || $0.isNumber || $0 == "-") }
             .map(String.init)
