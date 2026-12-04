@@ -28,11 +28,11 @@ domains:
   - id: messaging
     title: Messaging & async processing
     points:
-      - { id: mq-delivery-semantics, priority: p0, status: todo }
+      - { id: mq-delivery-semantics, priority: p0, status: draft }
       - { id: mq-idempotent-consumers, priority: p0, status: draft }
-      - { id: mq-ordering-partitioning, priority: p0, status: todo }
+      - { id: mq-ordering-partitioning, priority: p0, status: draft }
       - { id: mq-dead-letter-queues, priority: p1, status: todo }
-      - { id: mq-transactional-outbox, priority: p0, status: todo }
+      - { id: mq-transactional-outbox, priority: p0, status: draft }
 
   - id: resilience
     title: Reliability & failure handling

@@ -85,7 +85,7 @@
       {
        "id": "mq-delivery-semantics",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "mq-idempotent-consumers",
@@ -95,7 +95,7 @@
       {
        "id": "mq-ordering-partitioning",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "mq-dead-letter-queues",
@@ -105,7 +105,7 @@
       {
        "id": "mq-transactional-outbox",
        "priority": "p0",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -1148,6 +1148,100 @@
    ]
   },
   {
+   "id": "mq-delivery-semantics",
+   "track": "backend",
+   "title": "Delivery guarantees",
+   "domain": "messaging",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "At-most-once can lose messages, at-least-once can duplicate them, and exactly-once is built from at-least-once plus idempotent or transactional processing.",
+    "keyPoints": [
+     "At-most-once: acknowledge (or commit the offset) before processing. A crash loses the message, never duplicates it.",
+     "At-least-once: process, then acknowledge. A crash after processing but before the ack redelivers, so duplicates happen.",
+     "Exactly-once processing end to end is at-least-once delivery plus deduplication or idempotent side effects.",
+     "Kafka's idempotent producer stops duplicates from producer retries; Kafka transactions make read-process-write inside Kafka atomic. Neither covers external side effects.",
+     "Producers need acknowledgements too: in Kafka, acks=all with min.insync.replicas so a broker failure doesn't lose acknowledged writes.",
+     "Most systems choose at-least-once with idempotent consumers."
+    ],
+    "example": "A consumer charges a card, then crashes before committing its offset. On restart it reads the same message and would charge again, unless the charge uses the order ID as an idempotency key."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Defines at-most-once and at-least-once by when the ack/offset commit happens relative to processing",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Explains why exactly-once end to end needs idempotency or transactions, not just the broker",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Picks a guarantee for the scenario and justifies it",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Covers the producer side (acks, retries, idempotent producer)",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Accurately describes what Kafka exactly-once does and doesn't cover",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Saying Kafka gives exactly-once for everything, including database writes and emails.",
+    "Committing the offset before processing and calling it at-least-once.",
+    "Forgetting that the producer can also lose or duplicate messages."
+   ],
+   "followUps": [
+    "Where exactly does the duplicate come from in at-least-once?",
+    "What does enable.idempotence do on a Kafka producer?",
+    "When is at-most-once acceptable?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain at-most-once, at-least-once and exactly-once delivery. Which would you use for processing payments?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "It comes down to when you acknowledge. At-most-once means acknowledging before you process: if you crash midway the message is gone, but you never process it twice. At-least-once means processing first and acknowledging after: if you crash in between, the message comes back, so you can process it twice. Exactly-once isn't something the broker can give you end to end, because your side effects live outside it. You get it by combining at-least-once with idempotent processing. For payments I'd use at-least-once, since losing a payment is unacceptable, and make the charge idempotent with the payment ID as an idempotency key, or record processed IDs in the same transaction as the effect."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your service publishes events to Kafka. How do you make sure an event you think was published isn't lost or duplicated?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5",
+      "r2"
+     ],
+     "referenceAnswer": "To avoid loss I'd use acks=all, so the leader waits for the in-sync replicas, with min.insync.replicas set to two and replication factor three. Then an acknowledged write survives a broker failure. Retries handle transient errors, but a retry after a lost ack can duplicate, so I'd turn on the idempotent producer, which lets the broker drop those duplicates using producer IDs and sequence numbers. That covers the broker hop. If the event is tied to a database change, the bigger risk is writing the database but crashing before publishing, and for that I'd use the transactional outbox pattern."
+    }
+   ]
+  },
+  {
    "id": "mq-idempotent-consumers",
    "track": "backend",
    "title": "Idempotent consumers",
@@ -1247,6 +1341,198 @@
       "r5"
      ],
      "referenceAnswer": "Over a network you can't guarantee a message is delivered exactly once; you get at-most-once or at-least-once. What people call exactly-once is really exactly-once effect: deliver at least once, and make processing idempotent so duplicates do nothing. Kafka transactions give you that within Kafka, for consume-transform-produce. As soon as you touch a database or an external API, you need your own dedup, like a processed-IDs table in the same transaction, or idempotency keys on the external call."
+    }
+   ]
+  },
+  {
+   "id": "mq-ordering-partitioning",
+   "track": "backend",
+   "title": "Message ordering and partitioning",
+   "domain": "messaging",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "mq-delivery-semantics"
+   ],
+   "card": {
+    "summary": "Brokers like Kafka keep order only within a partition, so you choose a partition key that groups the messages whose order matters.",
+    "keyPoints": [
+     "Kafka orders messages within a partition, not across a topic.",
+     "Messages with the same key go to the same partition, so keying by entity (order ID, user ID) keeps each entity's events in order.",
+     "Within a consumer group, each partition is read by one consumer at a time, so parallelism is capped by the partition count.",
+     "Retries can reorder: on the producer, more than one in-flight request without idempotence; on the consumer, sending a failed message to a retry topic while later ones proceed.",
+     "A hot key overloads one partition; global ordering forces a single partition and kills throughput.",
+     "Changing the partition count moves keys to new partitions, breaking ordering for in-flight keys.",
+     "Consumers can also defend themselves: carry a version or sequence number and ignore stale events."
+    ],
+    "example": "Order events (created, paid, shipped) are keyed by order ID, so each order's events arrive in order while different orders are processed in parallel across 24 partitions."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "States that ordering is per partition, not per topic",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Chooses a partition key that groups the events whose order matters (e.g. entity ID)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Explains the trade-off between ordering and parallelism (one consumer per partition, hot partitions)",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Identifies a way ordering breaks: retries, retry topics, repartitioning",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Uses sequence numbers or versions so consumers can reject out-of-order or stale events",
+     "weight": 2,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Assuming a Kafka topic is globally ordered.",
+    "Using a random key or no key for events that must stay in order.",
+    "Using a single partition for everything to get ordering.",
+    "Adding partitions in production without considering key remapping."
+   ],
+   "followUps": [
+    "A failed message goes to a retry topic. What happens to ordering for that entity?",
+    "One customer generates 40% of all events. What now?",
+    "How many partitions would you start with, and why?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Account events must be applied in order: deposits and withdrawals for the same account. How would you design this with Kafka while still processing in parallel?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Kafka only orders within a partition, so I'd key every event by account ID. All events for one account land in the same partition in order, and different accounts spread across partitions so the consumer group processes them in parallel, up to the partition count. On the producer I'd enable idempotence so retries don't reorder. On the consumer I must not skip ahead: if one event fails, sending it to a retry topic while later events for that account continue would reorder them, so I'd retry in place or park that account's later events too. I'd also put a sequence number on each event and have the consumer reject anything older than what it has applied."
+    },
+    {
+     "id": "q2",
+     "prompt": "Why can't you just use a single partition to guarantee ordering?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "You can, but you lose almost all scaling. A partition is read by only one consumer in a group at a time, so a single partition means a single consumer, and your throughput is whatever one machine can do. It's also one broker's disk and network. Usually you don't need global order, just order per entity, like per account or per order, so you key by that and get both ordering where it matters and parallelism across entities."
+    }
+   ]
+  },
+  {
+   "id": "mq-transactional-outbox",
+   "track": "backend",
+   "title": "Transactional outbox",
+   "domain": "messaging",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "mq-delivery-semantics"
+   ],
+   "card": {
+    "summary": "Write the event to an outbox table in the same database transaction as the business change, then publish it from there, so you never update the database without sending the event or the other way round.",
+    "keyPoints": [
+     "The dual-write problem: saving to the database and publishing to a broker are two systems; a crash between them leaves them inconsistent.",
+     "Outbox: in one transaction, write the business row and an outbox row describing the event.",
+     "A relay publishes outbox rows to the broker: either by polling the table, or by change data capture on the database log (e.g. Debezium).",
+     "Publishing is at-least-once, so consumers must be idempotent (dedupe by event ID).",
+     "Keep per-aggregate order by publishing in commit order and keying by aggregate ID.",
+     "Clean up published rows, or the table grows forever.",
+     "Alternatives: listen-to-yourself (publish first, update the DB from the event), or event sourcing."
+    ],
+    "example": "PlaceOrder inserts the order and an OrderPlaced row into outbox in one transaction. Debezium streams the outbox insert to Kafka. If the service crashes after commit, the event is still published; if the transaction rolls back, no event exists."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the dual-write problem: DB write and publish can't be atomic, a crash between them loses or invents events",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Describes the outbox: event row written in the same transaction as the business change",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Describes how outbox rows get published (polling relay or CDC)",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Notes publishing is at-least-once, so consumers must dedupe",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Mentions ordering, cleanup or relay failure handling",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Publishing inside the database transaction, before commit, so a rollback leaves a published event.",
+    "Publishing after commit with no retry, so a crash loses the event.",
+    "Thinking the outbox gives exactly-once delivery to consumers."
+   ],
+   "followUps": [
+    "Polling relay or CDC: what are the trade-offs?",
+    "How do you keep events for the same order in order?",
+    "Could you use a distributed transaction (2PC) instead? Why usually not?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "After saving an order we publish an OrderPlaced event to Kafka. Sometimes orders exist with no event. Why, and how do you fix it properly?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "That's the dual-write problem. The database commit and the Kafka publish are two separate operations, so if the service crashes or Kafka is down right after the commit, the order exists but the event is never sent. Retrying in memory doesn't survive a crash. The fix is the transactional outbox: in the same transaction that inserts the order, I insert a row into an outbox table with the event payload. Either both commit or neither does. Then a separate relay publishes outbox rows to Kafka, either by polling for unpublished rows or by tailing the database log with something like Debezium, and marks them sent. The relay can publish twice after a crash, so consumers dedupe by event ID."
+    },
+    {
+     "id": "q2",
+     "prompt": "Compare a polling relay and change data capture for publishing outbox events.",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "A polling relay is a job that selects unpublished outbox rows in order, publishes them and marks them sent. It's simple and needs no extra infrastructure, but it adds load on the database, latency equal to the poll interval, and you have to be careful with multiple relay instances, using row locks or SKIP LOCKED. CDC reads the database's replication log and turns each outbox insert into a message. It's low latency, adds almost no query load and preserves commit order, but you now run and monitor something like Debezium and Kafka Connect. I'd start with polling for a small system and move to CDC as volume grows."
     }
    ]
   },

@@ -1,0 +1,70 @@
+id: mq-ordering-partitioning
+title: Message ordering and partitioning
+domain: messaging
+level: [mid, senior]
+importance: 3
+prerequisites: [mq-delivery-semantics]
+status: draft
+
+card:
+  summary: Brokers like Kafka keep order only within a partition, so you choose a partition key that groups the messages whose order matters.
+  key_points:
+    - "Kafka orders messages within a partition, not across a topic."
+    - "Messages with the same key go to the same partition, so keying by entity (order ID, user ID) keeps each entity's events in order."
+    - "Within a consumer group, each partition is read by one consumer at a time, so parallelism is capped by the partition count."
+    - "Retries can reorder: on the producer, more than one in-flight request without idempotence; on the consumer, sending a failed message to a retry topic while later ones proceed."
+    - "A hot key overloads one partition; global ordering forces a single partition and kills throughput."
+    - "Changing the partition count moves keys to new partitions, breaking ordering for in-flight keys."
+    - "Consumers can also defend themselves: carry a version or sequence number and ignore stale events."
+  example: "Order events (created, paid, shipped) are keyed by order ID, so each order's events arrive in order while different orders are processed in parallel across 24 partitions."
+
+rubric:
+  - { id: r1, text: "States that ordering is per partition, not per topic", weight: 3, core: true }
+  - { id: r2, text: "Chooses a partition key that groups the events whose order matters (e.g. entity ID)", weight: 3, core: true }
+  - { id: r3, text: "Explains the trade-off between ordering and parallelism (one consumer per partition, hot partitions)", weight: 2, core: true }
+  - { id: r4, text: "Identifies a way ordering breaks: retries, retry topics, repartitioning", weight: 2 }
+  - { id: r5, text: "Uses sequence numbers or versions so consumers can reject out-of-order or stale events", weight: 2 }
+
+common_mistakes:
+  - "Assuming a Kafka topic is globally ordered."
+  - "Using a random key or no key for events that must stay in order."
+  - "Using a single partition for everything to get ordering."
+  - "Adding partitions in production without considering key remapping."
+
+follow_ups:
+  - "A failed message goes to a retry topic. What happens to ordering for that entity?"
+  - "One customer generates 40% of all events. What now?"
+  - "How many partitions would you start with, and why?"
+
+questions:
+  - id: q1
+    prompt: "Account events must be applied in order: deposits and withdrawals for the same account. How would you design this with Kafka while still processing in parallel?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Kafka only orders within a partition, so I'd key every event by account ID. All events for
+      one account land in the same partition in order, and different accounts spread across
+      partitions so the consumer group processes them in parallel, up to the partition count.
+      On the producer I'd enable idempotence so retries don't reorder. On the consumer I must
+      not skip ahead: if one event fails, sending it to a retry topic while later events for
+      that account continue would reorder them, so I'd retry in place or park that account's
+      later events too. I'd also put a sequence number on each event and have the consumer
+      reject anything older than what it has applied.
+
+  - id: q2
+    prompt: "Why can't you just use a single partition to guarantee ordering?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r3]
+    reference_answer: >
+      You can, but you lose almost all scaling. A partition is read by only one consumer in a
+      group at a time, so a single partition means a single consumer, and your throughput is
+      whatever one machine can do. It's also one broker's disk and network. Usually you don't
+      need global order, just order per entity, like per account or per order, so you key by
+      that and get both ordering where it matters and parallelism across entities.
+
+sources:
+  - "Apache Kafka documentation: Topics and partitions — https://kafka.apache.org/documentation/#intro_concepts_and_terms"
+  - "Apache Kafka documentation: Producer configs (enable.idempotence, max.in.flight.requests.per.connection) — https://kafka.apache.org/documentation/#producerconfigs"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 11 (Partitioned logs)"

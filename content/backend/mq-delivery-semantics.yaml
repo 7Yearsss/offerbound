@@ -1,0 +1,70 @@
+id: mq-delivery-semantics
+title: Delivery guarantees
+domain: messaging
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: At-most-once can lose messages, at-least-once can duplicate them, and exactly-once is built from at-least-once plus idempotent or transactional processing.
+  key_points:
+    - "At-most-once: acknowledge (or commit the offset) before processing. A crash loses the message, never duplicates it."
+    - "At-least-once: process, then acknowledge. A crash after processing but before the ack redelivers, so duplicates happen."
+    - "Exactly-once processing end to end is at-least-once delivery plus deduplication or idempotent side effects."
+    - "Kafka's idempotent producer stops duplicates from producer retries; Kafka transactions make read-process-write inside Kafka atomic. Neither covers external side effects."
+    - "Producers need acknowledgements too: in Kafka, acks=all with min.insync.replicas so a broker failure doesn't lose acknowledged writes."
+    - "Most systems choose at-least-once with idempotent consumers."
+  example: "A consumer charges a card, then crashes before committing its offset. On restart it reads the same message and would charge again, unless the charge uses the order ID as an idempotency key."
+
+rubric:
+  - { id: r1, text: "Defines at-most-once and at-least-once by when the ack/offset commit happens relative to processing", weight: 3, core: true }
+  - { id: r2, text: "Explains why exactly-once end to end needs idempotency or transactions, not just the broker", weight: 3, core: true }
+  - { id: r3, text: "Picks a guarantee for the scenario and justifies it", weight: 2, core: true }
+  - { id: r4, text: "Covers the producer side (acks, retries, idempotent producer)", weight: 2 }
+  - { id: r5, text: "Accurately describes what Kafka exactly-once does and doesn't cover", weight: 1 }
+
+common_mistakes:
+  - "Saying Kafka gives exactly-once for everything, including database writes and emails."
+  - "Committing the offset before processing and calling it at-least-once."
+  - "Forgetting that the producer can also lose or duplicate messages."
+
+follow_ups:
+  - "Where exactly does the duplicate come from in at-least-once?"
+  - "What does enable.idempotence do on a Kafka producer?"
+  - "When is at-most-once acceptable?"
+
+questions:
+  - id: q1
+    prompt: "Explain at-most-once, at-least-once and exactly-once delivery. Which would you use for processing payments?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      It comes down to when you acknowledge. At-most-once means acknowledging before you
+      process: if you crash midway the message is gone, but you never process it twice.
+      At-least-once means processing first and acknowledging after: if you crash in between,
+      the message comes back, so you can process it twice. Exactly-once isn't something the
+      broker can give you end to end, because your side effects live outside it. You get it by
+      combining at-least-once with idempotent processing. For payments I'd use at-least-once,
+      since losing a payment is unacceptable, and make the charge idempotent with the payment
+      ID as an idempotency key, or record processed IDs in the same transaction as the effect.
+
+  - id: q2
+    prompt: "Your service publishes events to Kafka. How do you make sure an event you think was published isn't lost or duplicated?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r4, r5, r2]
+    reference_answer: >
+      To avoid loss I'd use acks=all, so the leader waits for the in-sync replicas, with
+      min.insync.replicas set to two and replication factor three. Then an acknowledged write
+      survives a broker failure. Retries handle transient errors, but a retry after a lost ack
+      can duplicate, so I'd turn on the idempotent producer, which lets the broker drop those
+      duplicates using producer IDs and sequence numbers. That covers the broker hop. If the
+      event is tied to a database change, the bigger risk is writing the database but crashing
+      before publishing, and for that I'd use the transactional outbox pattern.
+
+sources:
+  - "Apache Kafka documentation: Message Delivery Semantics — https://kafka.apache.org/documentation/#semantics"
+  - "Confluent: Exactly-once Semantics Are Possible: Here's How Kafka Does It — https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 11 (Stream Processing)"
