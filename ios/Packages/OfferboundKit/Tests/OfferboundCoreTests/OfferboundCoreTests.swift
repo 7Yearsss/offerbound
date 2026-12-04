@@ -139,3 +139,49 @@ final class MasteryRuleTests: XCTestCase {
         XCTAssertEqual(MasteryRule.next(after: .solid, coverage: 0.6, missedCore: 0), .familiar)
     }
 }
+
+final class ProfileTests: XCTestCase {
+    private func backend() throws -> (ContentLibrary, ContentBundle.Track) {
+        let library = try ContentLibrary.bundled()
+        return (library, try XCTUnwrap(library.track("backend")))
+    }
+
+    func testJobPostBoostsMentionedDomains() throws {
+        let (_, track) = try backend()
+        let shares = FocusMix.suggest(for: track, jobPost: "We run Kafka and Redis in front of Postgres. Good communication.")
+        XCTAssertEqual(shares.reduce(0) { $0 + $1.percent }, 100)
+        let top = Set(shares.prefix(3).map(\.id))
+        XCTAssertEqual(top, ["messaging", "caching", "databases"])
+        XCTAssertTrue(shares.first { $0.id == "messaging" }!.reasons.contains("kafka"))
+        // "go" must not match inside "good".
+        XCTAssertFalse(shares.first { $0.id == "concurrency" }?.reasons.contains("go") ?? false)
+    }
+
+    func testEmptyJobPostIsEven() throws {
+        let (_, track) = try backend()
+        let shares = FocusMix.suggest(for: track, jobPost: "")
+        let spread = (shares.map(\.percent).max() ?? 0) - (shares.map(\.percent).min() ?? 0)
+        XCTAssertLessThanOrEqual(spread, 1)
+    }
+
+    func testStarterPlan() throws {
+        let (library, track) = try backend()
+        var profile = UserProfile(roleID: "backend", trackID: "backend", interviewDate: Date().addingTimeInterval(86_400 * 20))
+        profile.selfRatings = Dictionary(uniqueKeysWithValues: track.domains.map { ($0.id, 2) })
+        profile.selfRatings["caching"] = 0
+        let plan = StarterPlan.make(profile: profile, library: library)
+        XCTAssertTrue((10...60).contains(plan.startReadiness))
+        XCTAssertLessThanOrEqual(plan.firstPoints.count, 3)
+        XCTAssertEqual(plan.firstPoints.first?.domain, "caching")
+        XCTAssertEqual(plan.daysLeft, 20)
+
+        let withDiagnostic = StarterPlan.make(profile: profile, library: library, diagnosticCoverage: 1)
+        XCTAssertGreaterThan(withDiagnostic.startReadiness, plan.startReadiness)
+    }
+
+    func testProfileRoundTrips() throws {
+        let profile = UserProfile(roleID: "backend", trackID: "backend", level: .senior, selfRatings: ["api": 3], focus: ["api": 2])
+        let data = try JSONEncoder().encode(profile)
+        XCTAssertEqual(try JSONDecoder().decode(UserProfile.self, from: data), profile)
+    }
+}

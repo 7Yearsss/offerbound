@@ -11,10 +11,31 @@ final class AppModel {
     var trackID: String
     /// Knowledge-point mastery. Filled by practice results (C6/C7); empty means everything is new.
     var states: [String: KnowledgePoint.State] = [:]
+    /// Set once onboarding finishes; nil shows onboarding.
+    private(set) var profile: UserProfile?
+    private let defaults: UserDefaults
+    private static let profileKey = "profile.v1"
 
-    init(library: ContentLibrary, trackID: String = "backend") {
+    init(library: ContentLibrary, trackID: String = "backend", defaults: UserDefaults = .standard) {
         self.library = library
         self.trackID = trackID
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Self.profileKey),
+           let saved = try? JSONDecoder().decode(UserProfile.self, from: data) {
+            profile = saved
+            self.trackID = saved.trackID
+        }
+    }
+
+    func completeOnboarding(_ profile: UserProfile) {
+        self.profile = profile
+        trackID = profile.trackID
+        if let data = try? JSONEncoder().encode(profile) { defaults.set(data, forKey: Self.profileKey) }
+    }
+
+    func resetProfile() {
+        profile = nil
+        defaults.removeObject(forKey: Self.profileKey)
     }
 
     /// Loads the bundled bank. A failure here is a broken build, not a user-facing state.

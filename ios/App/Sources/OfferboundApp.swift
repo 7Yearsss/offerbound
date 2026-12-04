@@ -7,8 +7,17 @@ struct OfferboundApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(model)
+            Group {
+                if model.profile == nil {
+                    OnboardingView()
+                        .transition(.opacity)
+                } else {
+                    RootView()
+                        .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                }
+            }
+            .animation(Motion.smooth, value: model.profile == nil)
+            .environment(model)
         }
     }
 }
