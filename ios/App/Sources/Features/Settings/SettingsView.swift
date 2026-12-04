@@ -13,12 +13,17 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var confirmRestart = false
     @State private var preview = InterviewerVoice()
+    @AppStorage(Reminders.enabledKey) private var reminders = false
+    @AppStorage(Reminders.timeKey) private var reminderMinutes = 19 * 60
+    @State private var notificationsDenied = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
             Form {
                 if let profile = draft { interview(profile) }
                 practice
+                reminderSection
                 data
                 about
             }
@@ -138,6 +143,49 @@ struct SettingsView: View {
             Text("Practice")
         } footer: {
             Text(handsFree ? "Answers end after a short pause." : "Answers end when you tap Done.")
+        }
+    }
+
+    private var reminderTime: Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(byAdding: .minute, value: reminderMinutes, to: Calendar.current.startOfDay(for: .now)) ?? .now },
+            set: {
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                reminderMinutes = (parts.hour ?? 19) * 60 + (parts.minute ?? 0)
+                Task { await Reminders.reschedule(model: model) }
+            }
+        )
+    }
+
+    private var reminderSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { reminders }, set: { on in
+                if on {
+                    Task {
+                        let allowed = await Reminders.requestPermission()
+                        withAnimation(Motion.smooth) {
+                            reminders = allowed
+                            notificationsDenied = !allowed
+                        }
+                        await Reminders.reschedule(model: model)
+                    }
+                } else {
+                    withAnimation(Motion.smooth) { reminders = false }
+                    Task { await Reminders.reschedule(model: model) }
+                }
+            })) {
+                Label("Daily reminder", systemImage: "bell.badge")
+            }
+            if reminders {
+                DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
+            }
+            if notificationsDenied {
+                Button("Allow notifications in Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
+            }
+        } header: {
+            Text("Reminders")
         }
     }
 

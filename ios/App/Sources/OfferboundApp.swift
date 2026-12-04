@@ -5,6 +5,7 @@ import OfferboundCore
 @main
 struct OfferboundApp: App {
     @State private var model = AppModel.live()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +21,9 @@ struct OfferboundApp: App {
             .animation(Motion.smooth, value: model.profile == nil)
             .environment(model)
             .modelContainer(model.container)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { Task { await Reminders.reschedule(model: model) } }
+            }
         }
     }
 }

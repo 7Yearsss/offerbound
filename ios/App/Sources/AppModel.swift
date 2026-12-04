@@ -115,5 +115,6 @@ final class AppModel {
         try? context.save()
         log = PracticeLog(attempts: log.attempts + [attempt.record])
         states[pointID] = MasteryRule.next(after: state(of: pointID), coverage: feedback.coverage, missedCore: feedback.missedCore.count)
+        Task { await Reminders.reschedule(model: self) }
     }
 }
