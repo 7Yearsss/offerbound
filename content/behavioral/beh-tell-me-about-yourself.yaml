@@ -17,7 +17,7 @@ card:
   example: "Now: backend engineer at a payments company, owning the ledger service. Highlight: led the move to event-driven settlement, cutting reconciliation time from 6 hours to 20 minutes. Earlier: two years building APIs at an agency. Next: this role's focus on high-scale financial systems is exactly what I want to go deeper on."
 
 rubric:
-  - { id: r1, text: "Opens with their current role and focus", weight: 2, core: true, keywords: ["currently", "right now", "i'm a", "i am a", "at the moment", "i work"] }
+  - { id: r1, text: "Opens with their current role and focus", weight: 2, core: true, keywords: ["currently", "right now", "i am a", "at the moment"] }
   - { id: r2, text: "Gives one or two concrete highlights relevant to the role", weight: 3, core: true, keywords: ["led", "built", "owned", "designed", "shipped", "launched", "migrated"] }
   - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "cut", "saved", "shipped", "launched", "result", "outcome", "down to", "went from"] }
   - { id: r4, text: "Connects to why this role or company is the next step", weight: 2, core: true, keywords: ["this role", "that's why", "next step", "looking for", "excited", "here because", "your team"] }

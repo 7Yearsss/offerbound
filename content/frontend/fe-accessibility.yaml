@@ -23,7 +23,7 @@ rubric:
   - { id: r2, text: "Ensures keyboard access and visible focus", weight: 3, core: true, keywords: ["keyboard", "focus", "tab"] }
   - { id: r3, text: "Covers alt text, labels, contrast", weight: 2, keywords: ["alt text", "label", "contrast", "color alone"] }
   - { id: r4, text: "Uses ARIA correctly: only when needed, live regions, focus management", weight: 1, keywords: ["aria", "live region", "screen reader"] }
-  - { id: r5, text: "Tests with tools and assistive technology", weight: 1, keywords: ["axe", "lighthouse", "voiceover", "nvda", "test"] }
+  - { id: r5, text: "Tests with tools and assistive technology", weight: 1, keywords: ["axe", "lighthouse", "voiceover", "nvda", "keyboard only"] }
 
 common_mistakes:
   - "Clickable divs with no role or keyboard support."

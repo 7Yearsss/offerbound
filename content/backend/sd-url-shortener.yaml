@@ -25,7 +25,7 @@ rubric:
   - { id: r3, text: "Defines the API and data model (code to long URL, owner, expiry)", weight: 2, keywords: ["post", "api", "table", "key-value", "schema", "expiry", "primary key"] }
   - { id: r4, text: "Serves redirects from a cache or CDN and discusses 301 versus 302", weight: 3, core: true, keywords: ["cache", "redis", "cdn", "301", "302", "redirect"] }
   - { id: r5, text: "Scales storage and writes: sharding by code, ID ranges, replication", weight: 2, keywords: ["shard", "partition", "id range", "replica", "replication", "block of ids"] }
-  - { id: r6, text: "Keeps analytics off the hot path with a queue or async processing", weight: 1, keywords: ["analytics", "queue", "kafka", "async", "click count"] }
+  - { id: r6, text: "Keeps analytics off the hot path with a queue or async processing", weight: 1, keywords: ["analytics", "message queue", "kafka", "async", "click count"] }
 
 common_mistakes:
   - "Jumping to the design without asking about scale or features."

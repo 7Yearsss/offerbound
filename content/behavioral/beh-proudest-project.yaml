@@ -18,7 +18,7 @@ card:
 
 rubric:
   - { id: r1, text: "Explains the problem and why it mattered", weight: 2, core: true, keywords: ["the problem", "users", "customers", "revenue", "slow", "mattered", "important because"] }
-  - { id: r2, text: "Makes their own contribution clear (I, not just we)", weight: 3, core: true, keywords: ["i designed", "i built", "i led", "i decided", "i proposed", "i wrote", "my part"] }
+  - { id: r2, text: "Makes their own contribution clear (I, not just we)", weight: 3, core: true, keywords: ["i designed", "i built", "i led", "i proposed", "i wrote", "my part"] }
   - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
   - { id: r4, text: "Discusses why it was hard and the trade-offs in key decisions", weight: 3, core: true, keywords: ["trade-off", "tradeoff", "challenge", "hard part", "instead of", "chose", "considered"] }
   - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }

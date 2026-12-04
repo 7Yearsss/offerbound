@@ -21,7 +21,7 @@ card:
 rubric:
   - { id: r1, text: "Clarifies the goal and constraints first", weight: 2, core: true, keywords: ["goal", "clarify", "objective", "constraint"] }
   - { id: r2, text: "Segments users and chooses one with reasoning", weight: 3, core: true, keywords: ["segment", "persona", "user group", "focus on", "target user"] }
-  - { id: r3, text: "Identifies and prioritizes pain points", weight: 3, core: true, keywords: ["pain point", "problem", "need", "frustrat"] }
+  - { id: r3, text: "Identifies and prioritizes pain points", weight: 3, core: true, keywords: ["pain point", "problem", "frustrat"] }
   - { id: r4, text: "Generates several solutions and prioritizes one", weight: 2, keywords: ["solution", "idea", "impact", "effort", "prioritiz"] }
   - { id: r5, text: "Defines success metrics, risks, or an MVP", weight: 2, keywords: ["metric", "measure", "success", "mvp", "risk", "guardrail"] }
 

@@ -21,7 +21,7 @@ card:
 rubric:
   - { id: r1, text: "Explains causes: missing knowledge, pressure to answer, noisy context", weight: 2, keywords: ["missing knowledge", "doesn't know", "pressure", "plausible", "noisy", "fluent"] }
   - { id: r2, text: "Grounds answers in sources with citations", weight: 3, core: true, keywords: ["ground", "cite", "citation", "sources", "retriev"] }
-  - { id: r3, text: "Lets the model abstain or say it doesn't know", weight: 2, core: true, keywords: ["abstain", "don't know", "not sure", "say so"] }
+  - { id: r3, text: "Lets the model abstain or say it doesn't know", weight: 2, core: true, keywords: ["abstain", "don't know", "say so"] }
   - { id: r4, text: "Measures faithfulness with judges or checks against context", weight: 3, core: true, keywords: ["faithful", "judge", "measure", "eval", "supported"] }
   - { id: r5, text: "Mentions UI or decoding measures: show sources, temperature", weight: 1, keywords: ["temperature", "ui", "show sources", "verify"] }
 

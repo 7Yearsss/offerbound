@@ -19,7 +19,7 @@ card:
   example: "An order system needs transactions across orders, payments and inventory, so it stays in Postgres. Its product search moves to Elasticsearch, and a high-volume click stream goes to a wide-column store keyed by user and day."
 
 rubric:
-  - { id: r1, text: "Starts from the access patterns and requirements (queries, consistency, scale), not the technology", weight: 3, core: true, keywords: ["access pattern", "queries", "requirements", "depends", "how the data", "scale"] }
+  - { id: r1, text: "Starts from the access patterns and requirements (queries, consistency, scale), not the technology", weight: 3, core: true, keywords: ["access pattern", "queries", "requirements", "how the data", "scale"] }
   - { id: r2, text: "Names concrete strengths of relational databases (transactions, joins, constraints, ad-hoc queries)", weight: 2, core: true, keywords: ["transaction", "join", "constraint", "foreign key", "ad-hoc", "relational"] }
   - { id: r3, text: "Names a specific NoSQL type and when it fits better (document, key-value, wide-column, search, graph)", weight: 2, core: true, keywords: ["document", "key-value", "key value", "wide-column", "cassandra", "dynamodb", "search engine", "graph", "elasticsearch", "redis"] }
   - { id: r4, text: "Mentions the cost of NoSQL: designing keys around queries, weaker transactions or joins, denormalisation", weight: 2, keywords: ["denormalis", "denormaliz", "design the keys", "up front", "no joins", "limited transactions", "flexibility"] }

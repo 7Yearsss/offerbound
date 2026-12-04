@@ -20,7 +20,7 @@ card:
 
 rubric:
   - { id: r1, text: "Explains render as re-running components on state or prop change", weight: 2, core: true, keywords: ["re-render", "rerender", "state change", "props change", "component function"] }
-  - { id: r2, text: "Explains reconciliation: diffing trees, minimal DOM updates", weight: 3, core: true, keywords: ["reconcil", "diff", "virtual dom", "element tree", "minimal"] }
+  - { id: r2, text: "Explains reconciliation: diffing trees, minimal DOM updates", weight: 3, core: true, keywords: ["reconcil", "diffs", "diffing", "virtual dom", "element tree", "minimal"] }
   - { id: r3, text: "Explains keys and why index keys break", weight: 2, keywords: ["key", "index", "reorder"] }
   - { id: r4, text: "Uses memo, useMemo, useCallback to skip work", weight: 2, keywords: ["memo", "usememo", "usecallback", "shallow"] }
   - { id: r5, text: "Measures with the Profiler; mentions batching or concurrency", weight: 1, keywords: ["profiler", "measure", "batch", "concurrent"] }

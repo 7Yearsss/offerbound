@@ -23,7 +23,7 @@ rubric:
   - { id: r2, text: "Explains fan-out on write versus fan-out on read and their costs", weight: 3, core: true, keywords: ["fan-out", "fan out", "fanout", "push", "pull", "on write", "on read"] }
   - { id: r3, text: "Handles celebrities with a hybrid approach", weight: 3, core: true, keywords: ["celebrity", "hybrid", "millions of followers", "hot user", "influencer"] }
   - { id: r4, text: "Stores feeds as cached ID lists with post data fetched separately", weight: 2, keywords: ["redis", "cache", "sorted set", "post ids", "list", "hydrate"] }
-  - { id: r5, text: "Runs fan-out asynchronously and paginates with cursors", weight: 1, keywords: ["queue", "async", "workers", "cursor", "pagination"] }
+  - { id: r5, text: "Runs fan-out asynchronously and paginates with cursors", weight: 1, keywords: ["message queue", "fan-out queue", "async", "workers", "cursor", "pagination"] }
   - { id: r6, text: "Mentions ranking as a separate stage", weight: 1, keywords: ["ranking", "rank", "score", "relevance", "machine learning"] }
 
 common_mistakes:

@@ -2,6 +2,7 @@
 //   node validate.mjs            all tracks
 //   node validate.mjs --strict   also fail on warnings (used before publishing)
 import { loadContent } from './load.mjs';
+import { covered, OFF_TOPIC } from './scoring.mjs';
 
 const strict = process.argv.includes('--strict');
 const errors = [];
@@ -99,6 +100,15 @@ for (const { file, data: k, track } of points.values()) {
       const words = q.reference_answer.trim().split(/\s+/).length;
       if (words < 40) warn(at, `reference_answer is short (${words} words)`);
       if (words > 330) warn(at, `reference_answer is long (${words} words); keep it speakable in about 2 minutes`);
+      // The on-device scorer must give the reference full marks and an unrelated answer nothing.
+      const asked = rubric.filter((r) => (q.rubric ?? []).includes(r.id) && Array.isArray(r.keywords));
+      const got = covered(q.reference_answer, asked);
+      const missed = asked.filter((r) => !got.includes(r.id)).map((r) => r.id);
+      if (missed.length) err(at, `reference_answer doesn't hit the keywords of ${missed.join(', ')}`);
+      for (const off of OFF_TOPIC) {
+        const leaked = covered(off, asked);
+        if (leaked.length) err(at, `an off-topic answer earns ${leaked.join(', ')}: keywords too generic ("${off.slice(0, 40)}…")`);
+      }
     }
   }
   if (!Array.isArray(k.sources) || k.sources.length < 2) err(file, 'needs at least 2 sources');

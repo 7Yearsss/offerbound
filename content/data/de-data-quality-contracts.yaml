@@ -20,7 +20,7 @@ card:
 
 rubric:
   - { id: r1, text: "Names quality dimensions: completeness, uniqueness, validity, freshness", weight: 2, core: true, keywords: ["completeness", "unique", "validity", "valid", "freshness", "accuracy", "null"] }
-  - { id: r2, text: "Adds automated tests in the pipeline", weight: 3, core: true, keywords: ["test", "dbt test", "great expectations", "assertion", "check"] }
+  - { id: r2, text: "Adds automated tests in the pipeline", weight: 3, core: true, keywords: ["automated test", "dbt test", "great expectations", "assertion", "not null", "row count"] }
   - { id: r3, text: "Explains data contracts with producers", weight: 2, keywords: ["contract", "producer", "schema change", "breaking change"] }
   - { id: r4, text: "Blocks or quarantines bad data before consumers see it", weight: 2, keywords: ["block", "quarantine", "fail the pipeline", "before it reaches", "stop"] }
   - { id: r5, text: "Uses monitoring, anomaly detection or ownership", weight: 1, keywords: ["anomal", "monitor", "alert", "owner", "incident"] }

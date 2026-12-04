@@ -19,7 +19,7 @@ card:
   example: "PlaceOrder: create order (pending) → reserve stock → charge card → confirm order. If the charge fails, the orchestrator releases the stock and marks the order cancelled."
 
 rubric:
-  - { id: r1, text: "Explains why a single ACID transaction can't span services (separate databases)", weight: 2, core: true, keywords: ["separate databases", "three databases", "no shared transaction", "own database", "can't span"] }
+  - { id: r1, text: "Explains why a single ACID transaction can't span services (separate databases)", weight: 2, core: true, keywords: ["separate databases", "three databases", "no shared transaction", "own database", "can't span", "two-phase commit", "every participant"] }
   - { id: r2, text: "Describes a saga with local transactions and compensating actions", weight: 3, core: true, keywords: ["saga", "compensat", "local transaction", "refund", "release"] }
   - { id: r3, text: "Compares orchestration and choreography, or 2PC and sagas, with trade-offs", weight: 2, core: true, keywords: ["orchestrat", "choreograph", "two-phase", "2pc", "coordinator"] }
   - { id: r4, text: "Addresses the lack of isolation (intermediate states visible, pending states)", weight: 2, keywords: ["pending", "processing", "intermediate", "isolation"] }

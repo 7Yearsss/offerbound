@@ -1847,8 +1847,7 @@
       "my role",
       "at the time",
       "our team",
-      "we were",
-      "the project"
+      "we were"
      ]
     },
     {
@@ -1859,7 +1858,6 @@
      "keywords": [
       "clarify",
       "asked",
-      "questions",
       "assumption",
       "the goal",
       "defined",
@@ -1994,8 +1992,7 @@
       "my role",
       "at the time",
       "our team",
-      "we were",
-      "the project"
+      "we were"
      ]
     },
     {
@@ -2150,8 +2147,7 @@
       "my role",
       "at the time",
       "our team",
-      "we were",
-      "the project"
+      "we were"
      ]
     },
     {
@@ -2438,8 +2434,7 @@
       "my role",
       "at the time",
       "our team",
-      "we were",
-      "the project"
+      "we were"
      ]
     },
     {
@@ -2727,8 +2722,7 @@
       "my role",
       "at the time",
       "our team",
-      "we were",
-      "the project"
+      "we were"
      ]
     },
     {
@@ -2889,7 +2883,6 @@
       "i designed",
       "i built",
       "i led",
-      "i decided",
       "i proposed",
       "i wrote",
       "my part"
@@ -3021,10 +3014,8 @@
      "keywords": [
       "currently",
       "right now",
-      "i'm a",
       "i am a",
-      "at the moment",
-      "i work"
+      "at the moment"
      ]
     },
     {
@@ -3178,7 +3169,6 @@
      "keywords": [
       "i've done",
       "my experience",
-      "i worked on",
       "similar",
       "i built",
       "at my current"
@@ -3284,7 +3274,10 @@
       "can't update both",
       "two systems",
       "inconsistent",
-      "window"
+      "window",
+      "race",
+      "old price",
+      "old value"
      ]
     },
     {
@@ -3321,7 +3314,9 @@
      "core": false,
      "keywords": [
       "retry the delete",
-      "queue",
+      "through a queue",
+      "pub/sub",
+      "invalidation message",
       "debezium",
       "change data capture",
       "cdc",
@@ -4439,7 +4434,6 @@
       "access pattern",
       "queries",
       "requirements",
-      "depends",
       "how the data",
       "scale"
      ]
@@ -5012,11 +5006,12 @@
      "weight": 3,
      "core": true,
      "keywords": [
-      "test",
+      "automated test",
       "dbt test",
       "great expectations",
       "assertion",
-      "check"
+      "not null",
+      "row count"
      ]
     },
     {
@@ -5312,7 +5307,6 @@
       "incremental",
       "dbt",
       "version control",
-      "test",
       "git"
      ]
     }
@@ -6038,7 +6032,9 @@
       "three databases",
       "no shared transaction",
       "own database",
-      "can't span"
+      "can't span",
+      "two-phase commit",
+      "every participant"
      ]
     },
     {
@@ -6207,7 +6203,6 @@
      "keywords": [
       "abstain",
       "don't know",
-      "not sure",
       "say so"
      ]
     },
@@ -6507,7 +6502,7 @@
       "lighthouse",
       "voiceover",
       "nvda",
-      "test"
+      "keyboard only"
      ]
     }
    ],
@@ -7392,8 +7387,7 @@
       "derive",
       "during render",
       "event handler",
-      "don't need",
-      "not need"
+      "don't need"
      ]
     },
     {
@@ -7494,7 +7488,8 @@
      "core": true,
      "keywords": [
       "reconcil",
-      "diff",
+      "diffs",
+      "diffing",
       "virtual dom",
       "element tree",
       "minimal"
@@ -8801,7 +8796,8 @@
      "core": false,
      "keywords": [
       "unknown",
-      "any"
+      "of any",
+      "turns off type checking"
      ]
     },
     {
@@ -9042,10 +9038,11 @@
      "weight": 3,
      "core": true,
      "keywords": [
-      "test",
+      "unit test",
+      "testable",
+      "add tests",
       "inject",
       "separat",
-      "service",
       "protocol"
      ]
     },
@@ -9066,11 +9063,10 @@
      "weight": 2,
      "core": false,
      "keywords": [
-      "team",
+      "team size",
       "complexity",
       "trade-off",
       "tradeoff",
-      "depends",
       "lightest"
      ]
     }
@@ -9456,7 +9452,6 @@
       "protocol",
       "mock",
       "fake",
-      "test",
       "inject"
      ]
     }
@@ -10996,7 +10991,9 @@
      "keywords": [
       "upsert",
       "set the state",
-      "naturally idempotent"
+      "naturally idempotent",
+      "setting status",
+      "instead of toggling"
      ]
     },
     {
@@ -12181,7 +12178,6 @@
      "keywords": [
       "pain point",
       "problem",
-      "need",
       "frustrat"
      ]
     },
@@ -13786,7 +13782,9 @@
      "core": true,
      "keywords": [
       "fallback",
-      "cached",
+      "cached value",
+      "cached response",
+      "cached data",
       "hide",
       "without recommendations",
       "default"
@@ -14235,6 +14233,7 @@
      "core": false,
      "keywords": [
       "idempotent",
+      "retry",
       "did it happen",
       "unknown",
       "doesn't mean it failed"
@@ -14393,7 +14392,8 @@
      "weight": 1,
      "core": false,
      "keywords": [
-      "queue",
+      "message queue",
+      "job queue",
       "worker pool",
       "workers",
       "kafka",
@@ -14531,7 +14531,8 @@
      "weight": 1,
      "core": false,
      "keywords": [
-      "queue",
+      "message queue",
+      "fan-out queue",
       "async",
       "workers",
       "cursor",
@@ -15009,7 +15010,7 @@
      "core": false,
      "keywords": [
       "analytics",
-      "queue",
+      "message queue",
       "kafka",
       "async",
       "click count"

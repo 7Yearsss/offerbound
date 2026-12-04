@@ -22,7 +22,7 @@ rubric:
   - { id: r1, text: "Explains types are compile-time only and runtime data needs validation", weight: 2, core: true, keywords: ["compile time", "compile-time", "erased", "runtime", "validat", "zod"] }
   - { id: r2, text: "Uses union types and narrowing or discriminated unions", weight: 3, core: true, keywords: ["union", "narrow", "discriminat", "typeof", "impossible state"] }
   - { id: r3, text: "Uses generics", weight: 2, keywords: ["generic", "type parameter", "first<t>"] }
-  - { id: r4, text: "Prefers unknown over any", weight: 2, keywords: ["unknown", "any"] }
+  - { id: r4, text: "Prefers unknown over any", weight: 2, keywords: ["unknown", "of any", "turns off type checking"] }
   - { id: r5, text: "Mentions utility types or interface vs type", weight: 1, keywords: ["partial", "pick", "omit", "record", "utility type", "interface"] }
 
 common_mistakes:

@@ -22,7 +22,7 @@ rubric:
   - { id: r1, text: "Explains useEffect syncs with external systems after render", weight: 2, core: true, keywords: ["useeffect", "side effect", "after render", "external", "subscri"] }
   - { id: r2, text: "Explains the dependency array and stale closures", weight: 3, core: true, keywords: ["dependency", "dependencies", "stale", "closure"] }
   - { id: r3, text: "Uses cleanup functions for subscriptions, timers, requests", weight: 2, core: true, keywords: ["cleanup", "clean up", "unsubscribe", "abort", "clear"] }
-  - { id: r4, text: "Knows when not to use an effect: derive in render, use handlers", weight: 2, keywords: ["derive", "during render", "event handler", "don't need", "not need"] }
+  - { id: r4, text: "Knows when not to use an effect: derive in render, use handlers", weight: 2, keywords: ["derive", "during render", "event handler", "don't need"] }
   - { id: r5, text: "Mentions rules of hooks or custom hooks", weight: 1, keywords: ["rules of hooks", "top level", "custom hook", "same order"] }
 
 common_mistakes:

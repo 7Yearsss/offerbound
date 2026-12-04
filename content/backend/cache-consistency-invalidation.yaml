@@ -19,10 +19,10 @@ card:
   example: "Price updates write Postgres, then delete price:{sku}. A Debezium connector also publishes every price row change, and a consumer deletes the key again, so even a missed delete is fixed within a second."
 
 rubric:
-  - { id: r1, text: "Explains why cache and DB can't be updated atomically, so inconsistency windows exist", weight: 2, core: true, keywords: ["not atomic", "can't update both", "two systems", "inconsistent", "window"] }
+  - { id: r1, text: "Explains why cache and DB can't be updated atomically, so inconsistency windows exist", weight: 2, core: true, keywords: ["not atomic", "can't update both", "two systems", "inconsistent", "window", "race", "old price", "old value"] }
   - { id: r2, text: "Recommends a safe ordering (update DB, then delete cache) and explains why the other order fails", weight: 3, core: true, keywords: ["database first", "update the database first", "then delete", "delete the key", "order is the problem"] }
   - { id: r3, text: "Describes the remaining race and a mitigation (TTL, delayed double delete, versioning)", weight: 3, core: true, keywords: ["race", "ttl", "delete again", "double delete", "slow reader", "version"] }
-  - { id: r4, text: "Handles failed invalidations (retry via queue, CDC-driven invalidation)", weight: 2, keywords: ["retry the delete", "queue", "debezium", "change data capture", "cdc", "change stream"] }
+  - { id: r4, text: "Handles failed invalidations (retry via queue, CDC-driven invalidation)", weight: 2, keywords: ["retry the delete", "through a queue", "pub/sub", "invalidation message", "debezium", "change data capture", "cdc", "change stream"] }
   - { id: r5, text: "Ties the approach to how much staleness the data can tolerate", weight: 2, keywords: ["stale", "how stale", "tolerate", "fresh"] }
   - { id: r6, text: "Mentions invalidating local caches across instances (pub/sub)", weight: 1, keywords: ["pub/sub", "pubsub", "broadcast", "every server", "local cache", "in-memory"] }
 

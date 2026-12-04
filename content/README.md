@@ -27,7 +27,7 @@ content/
 | `importance` | 面试出现频率：1–3，3 最高 |
 | `prerequisites` | 前置知识点 ID |
 | `card` | 知识卡片：`summary` 一句话、`key_points` 要点、`example` 例子 |
-| `rubric` | **评分要点**：`id`、`text`、`weight`（1–3）。`core: true` 表示没提到就不可能高分。`keywords`：回答里说到这些词组之一，就算“提到了”这一点（离线反馈用），同时作为语音识别热词，写用户真会说出口的说法，至少 2 个 |
+| `rubric` | **评分要点**：`id`、`text`、`weight`（1–3）。`core: true` 表示没提到就不可能高分。`keywords`：回答里说到这些词组之一，就算“提到了”这一点（离线反馈用），同时作为语音识别热词，写用户真会说出口的说法，至少 2 个。校验会用离线评分算法检查：参考答案必须覆盖题目引用的每个要点，几段无关回答（tools/content/scoring.mjs 的 OFF_TOPIC）一个都不能命中，所以别用 test、team、depends 这类泛词；多词短语按“每个词都出现”匹配，常见词组成的短语同样会误中 |
 | `common_mistakes` | 常见错误。裁判发现后要在反馈里点出 |
 | `follow_ups` | 常见追问。AI 面试官可以参考，不是固定脚本 |
 | `questions` | 题目：`id`、`prompt`、`difficulty`（1–3）、`time_sec` 建议作答时长、`rubric` 本题重点考的要点 ID、`reference_answer` 参考答案（口语化，约 1–2 分钟能说完） |

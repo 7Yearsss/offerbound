@@ -17,8 +17,8 @@ card:
   example: "Asked to 'improve onboarding'. I pulled funnel data, found 40% drop at account linking, interviewed five users, shipped a simpler linking step behind an experiment. Completion rose 18%."
 
 rubric:
-  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
-  - { id: r2, text: "Clarifies the goal by asking questions and stating assumptions", weight: 3, core: true, keywords: ["clarify", "asked", "questions", "assumption", "the goal", "defined", "what success"] }
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were"] }
+  - { id: r2, text: "Clarifies the goal by asking questions and stating assumptions", weight: 3, core: true, keywords: ["clarify", "asked", "assumption", "the goal", "defined", "what success"] }
   - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
   - { id: r4, text: "Reduces uncertainty with data, a prototype or a small first step and iterates", weight: 3, core: true, keywords: ["data", "prototype", "spike", "experiment", "small first", "iterate", "mvp", "interviewed"] }
   - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }

@@ -21,9 +21,9 @@ card:
 rubric:
   - { id: r1, text: "Compares MVC and MVVM and the massive view controller problem", weight: 3, core: true, keywords: ["mvc", "mvvm", "view model", "massive", "view controller"] }
   - { id: r2, text: "Mentions unidirectional data flow or TCA", weight: 1, keywords: ["unidirectional", "tca", "reducer", "redux", "action"] }
-  - { id: r3, text: "Keeps logic testable by separating it from views and injecting services", weight: 3, core: true, keywords: ["test", "inject", "separat", "service", "protocol"] }
+  - { id: r3, text: "Keeps logic testable by separating it from views and injecting services", weight: 3, core: true, keywords: ["unit test", "testable", "add tests", "inject", "separat", "protocol"] }
   - { id: r4, text: "Addresses navigation ownership: coordinator or router", weight: 1, keywords: ["coordinator", "router", "navigation"] }
-  - { id: r5, text: "Chooses by context: team, complexity, not fashion", weight: 2, keywords: ["team", "complexity", "trade-off", "tradeoff", "depends", "lightest"] }
+  - { id: r5, text: "Chooses by context: team, complexity, not fashion", weight: 2, keywords: ["team size", "complexity", "trade-off", "tradeoff", "lightest"] }
 
 common_mistakes:
   - "Adopting a heavy framework for a five-screen app."

@@ -24,7 +24,7 @@ rubric:
   - { id: r3, text: "Prevents two schedulers or workers from claiming the same job", weight: 3, core: true, keywords: ["skip locked", "for update", "claim", "lock", "conditional update", "leader election", "double"] }
   - { id: r4, text: "Recovers from worker crashes with leases or heartbeats and makes jobs idempotent", weight: 3, core: true, keywords: ["lease", "heartbeat", "visibility timeout", "crash", "idempotent", "timeout"] }
   - { id: r5, text: "Handles retries, backoff, dead letters and monitoring", weight: 1, keywords: ["retry", "backoff", "dead letter", "max attempts", "alert"] }
-  - { id: r6, text: "Separates scheduling from execution with a queue and worker pool", weight: 1, keywords: ["queue", "worker pool", "workers", "kafka", "sqs"] }
+  - { id: r6, text: "Separates scheduling from execution with a queue and worker pool", weight: 1, keywords: ["message queue", "job queue", "worker pool", "workers", "kafka", "sqs"] }
 
 common_mistakes:
   - "Running cron on every server so the job fires once per server."

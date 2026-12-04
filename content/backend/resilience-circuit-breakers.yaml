@@ -21,7 +21,7 @@ card:
 rubric:
   - { id: r1, text: "Explains the purpose: fail fast and stop overloading a failing dependency", weight: 3, core: true, keywords: ["fail fast", "fail immediately", "stop calling", "recover", "save our threads"] }
   - { id: r2, text: "Describes closed, open and half-open states and how transitions happen", weight: 3, core: true, keywords: ["closed", "open", "half-open", "half open", "trial calls"] }
-  - { id: r3, text: "Defines a fallback for when the circuit is open", weight: 2, core: true, keywords: ["fallback", "cached", "hide", "without recommendations", "default"] }
+  - { id: r3, text: "Defines a fallback for when the circuit is open", weight: 2, core: true, keywords: ["fallback", "cached value", "cached response", "cached data", "hide", "without recommendations", "default"] }
   - { id: r4, text: "Mentions bulkheads / concurrency limits to isolate dependencies", weight: 2, keywords: ["bulkhead", "concurrency limit", "thread pool", "own pool"] }
   - { id: r5, text: "Mentions tuning: failure-rate thresholds, minimum calls, window, slow-call detection", weight: 1, keywords: ["threshold", "failure rate", "window", "last twenty", "minimum"] }
   - { id: r6, text: "Explains how breakers interact with retries and timeouts", weight: 1, keywords: ["retries", "timeout", "while the circuit is open"] }

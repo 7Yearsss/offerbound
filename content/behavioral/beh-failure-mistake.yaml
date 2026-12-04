@@ -17,7 +17,7 @@ card:
   example: "Situation: I ran a migration that locked a production table for 12 minutes. Action: rolled back, told the incident channel, wrote the postmortem. Change: added a migration checklist and a staging run with production-size data, which caught two similar problems later."
 
 rubric:
-  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were"] }
   - { id: r2, text: "Owns their part of the mistake clearly, without blaming others", weight: 3, core: true, keywords: ["my mistake", "i made", "i didn't", "i missed", "my fault", "i should have", "i forgot", "i underestimated"] }
   - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
   - { id: r4, text: "Describes how they fixed it and communicated", weight: 2, core: true, keywords: ["rolled back", "fixed", "told", "communicated", "apologized", "apologised", "postmortem", "immediately"] }
