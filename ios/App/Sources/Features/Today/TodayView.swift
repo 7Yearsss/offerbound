@@ -12,7 +12,7 @@ struct TodayView: View {
     private struct Practice: Identifiable {
         let point: ContentBundle.Point
         let question: ContentBundle.Question
-        var id: String { question.id }
+        var id: String { point.id + "/" + question.id }
     }
 
     var body: some View {

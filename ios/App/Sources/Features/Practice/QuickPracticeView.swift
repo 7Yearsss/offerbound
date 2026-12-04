@@ -12,7 +12,7 @@ struct QuickPracticeView: View {
     struct Pick: Identifiable, Equatable {
         let point: ContentBundle.Point
         let question: ContentBundle.Question
-        var id: String { question.id }
+        var id: String { point.id + "/" + question.id }
     }
 
     var body: some View {
@@ -103,7 +103,7 @@ struct QuickPracticeView: View {
             .compactMap { model.point($0.id) }
             .filter { !$0.questions.isEmpty }
         let options = points.flatMap { point in
-            point.questions.filter { $0.id != current }.map { Pick(point: point, question: $0) }
+            point.questions.map { Pick(point: point, question: $0) }.filter { $0.id != current }
         }
         guard !options.isEmpty else { return nil }
         func weight(_ pick: Pick) -> Double {

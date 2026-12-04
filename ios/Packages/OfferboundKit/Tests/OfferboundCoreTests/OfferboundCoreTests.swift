@@ -424,3 +424,18 @@ final class EvidenceTests: XCTestCase {
         XCTAssertEqual(Evidence.sentences(in: words).count, 4)
     }
 }
+
+final class MockSlotIdentityTests: XCTestCase {
+    /// Question ids repeat across points ("q1"), so a session's slots must still be told apart.
+    func testSlotsInOneSessionHaveDistinctIDs() throws {
+        let library = try ContentLibrary.bundled()
+        for role in ["backend", "frontend", "ios", "data", "pm", "ai-engineer"] {
+            let profile = UserProfile(roleID: role, trackID: role)
+            for seed in UInt64(1)...20 {
+                let slots = MockInterview.pick(profile: profile, library: library, states: [:], length: .long, seed: seed)
+                XCTAssertEqual(Set(slots.map(\.id)).count, slots.count, "\(role) seed \(seed)")
+                XCTAssertEqual(Set(slots.map(\.point.id)).count, slots.count, "\(role) seed \(seed) repeats a point")
+            }
+        }
+    }
+}

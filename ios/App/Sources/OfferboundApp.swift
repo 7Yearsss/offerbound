@@ -56,7 +56,7 @@ struct RootView: View {
         var id: String {
             switch self {
             case .mock: "mock"
-            case .practice(_, let question): question.id
+            case .practice(let point, let question): point.id + "/" + question.id
             }
         }
     }

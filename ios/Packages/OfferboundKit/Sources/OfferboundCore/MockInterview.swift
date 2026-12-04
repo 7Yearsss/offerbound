@@ -18,7 +18,8 @@ public enum MockInterview {
     public struct Slot: Sendable, Hashable, Identifiable {
         public let point: ContentBundle.Point
         public let question: ContentBundle.Question
-        public var id: String { question.id }
+        /// Question ids are only unique within a point ("q1", "q2"), so identity includes the point.
+        public var id: String { point.id + "/" + question.id }
 
         public init(point: ContentBundle.Point, question: ContentBundle.Question) {
             self.point = point
@@ -95,7 +96,7 @@ public enum MockInterview {
     /// The follow-up to ask, if any: only when a key point was missed and the point has follow-ups.
     public static func followUp(for slot: Slot, feedback: OfflineFeedback) -> String? {
         guard !feedback.missedCore.isEmpty, !slot.point.followUps.isEmpty else { return nil }
-        guard let index = stableIndex(slot.question.id, count: slot.point.followUps.count) else { return nil }
+        guard let index = stableIndex(slot.id, count: slot.point.followUps.count) else { return nil }
         return slot.point.followUps[index]
     }
 
