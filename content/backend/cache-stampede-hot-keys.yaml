@@ -1,0 +1,71 @@
+id: cache-stampede-hot-keys
+title: Cache stampedes and hot keys
+domain: caching
+level: [mid, senior]
+importance: 3
+prerequisites: [cache-patterns-aside-through]
+status: draft
+
+card:
+  summary: When a popular key expires, thousands of requests miss at once and hit the database together; hot keys can also overload a single cache node.
+  key_points:
+    - "Stampede (thundering herd): a hot key expires, every request misses and recomputes it at the same time."
+    - "Request coalescing / single flight: only one request rebuilds the value, the others wait for it or get the stale value."
+    - "A short distributed lock (Redis SET NX with expiry) around the rebuild does the same across servers."
+    - "Refresh ahead / early expiration: rebuild before the TTL ends, for example probabilistically as expiry approaches."
+    - "Serve stale while revalidating: keep the old value and refresh in the background."
+    - "Add jitter to TTLs so many keys written together don't expire together."
+    - "Hot keys: one key gets so much traffic that its cache shard saturates. Fixes: a local in-process cache in front, or replicate the key under several names and pick one at random."
+    - "Cache penetration (lookups for keys that don't exist) is a cousin: cache the 'not found' result briefly, or use a Bloom filter."
+  example: "The homepage config key expires every 5 minutes and 20,000 requests a second rebuild it. With single flight, one request rebuilds it while the others keep serving the old copy for a few hundred milliseconds."
+
+rubric:
+  - { id: r1, text: "Explains the stampede: many concurrent misses on one expiring key overload the backend", weight: 3, core: true }
+  - { id: r2, text: "Gives at least one mitigation: request coalescing, a rebuild lock, refresh-ahead, or serving stale", weight: 3, core: true }
+  - { id: r3, text: "Mentions TTL jitter to avoid mass expiry", weight: 2 }
+  - { id: r4, text: "Addresses hot keys on a single cache node (local cache, key replication)", weight: 2 }
+  - { id: r5, text: "Considers lock failure details (lock expiry, what waiting requests do)", weight: 1 }
+  - { id: r6, text: "Mentions caching negative results or a Bloom filter for missing keys", weight: 1 }
+
+common_mistakes:
+  - "Fixing a stampede by making the TTL longer, which only makes it rarer."
+  - "Using a rebuild lock without an expiry, so a crashed rebuilder blocks everyone."
+  - "Making every waiting request block indefinitely on the lock."
+
+follow_ups:
+  - "The request holding the rebuild lock crashes. What happens?"
+  - "How does probabilistic early expiration work?"
+  - "One celebrity's profile gets 30% of all traffic. What do you do?"
+
+questions:
+  - id: q1
+    prompt: "Every few minutes our database CPU spikes to 100% for a few seconds, right when a popular cache key expires. What's happening and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      That's a cache stampede. When the hot key expires, every request in that moment misses
+      and goes to the database to rebuild the same value. I'd make sure only one request
+      rebuilds it: in process that's single flight, and across servers a short Redis lock with
+      SET NX and an expiry, so if the rebuilder dies the lock frees itself. The other requests
+      either wait briefly or, better, get the stale value while the rebuild runs. I'd also
+      refresh the key before it expires, and add random jitter to TTLs so keys set together
+      don't all expire together.
+
+  - id: q2
+    prompt: "One key in Redis gets so much traffic that its shard is overloaded while the others are idle. What can you do?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r4]
+    reference_answer: >
+      That's a hot key, and adding shards won't help because one key lives on one shard. The
+      first fix is a small in-process cache in the application with a short TTL, a second or
+      a few seconds, so most reads never reach Redis. If it must stay in Redis, I can
+      replicate the key: store copies under key:1 to key:N, which hash to different shards,
+      read a random one, and update all of them on writes. Read replicas for that shard also
+      spread the reads. And I'd look at why one key is that hot, maybe the data can be split.
+
+sources:
+  - "Vattani, Chierichetti, Lowenstein: Optimal Probabilistic Cache Stampede Prevention (VLDB 2015) — https://www.vldb.org/pvldb/vol8/p886-vattani.pdf"
+  - "Redis documentation: SET with NX and PX — https://redis.io/docs/latest/commands/set/"
+  - "Go package golang.org/x/sync/singleflight — https://pkg.go.dev/golang.org/x/sync/singleflight"

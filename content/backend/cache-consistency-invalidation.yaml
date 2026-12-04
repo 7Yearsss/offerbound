@@ -1,0 +1,72 @@
+id: cache-consistency-invalidation
+title: Cache consistency and invalidation
+domain: caching
+level: [mid, senior]
+importance: 3
+prerequisites: [cache-patterns-aside-through]
+status: draft
+
+card:
+  summary: A cache and a database can't be updated atomically, so you pick an ordering and a backstop that keep staleness short and bounded.
+  key_points:
+    - "Update the database first, then delete the cache key. The reverse order lets a concurrent read reload the old value."
+    - "Even DB-then-delete has a narrow race: a reader that missed, read old data, and writes it to the cache after the delete. TTLs bound how long that lasts."
+    - "Delayed double delete: delete, then delete again a short time later to catch that race."
+    - "If the delete fails, retry it, for example from a queue."
+    - "Change data capture (Debezium reading the binlog/WAL) can invalidate caches from the database's own change stream, so no code path forgets."
+    - "Local in-process caches on many servers need a broadcast (pub/sub) to invalidate, or short TTLs."
+    - "Decide how stale each piece of data may be: a product description can be minutes old, a balance shouldn't be cached at all."
+  example: "Price updates write Postgres, then delete price:{sku}. A Debezium connector also publishes every price row change, and a consumer deletes the key again, so even a missed delete is fixed within a second."
+
+rubric:
+  - { id: r1, text: "Explains why cache and DB can't be updated atomically, so inconsistency windows exist", weight: 2, core: true }
+  - { id: r2, text: "Recommends a safe ordering (update DB, then delete cache) and explains why the other order fails", weight: 3, core: true }
+  - { id: r3, text: "Describes the remaining race and a mitigation (TTL, delayed double delete, versioning)", weight: 3, core: true }
+  - { id: r4, text: "Handles failed invalidations (retry via queue, CDC-driven invalidation)", weight: 2 }
+  - { id: r5, text: "Ties the approach to how much staleness the data can tolerate", weight: 2 }
+  - { id: r6, text: "Mentions invalidating local caches across instances (pub/sub)", weight: 1 }
+
+common_mistakes:
+  - "Deleting the cache before writing the database."
+  - "Claiming a distributed transaction or 'just use a lock' makes the cache perfectly consistent, without counting the cost."
+  - "Forgetting that the invalidation itself can fail."
+  - "Caching data that must always be exact, like account balances."
+
+follow_ups:
+  - "Walk me through the race that still exists with DB-first then delete."
+  - "How would CDC help here? What does it cost?"
+  - "You have an in-memory cache on 40 app servers. How do you invalidate it?"
+
+questions:
+  - id: q1
+    prompt: "Users sometimes see an old price after it was changed. The code deletes the cache and then updates the database. What's wrong, and how do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      The order is the problem. Between deleting the key and updating the database, another
+      request can miss the cache, read the old price from the database, and put it back in the
+      cache. Then the database is updated, but the cache holds the old price until the TTL
+      expires. I'd flip it: update the database first, then delete the key. There's still a
+      small race, a slow reader that read the old value before the update and writes it to the
+      cache after the delete, so I'd keep a TTL as the backstop and maybe delete again after a
+      short delay. And if the delete itself fails, I'd retry it through a queue, or drive
+      invalidation from the database's change stream with something like Debezium.
+
+  - id: q2
+    prompt: "How would you keep an in-memory cache consistent across many application servers?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r4, r5, r6]
+    reference_answer: >
+      Each server has its own copy, so one server deleting its entry doesn't help the others.
+      I'd publish an invalidation message, say over Redis pub/sub or a Kafka topic, whenever the
+      data changes, and every server drops that key when it hears it. Messages can be missed,
+      for example during a restart or network blip, so I'd still use a short TTL as the
+      backstop. For data that changes often or must be fresh, I'd rather skip the local cache
+      and use a shared Redis cache. It depends on how stale the data is allowed to be.
+
+sources:
+  - "Facebook engineering: Scaling Memcache at Facebook (NSDI 2013) — https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala"
+  - "Debezium documentation — https://debezium.io/documentation/"
+  - "Microsoft Azure Architecture Center: Cache-Aside pattern — https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside"

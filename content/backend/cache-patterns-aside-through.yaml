@@ -1,0 +1,73 @@
+id: cache-patterns-aside-through
+title: Caching patterns
+domain: caching
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: Cache-aside, read-through, write-through and write-behind differ in who loads the cache and when writes reach the database; each trades freshness, latency and failure risk differently.
+  key_points:
+    - "Cache-aside (lazy loading): the app checks the cache, on a miss reads the database and fills the cache. Most common; the cache only holds what's actually read."
+    - "Read-through: the cache library loads from the database on a miss, so app code only talks to the cache."
+    - "Write-through: every write goes to the cache and the database synchronously. Reads stay fresh, writes get slower, and rarely-read data fills the cache."
+    - "Write-behind (write-back): write to the cache, flush to the database later. Fast writes, but data is lost if the cache dies before flushing."
+    - "On update with cache-aside, delete the key after writing the database rather than updating it, so a race can't leave an older value cached."
+    - "Always set a TTL so mistakes heal themselves."
+    - "Decide what a cache failure means: the app should fall back to the database without stampeding it."
+  example: "Product pages use cache-aside in Redis with a 10 minute TTL. When a merchant edits a product, the service updates Postgres and then deletes product:{id}; the next request reloads it."
+
+rubric:
+  - { id: r1, text: "Correctly describes cache-aside (check cache, on miss load from DB and populate)", weight: 3, core: true }
+  - { id: r2, text: "Describes at least one write strategy (write-through, write-behind, or invalidate-on-write) and its trade-off", weight: 3, core: true }
+  - { id: r3, text: "Chooses a pattern for the scenario based on read/write ratio and freshness needs", weight: 2, core: true }
+  - { id: r4, text: "Uses TTLs as a safety net", weight: 1 }
+  - { id: r5, text: "Explains deleting rather than updating the cache on writes, or the race that updating causes", weight: 2 }
+  - { id: r6, text: "Mentions behaviour when the cache is down or cold", weight: 1 }
+
+common_mistakes:
+  - "Updating the cache before the database, so a failed DB write leaves the cache wrong."
+  - "Caching without a TTL."
+  - "Choosing write-behind for data that must not be lost, like payments."
+  - "Treating the cache as the source of truth."
+
+follow_ups:
+  - "Why delete the key on update instead of writing the new value?"
+  - "What happens when Redis restarts and the cache is empty?"
+  - "When is write-through worth the slower writes?"
+
+questions:
+  - id: q1
+    prompt: "Explain the cache-aside pattern. How do reads and writes work, and what can go wrong?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r4, r5, r6]
+    reference_answer: >
+      With cache-aside, the application owns the cache. On a read it checks the cache first; on
+      a hit it returns, on a miss it reads the database, puts the result in the cache with a
+      TTL, and returns it. On a write it updates the database and then deletes the cache key,
+      so the next read loads the fresh value. Deleting is safer than writing the new value
+      into the cache, because two concurrent writers can put their values in the cache in the
+      wrong order. Things that go wrong: stale data if the delete fails, which the TTL limits,
+      and a burst of misses hitting the database when a hot key expires or the cache restarts.
+
+  - id: q2
+    prompt: "A leaderboard gets thousands of score updates per second and is read constantly. Which caching pattern would you use?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r6]
+    reference_answer: >
+      Here the cache is really the working store. I'd keep the leaderboard in a Redis sorted
+      set, updating scores with ZINCRBY and reading the top N with ZREVRANGE, which is exactly
+      what sorted sets are for. That's effectively write-behind: Redis takes the writes, and a
+      background job persists scores to the database every few seconds, or I write an event
+      log so nothing is lost. The risk is losing recent updates if Redis dies before the
+      flush, so I'd enable Redis persistence or replication and make sure the job can rebuild
+      the set from the database. Write-through to Postgres on every update would be far too
+      slow at this rate.
+
+sources:
+  - "AWS whitepaper: Database Caching Strategies Using Redis — https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/caching-patterns.html"
+  - "Microsoft Azure Architecture Center: Cache-Aside pattern — https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside"
+  - "Redis documentation: Sorted sets — https://redis.io/docs/latest/develop/data-types/sorted-sets/"

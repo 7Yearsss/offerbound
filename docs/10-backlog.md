@@ -16,7 +16,7 @@
 ## B. 题库（content/）
 
 - [x] B1 Backend 前 3 个知识点（草稿）
-- [ ] B2 Backend p0：databases、caching
+- [x] B2 Backend p0：databases、caching
 - [ ] B3 Backend p0：messaging、resilience
 - [ ] B4 Backend p0：distributed、api、concurrency
 - [ ] B5 Backend p0：networking、security、observability

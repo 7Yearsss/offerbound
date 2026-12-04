@@ -20,9 +20,9 @@ domains:
   - id: caching
     title: Caching
     points:
-      - { id: cache-patterns-aside-through, priority: p0, status: todo }
-      - { id: cache-consistency-invalidation, priority: p0, status: todo }
-      - { id: cache-stampede-hot-keys, priority: p0, status: todo }
+      - { id: cache-patterns-aside-through, priority: p0, status: draft }
+      - { id: cache-consistency-invalidation, priority: p0, status: draft }
+      - { id: cache-stampede-hot-keys, priority: p0, status: draft }
       - { id: cache-eviction-ttl, priority: p1, status: todo }
 
   - id: messaging
