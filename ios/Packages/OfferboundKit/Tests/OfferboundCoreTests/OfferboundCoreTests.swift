@@ -120,3 +120,22 @@ final class OfflineFeedbackTests: XCTestCase {
         XCTAssertNil(feedback.pace)
     }
 }
+
+final class MasteryRuleTests: XCTestCase {
+    func testStrongAnswersClimb() {
+        XCTAssertEqual(MasteryRule.next(after: .new, coverage: 0.9, missedCore: 0), .familiar)
+        XCTAssertEqual(MasteryRule.next(after: .familiar, coverage: 0.9, missedCore: 0), .solid)
+        XCTAssertEqual(MasteryRule.next(after: .weak, coverage: 1, missedCore: 0), .familiar)
+    }
+
+    func testMissingCoreMarksWeak() {
+        XCTAssertEqual(MasteryRule.next(after: .solid, coverage: 0.9, missedCore: 1), .weak)
+        XCTAssertEqual(MasteryRule.next(after: .familiar, coverage: 0.3, missedCore: 0), .weak)
+    }
+
+    func testMiddlingAnswersHold() {
+        XCTAssertEqual(MasteryRule.next(after: .new, coverage: 0.6, missedCore: 0), .familiar)
+        XCTAssertEqual(MasteryRule.next(after: .weak, coverage: 0.6, missedCore: 0), .weak)
+        XCTAssertEqual(MasteryRule.next(after: .solid, coverage: 0.6, missedCore: 0), .familiar)
+    }
+}

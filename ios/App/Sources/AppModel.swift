@@ -30,4 +30,11 @@ final class AppModel {
     var path: [DomainProgress] { library.path(for: trackID, states: states) }
 
     func point(_ id: String) -> ContentBundle.Point? { library.point(id) }
+
+    func state(of pointID: String) -> KnowledgePoint.State { states[pointID] ?? .new }
+
+    /// Applies one practice result to the point's mastery.
+    func record(pointID: String, feedback: OfflineFeedback) {
+        states[pointID] = MasteryRule.next(after: state(of: pointID), coverage: feedback.coverage, missedCore: feedback.missedCore.count)
+    }
 }

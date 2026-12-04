@@ -43,6 +43,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         # Only HTTPS through the system: exempt, so TestFlight doesn't ask the export-compliance question per build.
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Offerbound listens while you answer interview questions out loud.
+        NSSpeechRecognitionUsageDescription: Your spoken answers are turned into text so you can review them and get feedback.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(OFFERBOUND_BUNDLE_ID)
