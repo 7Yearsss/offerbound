@@ -1,0 +1,110 @@
+import XCTest
+
+/// Walks the main screens with seeded demo data and keeps a screenshot of each.
+/// CI exports the attachments (`.github/workflows/ios.yml`, screens job); they double as App Store drafts.
+@MainActor
+final class ScreenshotTests: XCTestCase {
+    func testMainScreens() {
+        continueAfterFailure = true
+        let app = launch(["-demo"])
+
+        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15), "Today never appeared")
+        settle()
+        snap("01-today", app)
+
+        app.swipeUp()
+        settle()
+        snap("02-today-plan", app)
+        app.swipeDown()
+
+        tab("Path", app)
+        snap("03-path", app)
+        let point = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'point-'")).firstMatch
+        if point.waitForExistence(timeout: 3) {
+            point.tap()
+            settle()
+            snap("04-point", app)
+            app.navigationBars.buttons.firstMatch.tap()
+            settle()
+        }
+
+        tab("Progress", app)
+        snap("05-progress", app)
+        app.swipeUp()
+        settle()
+        snap("06-progress-more", app)
+
+        tab("Practice", app)
+        snap("07-practice", app)
+
+        tab("Today", app)
+        if app.buttons["start-mock"].waitForExistence(timeout: 3) {
+            app.buttons["start-mock"].tap()
+            settle(1.5)
+            snap("08-mock", app)
+            dismissCover(app)
+        }
+
+        if app.buttons["Account"].waitForExistence(timeout: 3) {
+            app.buttons["Account"].tap()
+            settle()
+            snap("09-settings", app)
+        }
+    }
+
+    func testOnboarding() {
+        continueAfterFailure = true
+        let app = launch(["-demo", "-onboarding"])
+        settle(2)
+        snap("10-onboarding", app)
+        for index in 0..<7 {
+            if app.buttons["Backend"].exists { app.buttons["Backend"].tap() }
+            let next = app.buttons.matching(NSPredicate(format: "label IN {'Get started', 'Continue', 'Skip', 'Build my plan'}")).firstMatch
+            guard next.waitForExistence(timeout: 2), next.isHittable else { break }
+            next.tap()
+            settle(index == 5 ? 2.5 : 1)
+            snap(String(format: "%02d-onboarding-step", 11 + index), app)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func launch(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        return app
+    }
+
+    private func tab(_ name: String, _ app: XCUIApplication) {
+        let button = app.tabBars.buttons[name]
+        if button.waitForExistence(timeout: 3) {
+            button.tap()
+        } else {
+            app.buttons[name].firstMatch.tap()
+        }
+        settle()
+    }
+
+    private func dismissCover(_ app: XCUIApplication) {
+        for label in ["Close", "Cancel", "Done", "xmark"] where app.buttons[label].exists {
+            app.buttons[label].tap()
+            settle()
+            return
+        }
+        app.swipeDown(velocity: .fast)
+        settle()
+    }
+
+    /// Entrance animations run for under a second; wait them out so shots are stable.
+    private func settle(_ seconds: TimeInterval = 1) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    private func snap(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

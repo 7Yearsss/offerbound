@@ -123,6 +123,7 @@ private struct DomainSection: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
+                        .accessibilityIdentifier("point-\(point.id)")
                         .buttonStyle(PressStyle())
                     }
                 }

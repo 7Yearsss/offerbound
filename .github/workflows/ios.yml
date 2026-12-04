@@ -2,6 +2,8 @@
 #   core        every push touching ios/: OfferboundCore tests on Linux (cheap minutes)
 #   build       every push touching ios/: compile the app for the simulator, unsigned
 #   testflight  "Run workflow" with testflight ticked, or a tag ios-v*: archive, sign in the cloud, upload
+#   screens     "[screens]" in the commit message, or "Run workflow" with screens ticked: UI tests on a simulator
+#               walk the app with demo data; screenshots come back as the "screens" artifact
 # TestFlight needs these repository secrets (same API key and team as watch-buddy works):
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64  App Store Connect API key (Users and Access → Integrations), .p8 as base64
 #   APPLE_TEAM_ID                                  10-character team id
@@ -21,6 +23,10 @@ on:
         description: "Archive and upload to TestFlight"
         type: boolean
         default: true
+      screens:
+        description: "Run the UI tests and upload screenshots"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -55,6 +61,53 @@ jobs:
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData
           ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
           | xcbeautify --renderer github-actions
+
+  screens:
+    if: (github.event_name == 'workflow_dispatch' && inputs.screens) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[screens]'))
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen generate
+      - name: Pick an iPhone simulator
+        id: sim
+        shell: bash
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in ds]
+          phones = [d for d in devices if d["name"].startswith("iPhone")]
+          pro = [d for d in phones if "Pro" in d["name"] and "Max" not in d["name"]]
+          print((pro or phones)[-1]["udid"])')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices | grep "$udid"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+      - name: UI tests
+        working-directory: ios
+        shell: bash
+        run: >
+          set -o pipefail &&
+          xcodebuild test -project Offerbound.xcodeproj -scheme Offerbound
+          -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/DerivedData
+          -resultBundlePath build/Screens.xcresult
+          CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+          | xcbeautify --renderer github-actions
+      - name: Export screenshots
+        if: always()
+        working-directory: ios
+        run: |
+          mkdir -p build/screens
+          xcrun xcresulttool export attachments --path build/Screens.xcresult --output-path build/screens || true
+          ls -la build/screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ios/build/screens
+          if-no-files-found: warn
 
   testflight:
     if: (github.event_name == 'workflow_dispatch' && inputs.testflight) || startsWith(github.ref, 'refs/tags/ios-v')

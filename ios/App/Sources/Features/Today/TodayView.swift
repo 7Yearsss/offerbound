@@ -300,6 +300,7 @@ private struct MockInterviewCard: View {
                     .glassCapsule()
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("start-mock")
         }
         .foregroundStyle(Color(white: 0.96))
         .padding(18)

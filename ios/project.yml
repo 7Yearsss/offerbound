@@ -52,10 +52,27 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
+  OfferboundUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+    dependencies:
+      - target: Offerbound
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OFFERBOUND_BUNDLE_ID).uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Offerbound
+
 schemes:
   Offerbound:
     build:
       targets:
         Offerbound: all
+    test:
+      targets:
+        - OfferboundUITests
     archive:
       config: Release

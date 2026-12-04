@@ -19,6 +19,11 @@ public enum MockInterview {
         public let point: ContentBundle.Point
         public let question: ContentBundle.Question
         public var id: String { question.id }
+
+        public init(point: ContentBundle.Point, question: ContentBundle.Question) {
+            self.point = point
+            self.question = question
+        }
     }
 
     /// Questions for one session. Points are drawn in proportion to focus, favouring ones not solid yet;

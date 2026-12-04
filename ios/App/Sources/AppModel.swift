@@ -70,7 +70,9 @@ final class AppModel {
     /// Loads the bundled bank. A failure here is a broken build, not a user-facing state.
     static func live() -> AppModel {
         do {
-            return AppModel(library: try ContentLibrary.bundled(), container: Store.makeContainer())
+            let library = try ContentLibrary.bundled()
+            if LaunchMode.isDemo { return DemoSeed.model(library: library) }
+            return AppModel(library: library, container: Store.makeContainer())
         } catch {
             preconditionFailure("Bundled content.json failed to load: \(error)")
         }
