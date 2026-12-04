@@ -30,6 +30,10 @@
 - [技术架构](docs/03-architecture.md)：iOS、后端、语音链路、模型层、部署
 - [数据模型](docs/04-data-model.md)：职业方向、技能树、题目、评分标准、掌握度
 - [路线图](docs/05-roadmap.md)：里程碑和待决问题
+- [iOS 开发](docs/06-ios.md)：无 Mac 开发方式、CI、TestFlight
+- [竞品体验](docs/07-competitors-ux.md)：竞品的交互拆解
+- [流程和页面](docs/08-flows-pages.md)：引导流程和各页面
+- [AI 架构](docs/09-ai-architecture.md)：AI 环节、评分、评测、成本
 
 ## 仓库结构（计划）
 
