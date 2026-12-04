@@ -83,9 +83,11 @@ final class AppModel {
     }
 
     /// Today's readiness and plan; nil before onboarding.
-    var today: TodaySnapshot? {
+    var today: TodaySnapshot? { planner?.today() }
+
+    var planner: DailyPlanner? {
         guard let profile else { return nil }
-        return DailyPlanner(profile: profile, library: library, log: log).today()
+        return DailyPlanner(profile: profile, library: library, log: log)
     }
 
     /// The first question not yet answered well, else the weakest one.

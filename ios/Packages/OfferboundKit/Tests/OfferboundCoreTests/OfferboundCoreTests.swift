@@ -337,3 +337,23 @@ final class MockInterviewTests: XCTestCase {
         XCTAssertEqual(MockInterview.Report(turns: []).score, 0)
     }
 }
+
+final class ProgressTrendTests: XCTestCase {
+    func testTrendRisesAfterPractice() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let library = try ContentLibrary.bundled()
+        let profile = UserProfile(roleID: "backend", trackID: "backend")
+        let ids = ["db-transaction-isolation", "cache-patterns-aside-through", "api-pagination"]
+        let attempts = ids.flatMap { id in [3.0, 2.0].map { AttemptRecord(pointID: id, questionID: "q", date: now.addingTimeInterval(-$0 * 86_400), coverage: 1, missedCore: 0, duration: 60, wordCount: 90) } }
+        let planner = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: attempts, calendar: calendar), calendar: calendar)
+        let trend = planner.readinessTrend(days: 7, now: now)
+        XCTAssertEqual(trend.count, 7)
+        XCTAssertLessThan(trend.first!.value, trend.last!.value)
+        XCTAssertEqual(trend.last!.value, planner.readiness(now: now).current)
+        let counts = planner.masteryCounts()
+        XCTAssertEqual(counts[.solid], 3)
+        XCTAssertEqual(counts.values.reduce(0, +), counts[.new]! + 3)
+    }
+}

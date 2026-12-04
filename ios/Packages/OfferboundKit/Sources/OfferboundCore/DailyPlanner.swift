@@ -79,6 +79,23 @@ public struct DailyPlanner: Sendable {
         return Readiness(current: current, target: profile.targetReadiness, weeklyChange: current - before, daysLeft: profile.daysLeft(from: now, calendar: calendar))
     }
 
+    /// Readiness at the end of each of the last `days` days, oldest first. Today is "now".
+    public func readinessTrend(days: Int = 30, now: Date = .now) -> [(day: Date, value: Int)] {
+        let today = calendar.startOfDay(for: now)
+        return (0..<days).reversed().compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today),
+                  let end = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
+            let states = PracticeLog(attempts: log.attempts.filter { $0.date < end }, calendar: calendar).replayedStates()
+            return (day, readiness(states: states))
+        }
+    }
+
+    /// How many of the practisable points are in each state.
+    public func masteryCounts() -> [KnowledgePoint.State: Int] {
+        let states = log.replayedStates()
+        return points.reduce(into: [:]) { counts, point in counts[states[point.id] ?? .new, default: 0] += 1 }
+    }
+
     // MARK: Plan
 
     /// How many points a day: more as the interview gets close.
