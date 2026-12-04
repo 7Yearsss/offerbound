@@ -6,8 +6,8 @@ struct AmbientBackground: View {
     @State private var drift = false
 
     var body: some View {
-        ZStack {
-            Palette.paper
+        // The lights live in an overlay so their fixed size never widens the screen they sit behind.
+        Palette.paper.overlay {
             Circle()
                 .fill(RadialGradient(colors: [Palette.glowCoral, .clear], center: .center, startRadius: 0, endRadius: 230))
                 .frame(width: 460, height: 460)

@@ -42,24 +42,31 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AmbientBackground()
-            VStack(spacing: 0) {
-                if step != .welcome { topBar.transition(.opacity) }
-                ZStack {
-                    page
-                        .id(step)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
-                            removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)
-                        ))
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
+        VStack(spacing: 0) {
+            if step != .welcome { topBar.transition(.opacity) }
+            ZStack {
+                page
+                    .id(step)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                        removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)
+                    ))
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .clipped()
+            // Lists scroll under a short fade instead of behind the button.
             bottomBar
                 .padding(.horizontal, 20)
+                .padding(.top, 10)
                 .padding(.bottom, 8)
+                .background(alignment: .top) {
+                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 32)
+                        .offset(y: -32)
+                        .allowsHitTesting(false)
+                }
         }
+        .background { AmbientBackground() }
         .motion(Motion.smooth, value: step)
         .sensoryFeedback(.selection, trigger: step)
     }
@@ -139,7 +146,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 24) { content() }
                 .padding(.horizontal, 20)
                 .padding(.top, 28)
-                .padding(.bottom, 120)
+                .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -585,7 +592,7 @@ private struct PlanPage: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 28)
-            .padding(.bottom, 120)
+            .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
     }
