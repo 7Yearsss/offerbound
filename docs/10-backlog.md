@@ -54,6 +54,6 @@
 
 ## E. 上线
 
-- [ ] E1 隐私政策、数据删除、AI 数据告知
+- [x] E1 隐私政策、数据删除、AI 数据告知（docs/11-privacy.md、App 内隐私页、PrivacyInfo.xcprivacy、导出回答；AI 数据告知随 D 阶段补）
 - [ ] E2 商店素材（截图、预览视频）
 - [ ] E3 内测反馈循环

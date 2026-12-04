@@ -193,6 +193,16 @@ struct SettingsView: View {
         Section {
             LabeledContent("Answers", value: "\(model.log.attempts.count)")
             LabeledContent("Mock interviews", value: "\(model.mocks.count)")
+            if !model.log.attempts.isEmpty {
+                ShareLink(item: AnswerExport.make(model: model), preview: SharePreview("Offerbound answers", image: Image(systemName: "doc.text"))) {
+                    Label("Export answers", systemImage: "square.and.arrow.up")
+                }
+            }
+            NavigationLink {
+                PrivacyView()
+            } label: {
+                Label("Privacy", systemImage: "hand.raised")
+            }
             Button("Set up again") { confirmRestart = true }
             Button("Delete all data", role: .destructive) { confirmDelete = true }
         } header: {
