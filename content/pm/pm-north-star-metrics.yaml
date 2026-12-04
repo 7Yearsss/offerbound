@@ -1,0 +1,67 @@
+id: pm-north-star-metrics
+title: North star and success metrics
+domain: pm-metrics
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A north star metric captures the value users get, in a way that predicts long-term business success. Support it with input metrics the team can move and guardrails that catch damage."
+  key_points:
+    - "Good north star: reflects user value, leads revenue, is measurable and movable."
+    - "Examples: nights booked (Airbnb), weekly active teams sending messages (Slack)."
+    - "Avoid vanity metrics like downloads or page views."
+    - "Break it into input metrics: acquisition, activation, engagement, retention."
+    - "Guardrails: metrics that must not get worse, like latency, complaints, churn."
+    - "Use a funnel or AARRR to structure the metric tree."
+    - "Pick a time window and segment where it matters."
+  example: "For a language app, the north star is weekly learners completing three lessons; inputs are new sign-ups activated and streak retention; the guardrail is refund rate."
+
+rubric:
+  - { id: r1, text: "Picks a north star tied to user value and business success", weight: 3, core: true, keywords: ["north star", "user value", "core value", "long-term"] }
+  - { id: r2, text: "Rejects vanity metrics", weight: 2, keywords: ["vanity", "downloads", "page views", "sign-ups alone"] }
+  - { id: r3, text: "Breaks into input metrics: acquisition, activation, retention", weight: 3, core: true, keywords: ["input metric", "activation", "retention", "acquisition", "engagement", "funnel"] }
+  - { id: r4, text: "Adds guardrail metrics", weight: 2, keywords: ["guardrail", "counter metric", "must not", "churn"] }
+  - { id: r5, text: "Defines time window or segments", weight: 1, keywords: ["weekly", "daily", "monthly", "segment", "window"] }
+
+common_mistakes:
+  - "Choosing revenue as the north star for a product without value proxies."
+  - "Measuring downloads."
+  - "No guardrails, so the metric is gamed."
+
+follow_ups:
+  - "How do you know your north star predicts revenue?"
+  - "What would you do if the north star went up but revenue went down?"
+  - "How many metrics should a team own?"
+
+questions:
+  - id: q1
+    prompt: "What would be the north star metric for a food delivery app, and why?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd pick weekly orders delivered on time, because it captures the core value for users,
+      getting good food reliably, and it predicts long-term revenue. Downloads or app opens are
+      vanity metrics that don't show value. I'd break it into input metrics along the funnel:
+      acquisition of new customers, activation as a first order, order frequency, and retention
+      after thirty days, plus restaurant and courier supply. Guardrails catch damage: delivery
+      time, cancellations, courier churn and support contacts. I'd also segment by city, since
+      markets behave differently.
+
+  - id: q2
+    prompt: "How do you choose a success metric for a new feature?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      I start from the user value the feature is meant to create and how it connects to the north
+      star. Then I pick a primary metric the feature can move directly, like activation or
+      retention of the users who see it, define the baseline and expected change, and add a
+      guardrail so we notice if it hurts something else, like load time or churn.
+
+sources:
+  - "Amplitude: The North Star Playbook — https://amplitude.com/books/north-star"
+  - "Sean Ellis: North Star Metric — https://www.growthhackers.com/articles/north-star-metric"
+  - "Dave McClure: Startup Metrics for Pirates (AARRR) — https://www.slideshare.net/dmc500hats/startup-metrics-for-pirates-long-version"

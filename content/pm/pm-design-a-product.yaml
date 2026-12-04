@@ -1,0 +1,69 @@
+id: pm-design-a-product
+title: "Product design: design a product for…"
+domain: pm-product-sense
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Design questions test structured product thinking: clarify the goal, pick a user segment, find their most painful problem, generate solutions, prioritize one, and say how you'd measure it."
+  key_points:
+    - "Clarify: what's the goal (growth, engagement, revenue) and any constraints."
+    - "Segment users and pick one segment, with a reason."
+    - "List that segment's pain points and choose the most painful or frequent."
+    - "Brainstorm several solutions, from simple to bold."
+    - "Prioritize by impact versus effort and pick one; describe the core experience."
+    - "Define success metrics and a guardrail metric."
+    - "Name risks and how an MVP would test the riskiest assumption first."
+  example: "Design a product for elderly people living alone: goal is safety; segment is people over 75 without daily visitors; pain is undetected falls; solution is a check-in routine with a family dashboard; success is daily check-in rate."
+
+rubric:
+  - { id: r1, text: "Clarifies the goal and constraints first", weight: 2, core: true, keywords: ["goal", "clarify", "objective", "constraint"] }
+  - { id: r2, text: "Segments users and chooses one with reasoning", weight: 3, core: true, keywords: ["segment", "persona", "user group", "focus on", "target user"] }
+  - { id: r3, text: "Identifies and prioritizes pain points", weight: 3, core: true, keywords: ["pain point", "problem", "need", "frustrat"] }
+  - { id: r4, text: "Generates several solutions and prioritizes one", weight: 2, keywords: ["solution", "idea", "impact", "effort", "prioritiz"] }
+  - { id: r5, text: "Defines success metrics, risks, or an MVP", weight: 2, keywords: ["metric", "measure", "success", "mvp", "risk", "guardrail"] }
+
+common_mistakes:
+  - "Jumping to features before choosing a user."
+  - "Designing for everyone at once."
+  - "No way to know whether it worked."
+
+follow_ups:
+  - "Why that segment and not the others?"
+  - "What's the riskiest assumption, and how would you test it cheaply?"
+  - "What would version two add?"
+
+questions:
+  - id: q1
+    prompt: "Design a product to help people find a gym workout partner."
+    difficulty: 2
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I'd clarify the goal: let's say engagement, people actually working out together. I'd
+      segment users: beginners who feel intimidated, regulars who want accountability, and people
+      new to a city. I'd focus on beginners, because the need is strongest and they quit most often.
+      Their pain points are not knowing what to do, feeling judged, and finding someone at the same
+      level and schedule; the biggest is matching. Solutions range from a gym bulletin board to
+      matching by level, schedule and gym, to group beginner sessions. By impact versus effort I'd
+      prioritize matching with a first-session plan. Success metric: share of matches that work out
+      together twice, with a guardrail on safety reports. The MVP tests matching at one gym first.
+
+  - id: q2
+    prompt: "How do you approach a 'design a product for X' question?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      I start by clarifying the goal and constraints. Then I segment the users and pick one segment
+      to focus on, explaining why. For that segment I list pain points and choose the most painful
+      problem. I brainstorm a few solutions, prioritize one by impact and effort, and describe the
+      core experience. I finish with success metrics, a guardrail, and the biggest risk an MVP
+      should test first.
+
+sources:
+  - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"
+  - "Exponent: Product design interview questions — https://www.tryexponent.com/blog/product-design-interview-questions"
+  - "Gayle McDowell & Jackie Bavaro, Cracking the PM Interview — https://www.crackingthepminterview.com/"

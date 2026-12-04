@@ -922,12 +922,12 @@
       {
        "id": "pm-design-a-product",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "pm-improve-a-product",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "pm-favorite-product",
@@ -943,7 +943,7 @@
       {
        "id": "pm-prioritization-frameworks",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "pm-roadmaps-tradeoffs",
@@ -959,17 +959,17 @@
       {
        "id": "pm-north-star-metrics",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "pm-metric-dropped-diagnosis",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "pm-ab-testing",
        "priority": "p0",
-       "available": false
+       "available": true
       }
      ]
     },
@@ -9399,6 +9399,790 @@
       "r1"
      ],
      "referenceAnswer": "The average hides the tail. If most requests take 50 ms and a few percent take two seconds, the average still looks fine, but those slow requests are what people notice, and a page making many calls almost always hits one. I'd look at p95 and p99 latency, and split by endpoint and region. Then pick some slow requests and look at their traces to see which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs usually explain why."
+    }
+   ]
+  },
+  {
+   "id": "pm-ab-testing",
+   "track": "pm",
+   "title": "A/B testing",
+   "domain": "pm-metrics",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "pm-north-star-metrics"
+   ],
+   "card": {
+    "summary": "An A/B test randomly splits users to measure a change's causal effect. Decide the metric, size and duration up front, then read the result without peeking or cherry-picking.",
+    "keyPoints": [
+     "Hypothesis: the change, the expected effect, and why.",
+     "One primary metric decided in advance, plus guardrails.",
+     "Randomize by user, not session, and check the split is balanced.",
+     "Sample size from baseline rate, minimum detectable effect and statistical power.",
+     "Run full weeks; don't stop early when it looks significant (peeking).",
+     "Statistical significance isn't practical significance; look at the effect size.",
+     "Watch for novelty effects, network effects and many-metric false positives."
+    ],
+    "example": "A new checkout button needed 40,000 users per arm to detect a 2% lift; the test ran two full weeks and showed +1.8% with a confidence interval crossing zero, so it wasn't shipped."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "States a hypothesis and a primary metric up front",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "hypothes",
+      "primary metric",
+      "in advance",
+      "up front"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Randomizes users into control and treatment",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "random",
+      "control",
+      "treatment",
+      "split"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Calculates sample size and duration",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "sample size",
+      "power",
+      "minimum detectable",
+      "duration",
+      "full week"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Avoids peeking and interprets significance correctly",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "peek",
+      "significan",
+      "p-value",
+      "confidence interval",
+      "effect size"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Adds guardrails or names pitfalls: novelty, network effects",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "guardrail",
+      "novelty",
+      "network effect",
+      "false positive"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Stopping the test the day it turns significant.",
+    "Choosing the metric after seeing results.",
+    "Testing on a sample too small to detect anything."
+   ],
+   "followUps": [
+    "The test is significant on one metric out of twenty. Do you ship?",
+    "How do you test a feature with network effects, like messaging?",
+    "The test won but long-term retention dropped. What happened?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you design an A/B test for a new checkout flow?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd write a hypothesis: the new flow reduces steps, so conversion rises. The primary metric, decided in advance, is checkout conversion, with guardrails like refunds and support contacts. Users are randomly split into control and treatment by user ID, and I check the split is balanced. I calculate the sample size from the baseline conversion, the minimum detectable effect and the power I want, which sets the duration, in full weeks to cover weekly cycles. I don't peek and stop early. At the end I look at the confidence interval and effect size, not only significance, and watch for novelty effects."
+    },
+    {
+     "id": "q2",
+     "prompt": "Your test shows a significant lift after two days. Can you ship?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r3"
+     ],
+     "referenceAnswer": "Not yet. Stopping as soon as it looks significant is peeking, which inflates false positives. The duration should come from the sample size calculated up front, and run full weeks to cover weekday and weekend behavior. Early lifts are also often novelty effects. I'd let it finish and then check the effect size and confidence interval."
+    }
+   ]
+  },
+  {
+   "id": "pm-design-a-product",
+   "track": "pm",
+   "title": "Product design: design a product for…",
+   "domain": "pm-product-sense",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Design questions test structured product thinking: clarify the goal, pick a user segment, find their most painful problem, generate solutions, prioritize one, and say how you'd measure it.",
+    "keyPoints": [
+     "Clarify: what's the goal (growth, engagement, revenue) and any constraints.",
+     "Segment users and pick one segment, with a reason.",
+     "List that segment's pain points and choose the most painful or frequent.",
+     "Brainstorm several solutions, from simple to bold.",
+     "Prioritize by impact versus effort and pick one; describe the core experience.",
+     "Define success metrics and a guardrail metric.",
+     "Name risks and how an MVP would test the riskiest assumption first."
+    ],
+    "example": "Design a product for elderly people living alone: goal is safety; segment is people over 75 without daily visitors; pain is undetected falls; solution is a check-in routine with a family dashboard; success is daily check-in rate."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies the goal and constraints first",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "goal",
+      "clarify",
+      "objective",
+      "constraint"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Segments users and chooses one with reasoning",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "segment",
+      "persona",
+      "user group",
+      "focus on",
+      "target user"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Identifies and prioritizes pain points",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "pain point",
+      "problem",
+      "need",
+      "frustrat"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Generates several solutions and prioritizes one",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "solution",
+      "idea",
+      "impact",
+      "effort",
+      "prioritiz"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Defines success metrics, risks, or an MVP",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "metric",
+      "measure",
+      "success",
+      "mvp",
+      "risk",
+      "guardrail"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Jumping to features before choosing a user.",
+    "Designing for everyone at once.",
+    "No way to know whether it worked."
+   ],
+   "followUps": [
+    "Why that segment and not the others?",
+    "What's the riskiest assumption, and how would you test it cheaply?",
+    "What would version two add?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a product to help people find a gym workout partner.",
+     "difficulty": 2,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I'd clarify the goal: let's say engagement, people actually working out together. I'd segment users: beginners who feel intimidated, regulars who want accountability, and people new to a city. I'd focus on beginners, because the need is strongest and they quit most often. Their pain points are not knowing what to do, feeling judged, and finding someone at the same level and schedule; the biggest is matching. Solutions range from a gym bulletin board to matching by level, schedule and gym, to group beginner sessions. By impact versus effort I'd prioritize matching with a first-session plan. Success metric: share of matches that work out together twice, with a guardrail on safety reports. The MVP tests matching at one gym first."
+    },
+    {
+     "id": "q2",
+     "prompt": "How do you approach a 'design a product for X' question?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "I start by clarifying the goal and constraints. Then I segment the users and pick one segment to focus on, explaining why. For that segment I list pain points and choose the most painful problem. I brainstorm a few solutions, prioritize one by impact and effort, and describe the core experience. I finish with success metrics, a guardrail, and the biggest risk an MVP should test first."
+    }
+   ]
+  },
+  {
+   "id": "pm-improve-a-product",
+   "track": "pm",
+   "title": "Product improvement: improve X",
+   "domain": "pm-product-sense",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "pm-design-a-product"
+   ],
+   "card": {
+    "summary": "Improvement questions test whether you understand an existing product's purpose and users before changing it. Anchor on the mission, find where a key user segment struggles, and propose a focused change you can measure.",
+    "keyPoints": [
+     "State the product's mission and how it makes money.",
+     "Pick a goal for the improvement and a user segment.",
+     "Walk the user journey and find the biggest friction point.",
+     "Propose two or three improvements; pick one with a reason.",
+     "Consider effects on other users and the business (two-sided products).",
+     "Define a success metric and a guardrail."
+    ],
+    "example": "Improve Spotify for commuters: commutes are short and offline; the friction is choosing what to play; a 'commute mix' that downloads automatically before leaving home, measured by commute-time listening minutes."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "States the product's mission or business model",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "mission",
+      "business model",
+      "makes money",
+      "purpose",
+      "revenue"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses a goal and a user segment",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "segment",
+      "user group",
+      "goal",
+      "focus on"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Finds friction in the user journey",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "journey",
+      "friction",
+      "pain point",
+      "struggle",
+      "drop off"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Proposes and prioritizes improvements",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "improvement",
+      "propose",
+      "prioritiz",
+      "trade-off",
+      "pick"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Defines success and guardrail metrics",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "metric",
+      "measure",
+      "guardrail",
+      "success"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Listing random features without a goal.",
+    "Ignoring why the product exists and how it earns money.",
+    "Forgetting the other side of a marketplace."
+   ],
+   "followUps": [
+    "How would you validate the improvement before building it?",
+    "What could go wrong for other users?",
+    "How would you roll it out?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How would you improve Google Maps?",
+     "difficulty": 2,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Maps' mission is helping people get around and discover places, and it makes money from local ads. My goal would be engagement for one segment: tourists in a new city. Walking their user journey, they plan a day, navigate on foot, and look for food. The biggest friction is planning: stitching several places into a route takes lots of switching between lists and directions. I'd propose a day planner that orders saved places into a walking route, offline packs for roaming, and better transit explanations, and prioritize the day planner because it fits the mission and leads to local discovery. Success metric: share of tourist sessions using a planned route; guardrail: navigation errors."
+    },
+    {
+     "id": "q2",
+     "prompt": "Our app's onboarding has a 60% drop-off. How would you improve it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd first look at the funnel step by step to find where users drop off, and watch session recordings or talk to users to understand the friction there. Typical causes are asking for too much up front, sign-up before showing value, or permissions prompts too early. I'd propose fixes like showing value first and deferring sign-up, cutting steps, and asking permissions in context, prioritize by the biggest drop, and measure completion with retention as a guardrail."
+    }
+   ]
+  },
+  {
+   "id": "pm-metric-dropped-diagnosis",
+   "track": "pm",
+   "title": "Diagnosis: a metric dropped",
+   "domain": "pm-metrics",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "pm-north-star-metrics"
+   ],
+   "card": {
+    "summary": "When a metric drops, rule out data problems first, then narrow down: is it sudden or gradual, internal or external, and which segment explains it.",
+    "keyPoints": [
+     "Clarify: how is the metric defined, how much did it drop, over what period.",
+     "Check data first: tracking bugs, logging changes, pipeline delays.",
+     "Sudden drop: look for a release, an outage, or an experiment.",
+     "Gradual drop: competition, seasonality, product decay.",
+     "Segment: platform, app version, country, new vs returning users, traffic source.",
+     "Decompose the metric (e.g. users × frequency) to see which part moved.",
+     "Form a hypothesis, confirm with data, propose a fix and a follow-up."
+    ],
+    "example": "Daily orders fell 15% on Tuesday; segmenting showed only Android 8.2 users, released Monday, with a broken payment button."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Clarifies the definition, size and time frame of the drop",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "clarify",
+      "definition",
+      "how much",
+      "time frame",
+      "period"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Rules out data or tracking problems first",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "data issue",
+      "tracking",
+      "logging",
+      "instrumentation",
+      "data problem",
+      "pipeline"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Separates internal from external causes",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "internal",
+      "external",
+      "release",
+      "seasonal",
+      "competitor",
+      "outage"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Segments the drop by platform, region, cohort",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "segment",
+      "platform",
+      "country",
+      "region",
+      "version",
+      "cohort"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Forms a hypothesis and proposes a fix",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "hypothes",
+      "fix",
+      "root cause",
+      "confirm"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Jumping to a cause without checking the data.",
+    "Not segmenting.",
+    "Listing twenty possible causes without narrowing."
+   ],
+   "followUps": [
+    "The drop is only in one country. What next?",
+    "How would you tell seasonality from a real decline?",
+    "What would you set up so you catch this faster next time?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Weekly active users dropped 10% last week. How do you investigate?",
+     "difficulty": 2,
+     "timeSec": 210,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I'd clarify the definition of active, how much it dropped and over what time frame, sudden or gradual. Then I'd rule out a data issue: a tracking change, broken logging, or a pipeline delay. If the data is right, I'd check internal causes like a release, an experiment or an outage, and external ones like a holiday, seasonal patterns or a competitor launch. Then I segment: platform, app version, country, new versus returning users, and acquisition channel, to find where the drop concentrates. That gives a hypothesis to confirm with data, then a fix and an alert so we catch it faster."
+    },
+    {
+     "id": "q2",
+     "prompt": "Sign-ups dropped 30% overnight. What's the first thing you check?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "A sudden overnight drop is usually a data problem or a release. I'd first check tracking and logging, whether the sign-up event still fires correctly. Then I'd look at what changed: a release, a config change, or an outage at a login provider. Segmenting by platform and version usually shows it right away."
+    }
+   ]
+  },
+  {
+   "id": "pm-north-star-metrics",
+   "track": "pm",
+   "title": "North star and success metrics",
+   "domain": "pm-metrics",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "A north star metric captures the value users get, in a way that predicts long-term business success. Support it with input metrics the team can move and guardrails that catch damage.",
+    "keyPoints": [
+     "Good north star: reflects user value, leads revenue, is measurable and movable.",
+     "Examples: nights booked (Airbnb), weekly active teams sending messages (Slack).",
+     "Avoid vanity metrics like downloads or page views.",
+     "Break it into input metrics: acquisition, activation, engagement, retention.",
+     "Guardrails: metrics that must not get worse, like latency, complaints, churn.",
+     "Use a funnel or AARRR to structure the metric tree.",
+     "Pick a time window and segment where it matters."
+    ],
+    "example": "For a language app, the north star is weekly learners completing three lessons; inputs are new sign-ups activated and streak retention; the guardrail is refund rate."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Picks a north star tied to user value and business success",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "north star",
+      "user value",
+      "core value",
+      "long-term"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Rejects vanity metrics",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "vanity",
+      "downloads",
+      "page views",
+      "sign-ups alone"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Breaks into input metrics: acquisition, activation, retention",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "input metric",
+      "activation",
+      "retention",
+      "acquisition",
+      "engagement",
+      "funnel"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Adds guardrail metrics",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "guardrail",
+      "counter metric",
+      "must not",
+      "churn"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Defines time window or segments",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "weekly",
+      "daily",
+      "monthly",
+      "segment",
+      "window"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Choosing revenue as the north star for a product without value proxies.",
+    "Measuring downloads.",
+    "No guardrails, so the metric is gamed."
+   ],
+   "followUps": [
+    "How do you know your north star predicts revenue?",
+    "What would you do if the north star went up but revenue went down?",
+    "How many metrics should a team own?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What would be the north star metric for a food delivery app, and why?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd pick weekly orders delivered on time, because it captures the core value for users, getting good food reliably, and it predicts long-term revenue. Downloads or app opens are vanity metrics that don't show value. I'd break it into input metrics along the funnel: acquisition of new customers, activation as a first order, order frequency, and retention after thirty days, plus restaurant and courier supply. Guardrails catch damage: delivery time, cancellations, courier churn and support contacts. I'd also segment by city, since markets behave differently."
+    },
+    {
+     "id": "q2",
+     "prompt": "How do you choose a success metric for a new feature?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I start from the user value the feature is meant to create and how it connects to the north star. Then I pick a primary metric the feature can move directly, like activation or retention of the users who see it, define the baseline and expected change, and add a guardrail so we notice if it hurts something else, like load time or churn."
+    }
+   ]
+  },
+  {
+   "id": "pm-prioritization-frameworks",
+   "track": "pm",
+   "title": "Prioritization",
+   "domain": "pm-execution",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Prioritization is saying no with reasons. Tie choices to goals, estimate value and cost honestly, use a framework to compare, and communicate the trade-offs.",
+    "keyPoints": [
+     "Start from the goal or strategy; work that doesn't serve it drops down.",
+     "RICE: reach × impact × confidence ÷ effort.",
+     "Impact versus effort matrix for quick sorting; MoSCoW for scope.",
+     "Kano: basic needs, performance features, delighters.",
+     "Account for dependencies, risk, and cost of delay.",
+     "Frameworks support judgment; they don't replace it.",
+     "Communicate what's not being done and why."
+    ],
+    "example": "Five feature requests scored with RICE; the lowest-effort fix to a checkout bug beat a big redesign because it affected every buyer."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Ties prioritization to goals or strategy",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "goal",
+      "strategy",
+      "objective",
+      "okr"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses a framework: RICE, impact/effort, MoSCoW, Kano",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "rice",
+      "impact",
+      "effort",
+      "moscow",
+      "kano",
+      "reach",
+      "confidence"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Considers dependencies, risk or cost of delay",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "dependenc",
+      "risk",
+      "cost of delay",
+      "urgent"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Uses judgment beyond the formula and data",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "judgment",
+      "judgement",
+      "data",
+      "not a formula",
+      "sanity check"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Communicates trade-offs and what's not done",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "communicat",
+      "stakeholder",
+      "say no",
+      "trade-off",
+      "align"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Prioritizing by who shouted loudest.",
+    "Treating a framework score as the final answer.",
+    "Not telling stakeholders what was dropped."
+   ],
+   "followUps": [
+    "The CEO wants a feature that scores low. What do you do?",
+    "How do you prioritize tech debt against features?",
+    "How do you estimate impact before you've built anything?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You have ten feature requests and capacity for two. How do you decide?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd start from the team's goal this quarter, because requests that don't serve the strategy drop down. Then I'd score the rest with RICE: reach, impact, confidence, divided by effort, estimated with engineering. I'd also look at dependencies, risk and cost of delay, like a contract deadline. The score informs judgment rather than replacing it, so I sanity check the top items against user data. Finally I communicate the decision to stakeholders, including what we're not doing and why, so the trade-off is clear and aligned."
+    },
+    {
+     "id": "q2",
+     "prompt": "A big customer demands a feature that doesn't fit your roadmap. How do you handle it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r5",
+      "r2"
+     ],
+     "referenceAnswer": "I'd understand the underlying problem first, because the request is often one solution to a need we can meet differently. Then I weigh it against our goals: how much revenue is at risk, how many other customers share the need, and the effort and impact compared with planned work. I'd communicate the decision honestly with the customer and internal stakeholders: yes with a date, a smaller alternative, or a clear no with the reasoning."
     }
    ]
   },

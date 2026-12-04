@@ -1,0 +1,67 @@
+id: pm-prioritization-frameworks
+title: Prioritization
+domain: pm-execution
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Prioritization is saying no with reasons. Tie choices to goals, estimate value and cost honestly, use a framework to compare, and communicate the trade-offs."
+  key_points:
+    - "Start from the goal or strategy; work that doesn't serve it drops down."
+    - "RICE: reach × impact × confidence ÷ effort."
+    - "Impact versus effort matrix for quick sorting; MoSCoW for scope."
+    - "Kano: basic needs, performance features, delighters."
+    - "Account for dependencies, risk, and cost of delay."
+    - "Frameworks support judgment; they don't replace it."
+    - "Communicate what's not being done and why."
+  example: "Five feature requests scored with RICE; the lowest-effort fix to a checkout bug beat a big redesign because it affected every buyer."
+
+rubric:
+  - { id: r1, text: "Ties prioritization to goals or strategy", weight: 3, core: true, keywords: ["goal", "strategy", "objective", "okr"] }
+  - { id: r2, text: "Uses a framework: RICE, impact/effort, MoSCoW, Kano", weight: 3, core: true, keywords: ["rice", "impact", "effort", "moscow", "kano", "reach", "confidence"] }
+  - { id: r3, text: "Considers dependencies, risk or cost of delay", weight: 1, keywords: ["dependenc", "risk", "cost of delay", "urgent"] }
+  - { id: r4, text: "Uses judgment beyond the formula and data", weight: 1, keywords: ["judgment", "judgement", "data", "not a formula", "sanity check"] }
+  - { id: r5, text: "Communicates trade-offs and what's not done", weight: 2, keywords: ["communicat", "stakeholder", "say no", "trade-off", "align"] }
+
+common_mistakes:
+  - "Prioritizing by who shouted loudest."
+  - "Treating a framework score as the final answer."
+  - "Not telling stakeholders what was dropped."
+
+follow_ups:
+  - "The CEO wants a feature that scores low. What do you do?"
+  - "How do you prioritize tech debt against features?"
+  - "How do you estimate impact before you've built anything?"
+
+questions:
+  - id: q1
+    prompt: "You have ten feature requests and capacity for two. How do you decide?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd start from the team's goal this quarter, because requests that don't serve the strategy
+      drop down. Then I'd score the rest with RICE: reach, impact, confidence, divided by effort,
+      estimated with engineering. I'd also look at dependencies, risk and cost of delay, like a
+      contract deadline. The score informs judgment rather than replacing it, so I sanity check the
+      top items against user data. Finally I communicate the decision to stakeholders, including
+      what we're not doing and why, so the trade-off is clear and aligned.
+
+  - id: q2
+    prompt: "A big customer demands a feature that doesn't fit your roadmap. How do you handle it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r5, r2]
+    reference_answer: >
+      I'd understand the underlying problem first, because the request is often one solution to a
+      need we can meet differently. Then I weigh it against our goals: how much revenue is at risk,
+      how many other customers share the need, and the effort and impact compared with planned
+      work. I'd communicate the decision honestly with the customer and internal stakeholders: yes
+      with a date, a smaller alternative, or a clear no with the reasoning.
+
+sources:
+  - "Intercom: RICE prioritization — https://www.intercom.com/blog/rice-simple-prioritization-for-product-managers/"
+  - "Marty Cagan, Inspired (2nd ed.) — https://www.svpg.com/inspired-how-to-create-products-customers-love/"
+  - "Atlassian: Prioritization frameworks — https://www.atlassian.com/agile/product-management/prioritization-framework"

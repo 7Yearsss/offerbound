@@ -1,0 +1,68 @@
+id: pm-improve-a-product
+title: "Product improvement: improve X"
+domain: pm-product-sense
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [pm-design-a-product]
+status: draft
+
+card:
+  summary: "Improvement questions test whether you understand an existing product's purpose and users before changing it. Anchor on the mission, find where a key user segment struggles, and propose a focused change you can measure."
+  key_points:
+    - "State the product's mission and how it makes money."
+    - "Pick a goal for the improvement and a user segment."
+    - "Walk the user journey and find the biggest friction point."
+    - "Propose two or three improvements; pick one with a reason."
+    - "Consider effects on other users and the business (two-sided products)."
+    - "Define a success metric and a guardrail."
+  example: "Improve Spotify for commuters: commutes are short and offline; the friction is choosing what to play; a 'commute mix' that downloads automatically before leaving home, measured by commute-time listening minutes."
+
+rubric:
+  - { id: r1, text: "States the product's mission or business model", weight: 2, core: true, keywords: ["mission", "business model", "makes money", "purpose", "revenue"] }
+  - { id: r2, text: "Chooses a goal and a user segment", weight: 3, core: true, keywords: ["segment", "user group", "goal", "focus on"] }
+  - { id: r3, text: "Finds friction in the user journey", weight: 3, core: true, keywords: ["journey", "friction", "pain point", "struggle", "drop off"] }
+  - { id: r4, text: "Proposes and prioritizes improvements", weight: 2, keywords: ["improvement", "propose", "prioritiz", "trade-off", "pick"] }
+  - { id: r5, text: "Defines success and guardrail metrics", weight: 2, keywords: ["metric", "measure", "guardrail", "success"] }
+
+common_mistakes:
+  - "Listing random features without a goal."
+  - "Ignoring why the product exists and how it earns money."
+  - "Forgetting the other side of a marketplace."
+
+follow_ups:
+  - "How would you validate the improvement before building it?"
+  - "What could go wrong for other users?"
+  - "How would you roll it out?"
+
+questions:
+  - id: q1
+    prompt: "How would you improve Google Maps?"
+    difficulty: 2
+    time_sec: 240
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Maps' mission is helping people get around and discover places, and it makes money from local
+      ads. My goal would be engagement for one segment: tourists in a new city. Walking their user
+      journey, they plan a day, navigate on foot, and look for food. The biggest friction is
+      planning: stitching several places into a route takes lots of switching between lists and
+      directions. I'd propose a day planner that orders saved places into a walking route, offline
+      packs for roaming, and better transit explanations, and prioritize the day planner because it
+      fits the mission and leads to local discovery. Success metric: share of tourist sessions
+      using a planned route; guardrail: navigation errors.
+
+  - id: q2
+    prompt: "Our app's onboarding has a 60% drop-off. How would you improve it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      I'd first look at the funnel step by step to find where users drop off, and watch session
+      recordings or talk to users to understand the friction there. Typical causes are asking for
+      too much up front, sign-up before showing value, or permissions prompts too early. I'd propose
+      fixes like showing value first and deferring sign-up, cutting steps, and asking permissions in
+      context, prioritize by the biggest drop, and measure completion with retention as a guardrail.
+
+sources:
+  - "Exponent: How to answer product improvement questions — https://www.tryexponent.com/blog/how-to-answer-product-improvement-questions"
+  - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"
+  - "Reforge: Onboarding — https://www.reforge.com/blog/growth-onboarding"

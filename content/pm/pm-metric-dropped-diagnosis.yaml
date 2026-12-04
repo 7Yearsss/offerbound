@@ -1,0 +1,67 @@
+id: pm-metric-dropped-diagnosis
+title: "Diagnosis: a metric dropped"
+domain: pm-metrics
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [pm-north-star-metrics]
+status: draft
+
+card:
+  summary: "When a metric drops, rule out data problems first, then narrow down: is it sudden or gradual, internal or external, and which segment explains it."
+  key_points:
+    - "Clarify: how is the metric defined, how much did it drop, over what period."
+    - "Check data first: tracking bugs, logging changes, pipeline delays."
+    - "Sudden drop: look for a release, an outage, or an experiment."
+    - "Gradual drop: competition, seasonality, product decay."
+    - "Segment: platform, app version, country, new vs returning users, traffic source."
+    - "Decompose the metric (e.g. users × frequency) to see which part moved."
+    - "Form a hypothesis, confirm with data, propose a fix and a follow-up."
+  example: "Daily orders fell 15% on Tuesday; segmenting showed only Android 8.2 users, released Monday, with a broken payment button."
+
+rubric:
+  - { id: r1, text: "Clarifies the definition, size and time frame of the drop", weight: 2, core: true, keywords: ["clarify", "definition", "how much", "time frame", "period"] }
+  - { id: r2, text: "Rules out data or tracking problems first", weight: 3, core: true, keywords: ["data issue", "tracking", "logging", "instrumentation", "data problem", "pipeline"] }
+  - { id: r3, text: "Separates internal from external causes", weight: 2, keywords: ["internal", "external", "release", "seasonal", "competitor", "outage"] }
+  - { id: r4, text: "Segments the drop by platform, region, cohort", weight: 3, core: true, keywords: ["segment", "platform", "country", "region", "version", "cohort"] }
+  - { id: r5, text: "Forms a hypothesis and proposes a fix", weight: 1, keywords: ["hypothes", "fix", "root cause", "confirm"] }
+
+common_mistakes:
+  - "Jumping to a cause without checking the data."
+  - "Not segmenting."
+  - "Listing twenty possible causes without narrowing."
+
+follow_ups:
+  - "The drop is only in one country. What next?"
+  - "How would you tell seasonality from a real decline?"
+  - "What would you set up so you catch this faster next time?"
+
+questions:
+  - id: q1
+    prompt: "Weekly active users dropped 10% last week. How do you investigate?"
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I'd clarify the definition of active, how much it dropped and over what time frame,
+      sudden or gradual. Then I'd rule out a data issue: a tracking change, broken logging, or a
+      pipeline delay. If the data is right, I'd check internal causes like a release, an
+      experiment or an outage, and external ones like a holiday, seasonal patterns or a competitor
+      launch. Then I segment: platform, app version, country, new versus returning users, and
+      acquisition channel, to find where the drop concentrates. That gives a hypothesis to confirm
+      with data, then a fix and an alert so we catch it faster.
+
+  - id: q2
+    prompt: "Sign-ups dropped 30% overnight. What's the first thing you check?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      A sudden overnight drop is usually a data problem or a release. I'd first check tracking and
+      logging, whether the sign-up event still fires correctly. Then I'd look at what changed: a
+      release, a config change, or an outage at a login provider. Segmenting by platform and
+      version usually shows it right away.
+
+sources:
+  - "Exponent: How to answer root cause analysis questions — https://www.tryexponent.com/blog/root-cause-analysis-interview-questions"
+  - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"
+  - "Mixpanel: Product analytics guide — https://mixpanel.com/blog/product-analytics/"

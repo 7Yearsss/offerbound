@@ -1,0 +1,67 @@
+id: pm-ab-testing
+title: A/B testing
+domain: pm-metrics
+level: [mid, senior]
+importance: 3
+prerequisites: [pm-north-star-metrics]
+status: draft
+
+card:
+  summary: "An A/B test randomly splits users to measure a change's causal effect. Decide the metric, size and duration up front, then read the result without peeking or cherry-picking."
+  key_points:
+    - "Hypothesis: the change, the expected effect, and why."
+    - "One primary metric decided in advance, plus guardrails."
+    - "Randomize by user, not session, and check the split is balanced."
+    - "Sample size from baseline rate, minimum detectable effect and statistical power."
+    - "Run full weeks; don't stop early when it looks significant (peeking)."
+    - "Statistical significance isn't practical significance; look at the effect size."
+    - "Watch for novelty effects, network effects and many-metric false positives."
+  example: "A new checkout button needed 40,000 users per arm to detect a 2% lift; the test ran two full weeks and showed +1.8% with a confidence interval crossing zero, so it wasn't shipped."
+
+rubric:
+  - { id: r1, text: "States a hypothesis and a primary metric up front", weight: 3, core: true, keywords: ["hypothes", "primary metric", "in advance", "up front"] }
+  - { id: r2, text: "Randomizes users into control and treatment", weight: 2, core: true, keywords: ["random", "control", "treatment", "split"] }
+  - { id: r3, text: "Calculates sample size and duration", weight: 3, core: true, keywords: ["sample size", "power", "minimum detectable", "duration", "full week"] }
+  - { id: r4, text: "Avoids peeking and interprets significance correctly", weight: 2, keywords: ["peek", "significan", "p-value", "confidence interval", "effect size"] }
+  - { id: r5, text: "Adds guardrails or names pitfalls: novelty, network effects", weight: 1, keywords: ["guardrail", "novelty", "network effect", "false positive"] }
+
+common_mistakes:
+  - "Stopping the test the day it turns significant."
+  - "Choosing the metric after seeing results."
+  - "Testing on a sample too small to detect anything."
+
+follow_ups:
+  - "The test is significant on one metric out of twenty. Do you ship?"
+  - "How do you test a feature with network effects, like messaging?"
+  - "The test won but long-term retention dropped. What happened?"
+
+questions:
+  - id: q1
+    prompt: "How would you design an A/B test for a new checkout flow?"
+    difficulty: 2
+    time_sec: 210
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd write a hypothesis: the new flow reduces steps, so conversion rises. The primary metric,
+      decided in advance, is checkout conversion, with guardrails like refunds and support contacts.
+      Users are randomly split into control and treatment by user ID, and I check the split is
+      balanced. I calculate the sample size from the baseline conversion, the minimum detectable
+      effect and the power I want, which sets the duration, in full weeks to cover weekly cycles. I
+      don't peek and stop early. At the end I look at the confidence interval and effect size, not
+      only significance, and watch for novelty effects.
+
+  - id: q2
+    prompt: "Your test shows a significant lift after two days. Can you ship?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r3]
+    reference_answer: >
+      Not yet. Stopping as soon as it looks significant is peeking, which inflates false
+      positives. The duration should come from the sample size calculated up front, and run full
+      weeks to cover weekday and weekend behavior. Early lifts are also often novelty effects. I'd
+      let it finish and then check the effect size and confidence interval.
+
+sources:
+  - "Kohavi, Tang & Xu, Trustworthy Online Controlled Experiments (2020) — https://experimentguide.com/"
+  - "Evan Miller: How Not To Run an A/B Test — https://www.evanmiller.org/how-not-to-run-an-ab-test.html"
+  - "Optimizely: Sample size calculator — https://www.optimizely.com/sample-size-calculator/"

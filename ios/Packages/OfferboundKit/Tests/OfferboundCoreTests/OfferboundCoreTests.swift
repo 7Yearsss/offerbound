@@ -402,8 +402,9 @@ final class TrackOutlineTests: XCTestCase {
         XCTAssertTrue(library.hasContent("ai-engineer"))
         XCTAssertTrue(library.hasContent("frontend"))
         XCTAssertTrue(library.hasContent("ios"))
-        XCTAssertNotNil(library.track("pm"))
-        XCTAssertFalse(library.hasContent("pm"))
+        XCTAssertTrue(library.hasContent("pm"))
+        XCTAssertNotNil(library.track("data"))
+        XCTAssertFalse(library.hasContent("data"))
         XCTAssertFalse(library.hasContent("nope"))
     }
 }
