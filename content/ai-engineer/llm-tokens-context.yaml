@@ -1,0 +1,72 @@
+id: llm-tokens-context
+title: Tokens and context windows
+domain: llm-foundations
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Models read and write tokens, not words. The context window caps prompt plus output, and both cost and latency grow with token count."
+  key_points:
+    - "A token is a piece of text from the tokenizer; in English roughly four characters or three quarters of a word, more for code and many other languages."
+    - "The context window limits input and output tokens together; anything outside it doesn't exist for the model."
+    - "Pricing is per input and output token; output tokens are slower and usually cost more."
+    - "Latency: time to first token grows with prompt length; total time grows with output length."
+    - "Long contexts don't guarantee use: models can miss facts in the middle of very long prompts."
+    - "Managing context: retrieve only what's relevant, summarise old conversation turns, trim tool outputs."
+    - "Prompt caching reuses a fixed prefix (system prompt, documents) to cut cost and latency."
+  example: "A support bot sends the whole 80-page manual with every question: slow, expensive, and the answer still misses details. Retrieving the three relevant sections makes it faster, cheaper and more accurate."
+
+rubric:
+  - { id: r1, text: "Explains what tokens are and that token counts differ from word counts", weight: 2, core: true, keywords: ["token", "tokenizer", "subword", "four characters", "pieces of words"] }
+  - { id: r2, text: "Explains the context window as a shared limit on input and output", weight: 3, core: true, keywords: ["context window", "context length", "input and output", "limit", "doesn't fit"] }
+  - { id: r3, text: "Connects tokens to cost and latency (input vs output, time to first token)", weight: 2, core: true, keywords: ["cost", "price", "latency", "time to first token", "output tokens", "per token"] }
+  - { id: r4, text: "Manages long context: retrieval, summarising history, trimming, prompt caching", weight: 2, keywords: ["summarize", "summarise", "retrieval", "trim", "truncate", "prompt caching", "sliding window"] }
+  - { id: r5, text: "Notes that long context isn't always used well (lost in the middle)", weight: 1, keywords: ["lost in the middle", "middle", "ignores", "attention", "degrades"] }
+
+common_mistakes:
+  - "Treating tokens as words when estimating cost."
+  - "Stuffing everything into a large context window instead of retrieving what matters."
+  - "Forgetting to leave room for the output."
+
+follow_ups:
+  - "A chat conversation gets too long for the context window. What do you do?"
+  - "Why does a longer prompt make the first token slower?"
+  - "How does prompt caching save money?"
+
+questions:
+  - id: q1
+    prompt: "Our chatbot gets slow and expensive in long conversations and eventually errors out. Why, and what would you do?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Every turn we resend the whole conversation, so the prompt grows each time. Cost is per
+      token, so each message costs more than the last, and a longer prompt means a longer time to
+      first token. Eventually input plus the room needed for output exceeds the context window
+      and the API errors. I'd manage the context: keep the system prompt and the last few turns
+      verbatim, summarise older turns into a short running summary, and trim large tool outputs.
+      If the bot needs facts from documents, retrieve the relevant pieces instead of keeping
+      everything in the history. And I'd use prompt caching for the fixed prefix, which cuts cost
+      and latency for the part that doesn't change.
+
+  - id: q2
+    prompt: "What's a token, and why should an engineer care?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r3, r2]
+    reference_answer: >
+      A token is the unit the model reads and writes, produced by a tokenizer that splits text
+      into subword pieces. In English a token is about four characters, but code, numbers and
+      many other languages take more tokens per word. It matters because everything is measured
+      in tokens: the context window limits input and output tokens together, pricing is per
+      input and output token, with output usually more expensive, and latency grows with tokens,
+      the prompt length affects time to first token and the output length affects total time.
+      So estimating and controlling token counts is how you control cost, speed and whether a
+      request fits at all.
+
+sources:
+  - "OpenAI: What are tokens and how to count them — https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them"
+  - "Anthropic documentation: Context windows — https://docs.anthropic.com/en/docs/build-with-claude/context-windows"
+  - "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023) — https://arxiv.org/abs/2307.03172"

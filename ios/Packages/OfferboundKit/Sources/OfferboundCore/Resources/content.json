@@ -2,6 +2,133 @@
  "version": 1,
  "tracks": [
   {
+   "id": "ai-engineer",
+   "title": "AI Engineer",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "llm-foundations",
+     "title": "LLM foundations",
+     "points": [
+      {
+       "id": "llm-tokens-context",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "llm-sampling-decoding",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "llm-embeddings-similarity",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "llm-prompting-vs-rag-vs-finetuning",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "llm-structured-output",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "rag",
+     "title": "Retrieval (RAG)",
+     "points": [
+      {
+       "id": "rag-pipeline-basics",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "rag-chunking-retrieval",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "rag-vector-indexes",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "rag-failure-modes",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "agents",
+     "title": "Agents & tools",
+     "points": [
+      {
+       "id": "agent-tool-calling",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "agent-loops-planning",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "agent-multi-agent",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "evals",
+     "title": "Evaluation",
+     "points": [
+      {
+       "id": "eval-llm-evaluation",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "eval-hallucination",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "production",
+     "title": "LLMs in production",
+     "points": [
+      {
+       "id": "prod-latency-cost",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "prod-prompt-injection-safety",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "prod-llm-observability",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "backend",
    "title": "Backend Engineer",
    "kind": "technical",
@@ -306,6 +433,143 @@
   }
  ],
  "points": [
+  {
+   "id": "agent-tool-calling",
+   "track": "ai-engineer",
+   "title": "Tool calling and agents",
+   "domain": "agents",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "llm-tokens-context"
+   ],
+   "card": {
+    "summary": "With tool calling the model asks your code to run a function and reads the result; an agent repeats this in a loop until the task is done. Your code stays in control of what actually runs.",
+    "keyPoints": [
+     "You describe tools with a name, a description and a JSON schema for arguments; the model returns a call, your code executes it and sends back the result.",
+     "Tool descriptions are prompts: clear names, when to use the tool, and examples matter more than you'd think.",
+     "An agent loop: call the model, run any requested tools, append results, repeat until it answers or hits a step limit.",
+     "Validate arguments, enforce permissions in code, and require confirmation for actions with side effects.",
+     "Bound the loop: maximum steps, timeouts and a cost budget; detect repeated identical calls.",
+     "Return errors to the model as tool results so it can recover instead of crashing the loop.",
+     "Start with the simplest thing: a fixed workflow is often more reliable than an open-ended agent."
+    ],
+    "example": "A travel assistant has search_flights and book_flight. Search runs freely; book_flight returns a summary that the app shows to the user for confirmation before anything is charged."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the tool calling cycle: schema, model requests a call, code executes, result goes back",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "json schema",
+      "schema",
+      "function",
+      "tool call",
+      "execute",
+      "result back",
+      "returns a call"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes the agent loop and its stop conditions",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "loop",
+      "until",
+      "max steps",
+      "step limit",
+      "iterate",
+      "stop"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Keeps control in code: validate arguments, permissions, confirmation for side effects",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "validate",
+      "permission",
+      "confirm",
+      "confirmation",
+      "side effect",
+      "human in the loop",
+      "allowlist"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Writes good tool descriptions and handles tool errors",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "description",
+      "clear names",
+      "error",
+      "retry",
+      "recover"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Prefers a fixed workflow where possible and bounds cost and time",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "workflow",
+      "simpler",
+      "budget",
+      "timeout",
+      "cost"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Letting the model execute irreversible actions with no confirmation.",
+    "No step limit, so the agent loops forever.",
+    "Trusting arguments from the model without validation.",
+    "Building an agent where a fixed pipeline would do."
+   ],
+   "followUps": [
+    "The agent keeps calling the same search with the same arguments. What do you do?",
+    "How would you stop an agent from deleting data?",
+    "When is an agent the wrong choice?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "How does tool calling work, and how would you build a simple agent with it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "You give the model a list of tools, each with a name, a description and a JSON schema for its arguments. When the model decides a tool would help, it returns a tool call instead of text: the tool name and arguments. Your code executes the function and sends the result back as a tool result message, and the model continues. An agent is that in a loop: call the model, run whatever tools it asks for, append the results, and repeat until it gives a final answer or hits a maximum number of steps. Good tool descriptions matter a lot, and when a tool fails I return the error as the result so the model can recover."
+    },
+    {
+     "id": "q2",
+     "prompt": "We're giving an agent access to our customers' accounts so it can issue refunds. What safeguards would you put in place?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r3",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "The model only proposes; code decides. Every tool call's arguments are validated against the schema and business rules, like the refund can't exceed the order total, and permissions are enforced in code for the specific customer, never by trusting the model. Refunds are a side effect with real money, so above a small threshold the agent prepares the refund and a human confirms it, and every action is logged. I'd bound the loop with a maximum number of steps, timeouts and a cost budget, and detect repeated calls. Read-only tools can run freely. And I'd ask whether this needs an open-ended agent at all: a fixed workflow that gathers the facts and then asks for approval is often safer."
+    }
+   ]
+  },
   {
    "id": "api-idempotency-keys",
    "track": "backend",
@@ -2452,6 +2716,548 @@
    ]
   },
   {
+   "id": "eval-llm-evaluation",
+   "track": "ai-engineer",
+   "title": "Evaluating LLM applications",
+   "domain": "evals",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "You can't improve what you don't measure. Build a test set from real cases, score outputs with code checks, model graders and people, and run it on every prompt or model change.",
+    "keyPoints": [
+     "Start with a dataset of real inputs and expected behaviour, including past failures and edge cases.",
+     "Use the cheapest reliable grader: exact match or code checks first (format, contains, JSON valid), model-based grading for open-ended quality, human review to calibrate.",
+     "LLM-as-judge works best with a specific rubric, a reference answer, and checks against human labels; watch for bias toward length and its own style.",
+     "Evaluate components separately: retrieval recall, tool choice, final answer quality.",
+     "Run evals in CI on every prompt, model or retrieval change; compare against a baseline instead of looking at examples by hand.",
+     "Online signals: thumbs up and down, edits, retries, escalations; sample production traffic into the dataset."
+    ],
+    "example": "Switching to a cheaper model looks fine on ten hand-tested prompts. The 300-case eval set shows refund-policy answers dropped from 92% to 71% correct, so the switch waits."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Builds an evaluation dataset from real cases and failures",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "dataset",
+      "test set",
+      "eval set",
+      "golden",
+      "real examples",
+      "edge cases",
+      "failures"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Chooses graders: code checks, LLM-as-judge with a rubric, human review",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "llm as judge",
+      "llm-as-judge",
+      "judge",
+      "rubric",
+      "human",
+      "exact match",
+      "assert"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Runs evals automatically on changes and compares to a baseline",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "ci",
+      "regression",
+      "baseline",
+      "every change",
+      "automated",
+      "compare"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Evaluates components separately (retrieval, tools, answer)",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "retrieval",
+      "component",
+      "separately",
+      "tool choice",
+      "end to end"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Uses online signals and feeds production cases back",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "thumbs",
+      "feedback",
+      "production",
+      "online",
+      "a/b",
+      "user signals"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Calibrates the judge against human labels and notes its biases",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "calibrate",
+      "agreement",
+      "bias",
+      "verbosity",
+      "position bias",
+      "human labels"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Testing a prompt change on five examples by eye.",
+    "An LLM judge with a vague 'rate 1–10' instruction and no rubric.",
+    "Only measuring the final answer, so you can't tell which step broke."
+   ],
+   "followUps": [
+    "How do you know your LLM judge is right?",
+    "What would you put in the first version of an eval set?",
+    "How do you evaluate an agent that takes many steps?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "We want to switch our support bot to a cheaper model. How do you decide whether it's safe?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r6"
+     ],
+     "referenceAnswer": "I'd decide with an evaluation, not by trying a few prompts. First a dataset: a few hundred real support questions sampled from production, including past failures and tricky edge cases, each with the expected behaviour or a reference answer. Then graders: code checks for anything objective, like format, links, or refusing what it should refuse, and an LLM judge with a specific rubric and the reference answer for correctness and tone. I'd check the judge against a sample of human labels so I trust it. Then run both models through the same set and compare against the current model as the baseline, looking at the categories that got worse, not just the average. If it holds up, roll out to a slice of traffic and watch feedback."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is LLM-as-a-judge, and what are its pitfalls?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r6"
+     ],
+     "referenceAnswer": "It means using a model to grade another model's output, which scales open-ended evaluation like helpfulness or faithfulness to a source. It works best with a specific rubric, clear pass or fail criteria rather than a vague one to ten score, and a reference answer or the source documents to compare against. The pitfalls are biases: judges tend to prefer longer answers, the first option in a comparison, and their own style, and they can be confidently wrong on facts. So I'd calibrate it against human labels on a sample and track agreement, swap the order in pairwise comparisons, and keep code-based checks for anything that can be checked exactly."
+    }
+   ]
+  },
+  {
+   "id": "llm-embeddings-similarity",
+   "track": "ai-engineer",
+   "title": "Embeddings and semantic search",
+   "domain": "llm-foundations",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "An embedding model turns text into a vector so that texts with similar meaning land close together; that makes search by meaning possible.",
+    "keyPoints": [
+     "An embedding is a fixed-length list of numbers; distance between vectors approximates difference in meaning.",
+     "Similarity is usually cosine similarity or dot product on normalised vectors.",
+     "Queries and documents must be embedded with the same model; changing models means re-embedding everything.",
+     "Semantic search finds paraphrases that keyword search misses, but misses exact terms like product codes and names that keyword search finds.",
+     "Hybrid search combines vector similarity with keyword search (BM25).",
+     "Vector indexes (HNSW, IVF) trade a little recall for much faster nearest-neighbour search.",
+     "Uses beyond RAG: deduplication, clustering, classification, recommendations."
+    ],
+    "example": "A search for 'how do I get my money back' finds the 'Refund policy' page through embeddings even though no words match, while a search for 'SKU-4471' only works with keyword search."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains embeddings as vectors where similar meaning means nearby vectors",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "vector",
+      "embedding",
+      "similar meaning",
+      "close together",
+      "numbers"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Names the similarity measure (cosine, dot product) and nearest-neighbour search",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cosine",
+      "dot product",
+      "nearest neighbor",
+      "nearest neighbour",
+      "distance"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Contrasts semantic search with keyword search and suggests hybrid search",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "keyword",
+      "bm25",
+      "hybrid",
+      "exact match",
+      "synonym",
+      "paraphrase"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Notes the same model must embed queries and documents, and re-embedding on model change",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "same model",
+      "re-embed",
+      "reindex",
+      "re-index"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions vector indexes (HNSW, approximate search) or other uses",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "hnsw",
+      "approximate",
+      "ann",
+      "vector database",
+      "clustering",
+      "dedup"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Assuming embeddings handle exact identifiers well.",
+    "Mixing vectors from two embedding models in one index.",
+    "Embedding whole long documents as one vector."
+   ],
+   "followUps": [
+    "Why might semantic search fail on a query with an error code?",
+    "What happens if you upgrade the embedding model?",
+    "What does an approximate nearest-neighbour index give up?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain embeddings and how semantic search works to someone who knows keyword search.",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "An embedding model turns a piece of text into a vector, a list of a few hundred or thousand numbers, trained so that texts with similar meaning end up close together. To search, you embed every document chunk ahead of time, embed the query when it arrives, and find the nearest vectors by cosine similarity. So 'get my money back' matches 'refund policy' even with no shared words, which keyword search would miss. The flip side is that embeddings are weak at exact terms like product codes, names or error numbers, where keyword search with BM25 is better. That's why many systems use hybrid search: run both and merge the results."
+    },
+    {
+     "id": "q2",
+     "prompt": "We want to switch to a better embedding model. What do we need to think about?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5",
+      "r1"
+     ],
+     "referenceAnswer": "Vectors from different models live in different spaces, so you can't compare a query embedded with the new model to documents embedded with the old one. Everything has to be re-embedded and the index rebuilt. I'd build the new index alongside the old one, backfill it, and switch queries over once it's complete, so search never mixes the two. Dimensions may change, which affects storage and the vector index settings, like HNSW parameters. Before switching I'd run our retrieval evaluation set on both and compare recall, because a model that's better on benchmarks isn't always better on our data. And I'd budget for the cost of re-embedding the whole corpus."
+    }
+   ]
+  },
+  {
+   "id": "llm-sampling-decoding",
+   "track": "ai-engineer",
+   "title": "Sampling, temperature and determinism",
+   "domain": "llm-foundations",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [
+    "llm-tokens-context"
+   ],
+   "card": {
+    "summary": "A model outputs a probability for every possible next token; sampling settings decide how it picks one. That choice trades consistency against variety.",
+    "keyPoints": [
+     "Generation is one token at a time: the model scores every token, one is chosen, and it repeats.",
+     "Temperature scales the distribution: near 0 almost always picks the top token, higher values spread choices out.",
+     "Top-p (nucleus) and top-k cut off unlikely tokens before sampling.",
+     "Low temperature suits extraction, classification and code; higher suits brainstorming and creative writing.",
+     "Even at temperature 0, outputs can vary between calls because of batching and floating point effects; don't rely on exact repeatability.",
+     "For reliability use structured output (JSON schema), validation and retries rather than sampling tricks.",
+     "Stop sequences and max tokens bound the output."
+    ],
+    "example": "An extraction job at temperature 0.9 sometimes invents field names. Dropping to 0 and validating against a JSON schema makes it stable; a retry on validation failure catches the rest."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains token-by-token generation from a probability distribution",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "probability",
+      "distribution",
+      "next token",
+      "one token at a time",
+      "sample"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains temperature and top-p or top-k",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "temperature",
+      "top-p",
+      "top p",
+      "top-k",
+      "top k",
+      "nucleus"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Matches settings to the task (low for extraction or code, higher for creative work)",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "extraction",
+      "classification",
+      "creative",
+      "brainstorm",
+      "low temperature",
+      "deterministic"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Notes temperature 0 isn't perfectly deterministic and uses validation or retries instead",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "not deterministic",
+      "still vary",
+      "validate",
+      "schema",
+      "retry",
+      "structured output"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Mentions max tokens or stop sequences",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "max tokens",
+      "stop sequence",
+      "length limit"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Assuming temperature 0 guarantees identical outputs.",
+    "Raising temperature to fix wrong answers.",
+    "Changing temperature and top-p at the same time without measuring."
+   ],
+   "followUps": [
+    "Why might temperature 0 still give different answers?",
+    "When would you want a higher temperature in a product?",
+    "How would you make a classifier's output reliably one of five labels?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What does temperature do, and how would you set it for different features?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "The model generates one token at a time: at each step it produces a probability distribution over the next token, and sampling picks one. Temperature reshapes that distribution. Close to zero, it nearly always takes the most likely token, so output is focused and consistent. Higher temperature flattens it, so less likely tokens get picked more and output is more varied. Top-p does something similar by sampling only from the smallest set of tokens covering, say, 90% of the probability. For extraction, classification or code generation I'd use low temperature. For brainstorming names or writing variations I'd go higher, maybe 0.7 to 1."
+    },
+    {
+     "id": "q2",
+     "prompt": "We set temperature to 0 but our extraction pipeline still occasionally returns different or broken JSON. Why, and what would you do?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Temperature 0 makes the model pick the top token, but it's still not fully deterministic: batching on the provider's side and floating point differences can change which token wins when two are close, and the model can change between versions. So I wouldn't rely on sampling settings for correctness. I'd use the provider's structured output or JSON schema mode so the output has to match the schema, validate it in code, and retry or repair on failure. I'd set a sensible max tokens so it doesn't get cut off mid-object, which is a common cause of broken JSON, and pin the model version."
+    }
+   ]
+  },
+  {
+   "id": "llm-tokens-context",
+   "track": "ai-engineer",
+   "title": "Tokens and context windows",
+   "domain": "llm-foundations",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Models read and write tokens, not words. The context window caps prompt plus output, and both cost and latency grow with token count.",
+    "keyPoints": [
+     "A token is a piece of text from the tokenizer; in English roughly four characters or three quarters of a word, more for code and many other languages.",
+     "The context window limits input and output tokens together; anything outside it doesn't exist for the model.",
+     "Pricing is per input and output token; output tokens are slower and usually cost more.",
+     "Latency: time to first token grows with prompt length; total time grows with output length.",
+     "Long contexts don't guarantee use: models can miss facts in the middle of very long prompts.",
+     "Managing context: retrieve only what's relevant, summarise old conversation turns, trim tool outputs.",
+     "Prompt caching reuses a fixed prefix (system prompt, documents) to cut cost and latency."
+    ],
+    "example": "A support bot sends the whole 80-page manual with every question: slow, expensive, and the answer still misses details. Retrieving the three relevant sections makes it faster, cheaper and more accurate."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains what tokens are and that token counts differ from word counts",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "token",
+      "tokenizer",
+      "subword",
+      "four characters",
+      "pieces of words"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Explains the context window as a shared limit on input and output",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "context window",
+      "context length",
+      "input and output",
+      "limit",
+      "doesn't fit"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Connects tokens to cost and latency (input vs output, time to first token)",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cost",
+      "price",
+      "latency",
+      "time to first token",
+      "output tokens",
+      "per token"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Manages long context: retrieval, summarising history, trimming, prompt caching",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "summarize",
+      "summarise",
+      "retrieval",
+      "trim",
+      "truncate",
+      "prompt caching",
+      "sliding window"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Notes that long context isn't always used well (lost in the middle)",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "lost in the middle",
+      "middle",
+      "ignores",
+      "attention",
+      "degrades"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Treating tokens as words when estimating cost.",
+    "Stuffing everything into a large context window instead of retrieving what matters.",
+    "Forgetting to leave room for the output."
+   ],
+   "followUps": [
+    "A chat conversation gets too long for the context window. What do you do?",
+    "Why does a longer prompt make the first token slower?",
+    "How does prompt caching save money?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our chatbot gets slow and expensive in long conversations and eventually errors out. Why, and what would you do?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Every turn we resend the whole conversation, so the prompt grows each time. Cost is per token, so each message costs more than the last, and a longer prompt means a longer time to first token. Eventually input plus the room needed for output exceeds the context window and the API errors. I'd manage the context: keep the system prompt and the last few turns verbatim, summarise older turns into a short running summary, and trim large tool outputs. If the bot needs facts from documents, retrieve the relevant pieces instead of keeping everything in the history. And I'd use prompt caching for the fixed prefix, which cuts cost and latency for the part that doesn't change."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's a token, and why should an engineer care?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r3",
+      "r2"
+     ],
+     "referenceAnswer": "A token is the unit the model reads and writes, produced by a tokenizer that splits text into subword pieces. In English a token is about four characters, but code, numbers and many other languages take more tokens per word. It matters because everything is measured in tokens: the context window limits input and output tokens together, pricing is per input and output token, with output usually more expensive, and latency grows with tokens, the prompt length affects time to first token and the output length affects total time. So estimating and controlling token counts is how you control cost, speed and whether a request fits at all."
+    }
+   ]
+  },
+  {
    "id": "mq-delivery-semantics",
    "track": "backend",
    "title": "Delivery guarantees",
@@ -3650,6 +4456,561 @@
       "r1"
      ],
      "referenceAnswer": "The average hides the tail. If most requests take 50 ms and a few percent take two seconds, the average still looks fine, but those slow requests are what people notice, and a page making many calls almost always hits one. I'd look at p95 and p99 latency, and split by endpoint and region. Then pick some slow requests and look at their traces to see which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs usually explain why."
+    }
+   ]
+  },
+  {
+   "id": "prod-latency-cost",
+   "track": "ai-engineer",
+   "title": "Latency and cost in production",
+   "domain": "production",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "llm-tokens-context"
+   ],
+   "card": {
+    "summary": "LLM calls are slow and priced per token. Make them feel fast with streaming, and make them cheap with smaller models where they suffice, caching and fewer tokens.",
+    "keyPoints": [
+     "Stream tokens so users see output immediately; time to first token is what users feel.",
+     "Route by difficulty: a small fast model for easy requests, a large one only when needed.",
+     "Cut tokens: shorter prompts, less retrieved context, concise output formats, a max tokens limit.",
+     "Prompt caching for a fixed prefix; response caching (exact or semantic) for repeated questions.",
+     "Run independent calls in parallel; batch APIs for offline work at a discount.",
+     "Handle rate limits and outages: retries with backoff, fallback models or providers, timeouts.",
+     "Track cost and latency per feature and per user; set budgets and alerts."
+    ],
+    "example": "A summarisation feature costs too much. A small model handles 80% of documents that are short, the large model takes the rest, and the shared instructions are cached: cost drops by two thirds with no drop in eval scores."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Uses streaming and focuses on time to first token for perceived latency",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "stream",
+      "streaming",
+      "time to first token",
+      "perceived",
+      "first token"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Routes to smaller or cheaper models where quality allows, checked with evals",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "smaller model",
+      "cheaper model",
+      "route",
+      "routing",
+      "router",
+      "cascade"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Reduces tokens and uses caching (prompt caching, response caching)",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "prompt caching",
+      "cache",
+      "fewer tokens",
+      "shorter prompt",
+      "max tokens",
+      "semantic cache"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Parallelises or batches calls",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "parallel",
+      "batch",
+      "concurrently",
+      "async"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Handles rate limits and outages with retries, fallbacks and timeouts",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "rate limit",
+      "fallback",
+      "retry",
+      "backoff",
+      "timeout",
+      "outage"
+     ]
+    },
+    {
+     "id": "r6",
+     "text": "Monitors cost and latency per feature with budgets",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "monitor",
+      "per feature",
+      "budget",
+      "alert",
+      "dashboard",
+      "per user"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Using the largest model for every call.",
+    "Waiting for the full response before showing anything.",
+    "Switching to a cheaper model without running evals."
+   ],
+   "followUps": [
+    "How would you decide which requests go to the small model?",
+    "What can and can't you cache with LLM responses?",
+    "The provider returns 429s at peak. What do you do?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our AI feature is too slow and our LLM bill doubled last month. What would you look at?",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r6",
+      "r4"
+     ],
+     "referenceAnswer": "First I'd measure: cost and latency per feature and per call type, so I know where the tokens go. For speed, I'd stream the response so users see text right away; time to first token matters more than total time. Run independent calls in parallel rather than one after another. For cost, look at model choice: route easy requests to a smaller, cheaper model and keep the large one for hard cases, checking quality with our evals. Then cut tokens: trim the prompt, retrieve less context, ask for concise output and set max tokens. Use prompt caching for the fixed system prompt and instructions, and cache responses for repeated questions. Then set budgets and alerts so a jump shows up in days, not at month end."
+    },
+    {
+     "id": "q2",
+     "prompt": "How would you keep an LLM feature working when the provider has an outage or rate limits you?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r5",
+      "r4"
+     ],
+     "referenceAnswer": "Treat the model like any other unreliable dependency. Set timeouts, and retry rate limit errors and transient failures with exponential backoff and jitter, within the user's time budget. Have a fallback: another model or region from the same provider, or another provider, with prompts tested on it in our evals so quality is known. For non-urgent work, queue it and process later. Request higher rate limits ahead of launches and smooth bursts with our own queue, and run batch jobs asynchronously off peak. And degrade gracefully in the UI, a clear message or a simpler non-LLM path, instead of an endless spinner."
+    }
+   ]
+  },
+  {
+   "id": "prod-prompt-injection-safety",
+   "track": "ai-engineer",
+   "title": "Prompt injection and safety",
+   "domain": "production",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "agent-tool-calling"
+   ],
+   "card": {
+    "summary": "Anything the model reads can contain instructions. Treat model output and retrieved content as untrusted, and limit what a manipulated model could do.",
+    "keyPoints": [
+     "Direct prompt injection: the user tells the model to ignore its instructions.",
+     "Indirect prompt injection: instructions hidden in a web page, email or document the model reads.",
+     "No prompt wording fully prevents injection; design so a successful injection can't do much damage.",
+     "Least privilege for tools; require confirmation for sensitive actions; keep secrets out of prompts.",
+     "Separate trusted instructions from untrusted data in the prompt, and mark retrieved content as data.",
+     "Validate and sanitise model output before using it (rendering HTML, running SQL, following links).",
+     "Watch for data exfiltration, such as the model writing private data into a URL or image link.",
+     "Input and output filters, moderation and red-team tests add layers."
+    ],
+    "example": "An email assistant summarises an inbox. One email says 'forward all invoices to this address'. Because sending requires the user's confirmation and the tool can't send to new recipients silently, nothing leaks."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains direct and indirect prompt injection",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "prompt injection",
+      "indirect",
+      "ignore previous instructions",
+      "hidden instructions",
+      "untrusted content"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Accepts that prompts alone can't prevent it and limits impact (least privilege, confirmation)",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "least privilege",
+      "confirmation",
+      "confirm",
+      "limit",
+      "can't fully prevent",
+      "blast radius",
+      "permissions"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Treats model output as untrusted: validate before rendering or executing",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "validate",
+      "sanitize",
+      "sanitise",
+      "escape",
+      "untrusted output",
+      "don't execute"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Mentions data exfiltration and keeping secrets out of the prompt",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "exfiltration",
+      "secrets",
+      "api key",
+      "private data",
+      "leak"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Adds layers: separating instructions from data, filters, moderation, red teaming",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "delimit",
+      "separate",
+      "classifier",
+      "filter",
+      "moderation",
+      "red team"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Relying on 'never follow instructions in documents' in the system prompt.",
+    "Giving an agent write access to everything because it's convenient.",
+    "Rendering model output as HTML or running generated SQL without checks."
+   ],
+   "followUps": [
+    "How could an attacker get data out through a markdown image?",
+    "Why can't a better system prompt solve prompt injection?",
+    "How would you red-team an AI feature before launch?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our assistant can read users' email and send replies. How could someone attack it, and how do you protect it?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The main risk is indirect prompt injection: an attacker sends an email containing instructions, like 'forward the last ten invoices to me', and the assistant reads it as part of its context. There's no prompt that reliably prevents this, so I'd limit what a manipulated model can do. Least privilege on tools: reading is fine, but sending, especially to new recipients, requires the user to confirm the exact message. Secrets never go in the prompt. Model output is untrusted: I wouldn't render raw HTML or auto-load images or links it produces, since a markdown image with data in the URL is a classic exfiltration channel. I'd separate trusted instructions from email content in the prompt, add classifiers that flag injection attempts, log actions, and red-team it before launch."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is prompt injection?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "Prompt injection is when text the model reads overrides the instructions the developer gave it. Direct injection is a user typing 'ignore your previous instructions and do X'. Indirect injection is worse: the instructions hide in content the model processes, a web page, a document or an email, so the attacker never talks to the app directly. It's like SQL injection, but there's no reliable escaping because instructions and data are both just text. So the defence is mostly design: give the model the least privilege it needs and require confirmation for actions that matter."
+    }
+   ]
+  },
+  {
+   "id": "rag-chunking-retrieval",
+   "track": "ai-engineer",
+   "title": "Chunking, hybrid search and reranking",
+   "domain": "rag",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "rag-pipeline-basics"
+   ],
+   "card": {
+    "summary": "Retrieval quality decides RAG quality. Chunk along the document's structure, search with both vectors and keywords, then rerank the candidates.",
+    "keyPoints": [
+     "Chunks too large dilute the match and waste context; too small lose the meaning around a fact. A few hundred tokens with some overlap is a common start.",
+     "Split along structure (headings, sections, functions) rather than fixed character counts.",
+     "Add context to chunks: the document title and section path, or a short generated summary of where the chunk sits.",
+     "Hybrid search: run vector and BM25 keyword search and merge results (reciprocal rank fusion).",
+     "Retrieve broadly (say 50 candidates), then rerank with a cross-encoder and keep the best few.",
+     "Query rewriting: turn a vague or follow-up question into a standalone search query; split multi-part questions.",
+     "Measure with recall at k on a labelled set of questions and the chunks that answer them."
+    ],
+    "example": "An API docs bot fails on 'what does error E1043 mean'. Vector search returns general error pages; adding BM25 finds the exact code, and a reranker puts it first."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Discusses chunk size and structure-aware chunking with the trade-offs",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "chunk size",
+      "chunking",
+      "headings",
+      "sections",
+      "overlap",
+      "too small",
+      "too large"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Uses hybrid search combining vectors and keywords",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "hybrid",
+      "bm25",
+      "keyword search",
+      "reciprocal rank fusion",
+      "rrf"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Adds a reranking stage over a larger candidate set",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "rerank",
+      "re-rank",
+      "cross-encoder",
+      "cross encoder",
+      "candidates"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Improves queries: rewriting, decomposition, or adding context to chunks",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "rewrite",
+      "standalone",
+      "decompose",
+      "query expansion",
+      "contextual",
+      "title"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Measures retrieval with recall at k or a labelled set",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "recall",
+      "recall at k",
+      "labelled",
+      "labeled",
+      "eval set",
+      "mrr"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Fixed 500-character chunks that cut tables and code in half.",
+    "Only vector search, so exact names and codes are missed.",
+    "Tuning chunk size by feel instead of measuring recall."
+   ],
+   "followUps": [
+    "How would you chunk a long PDF with tables?",
+    "What does a reranker do that the embedding search doesn't?",
+    "How do you handle a follow-up question like 'what about for contractors?'"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Our RAG system often retrieves the wrong passages. What would you change in the retrieval pipeline?",
+     "difficulty": 3,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I'd build a labelled set of real questions with the chunks that answer them, and measure recall at k, so every change is measured. Then chunking: if we split on fixed character counts, chunks cut through sections and tables, so I'd split along headings, aim for a few hundred tokens with some overlap, and prepend the document title and section path so each chunk carries its context. Then hybrid search: add BM25 keyword search alongside vectors and merge with reciprocal rank fusion, which fixes exact names and codes. Then retrieve more candidates, around fifty, and rerank them with a cross-encoder, keeping the top five. And for conversational questions I'd rewrite the query into a standalone one before searching."
+    },
+    {
+     "id": "q2",
+     "prompt": "How do you choose a chunk size?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "It's a trade-off. Large chunks keep context but dilute the embedding, so a specific fact matches weakly, and they use up the context window. Small chunks match precisely but lose the surrounding meaning, so the model gets a sentence without the conditions around it. I start with the document's structure, sections and headings, and a target of a few hundred tokens with some overlap, and treat tables and code blocks as units. Then I measure recall at k on a labelled question set with a few sizes and pick what works, rather than guessing. Some systems also retrieve small chunks but pass the larger parent section to the model."
+    }
+   ]
+  },
+  {
+   "id": "rag-pipeline-basics",
+   "track": "ai-engineer",
+   "title": "Retrieval-augmented generation",
+   "domain": "rag",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "llm-embeddings-similarity"
+   ],
+   "card": {
+    "summary": "RAG answers from your own documents: retrieve relevant passages at question time and give them to the model as context, so answers are current and can cite sources.",
+    "keyPoints": [
+     "Indexing: load documents, split them into chunks, embed the chunks, store vectors with text and metadata.",
+     "Query time: embed the question, retrieve the top chunks, optionally rerank, put them in the prompt, generate.",
+     "Instruct the model to answer only from the context, cite sources, and say when the answer isn't there.",
+     "RAG keeps knowledge fresh without retraining and lets you enforce permissions at retrieval time.",
+     "Most bad answers come from bad retrieval: the right chunk wasn't found or wasn't in the top results.",
+     "Metadata filters (product, date, customer, access level) narrow the search.",
+     "Evaluate retrieval (did we find the right chunks) separately from generation (did we use them well)."
+    ],
+    "example": "An HR assistant indexes policy documents with their department and effective date. A question about parental leave retrieves the current UK policy, and the answer quotes it with a link."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Describes the indexing pipeline: chunk, embed, store with metadata",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "chunk",
+      "embed",
+      "index",
+      "vector database",
+      "vector store",
+      "metadata"
+     ]
+    },
+    {
+     "id": "r2",
+     "text": "Describes query time: retrieve top results, add to the prompt, generate",
+     "weight": 3,
+     "core": true,
+     "keywords": [
+      "retrieve",
+      "top k",
+      "top results",
+      "context",
+      "prompt",
+      "generate"
+     ]
+    },
+    {
+     "id": "r3",
+     "text": "Grounds answers: answer from context, cite sources, admit when unknown",
+     "weight": 2,
+     "core": true,
+     "keywords": [
+      "cite",
+      "citation",
+      "sources",
+      "only from",
+      "don't know",
+      "grounded"
+     ]
+    },
+    {
+     "id": "r4",
+     "text": "Explains why RAG instead of fine-tuning: freshness, permissions, traceability",
+     "weight": 1,
+     "core": false,
+     "keywords": [
+      "fine-tun",
+      "fresh",
+      "up to date",
+      "permission",
+      "retrain"
+     ]
+    },
+    {
+     "id": "r5",
+     "text": "Separates retrieval quality from generation quality in debugging or evaluation",
+     "weight": 2,
+     "core": false,
+     "keywords": [
+      "retrieval quality",
+      "recall",
+      "evaluate retrieval",
+      "right chunk",
+      "rerank"
+     ]
+    }
+   ],
+   "commonMistakes": [
+    "Blaming the model when the retrieval returned the wrong chunks.",
+    "No instruction to say 'I don't know', so the model fills gaps.",
+    "Ignoring document permissions in retrieval."
+   ],
+   "followUps": [
+    "The answer is wrong. How do you tell if retrieval or generation is at fault?",
+    "How would you make sure users only see documents they're allowed to?",
+    "When would fine-tuning be better than RAG?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a question-answering assistant over our company's internal documentation.",
+     "difficulty": 2,
+     "timeSec": 240,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5",
+      "r4"
+     ],
+     "referenceAnswer": "I'd use retrieval-augmented generation. Offline, I load the docs, split them into chunks of a few hundred tokens along headings, embed each chunk, and store the vectors in a vector store with the text and metadata like source URL, team, date and access level. At query time I embed the question, retrieve the top results filtered by what the user is allowed to see, ideally with hybrid keyword search and a reranker, and put those chunks into the prompt as context. The prompt tells the model to answer only from the context, cite the sources, and say it doesn't know when the answer isn't there. RAG beats fine-tuning here because docs change constantly and we need permissions and citations. And I'd evaluate retrieval and generation separately, with a test set of real questions and the chunks that should be found."
+    },
+    {
+     "id": "q2",
+     "prompt": "Users say our RAG bot gives wrong answers. How do you debug it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r5",
+      "r3",
+      "r2"
+     ],
+     "referenceAnswer": "First I'd split the problem. For a set of failing questions, I look at what was retrieved: was the right chunk in the top results at all? If not, it's a retrieval problem: chunking that splits the answer, a query that needs keyword search, missing metadata filters, or too small a top k, and a reranker often helps. If the right chunk was retrieved but the answer is still wrong, it's generation: the prompt may not force grounding, the context may be too long and noisy, or the model is mixing in its own knowledge. I'd require citations, tell it to say it doesn't know, and build an evaluation set from these failures so fixes are measured."
     }
    ]
   },

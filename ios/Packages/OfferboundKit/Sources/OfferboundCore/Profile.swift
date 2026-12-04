@@ -73,6 +73,12 @@ public enum FocusMix {
         "security": ["oauth", "jwt", "security", "authentication", "authorization", "sso"],
         "observability": ["observability", "monitoring", "prometheus", "grafana", "datadog", "tracing", "opentelemetry", "logging"],
         "system-design": ["system design", "architecture", "design systems", "large-scale", "large scale"],
+        // AI engineer track
+        "llm-foundations": ["llm", "llms", "large language model", "large language models", "gpt", "claude", "transformer", "transformers", "prompt engineering", "embeddings", "nlp"],
+        "rag": ["rag", "retrieval", "retrieval-augmented", "vector database", "vector databases", "pinecone", "weaviate", "pgvector", "elasticsearch", "semantic search", "search"],
+        "agents": ["agent", "agents", "agentic", "tool calling", "function calling", "langchain", "langgraph", "llamaindex", "mcp", "workflow", "workflows"],
+        "evals": ["evals", "evaluation", "evaluations", "benchmark", "benchmarks", "quality", "a/b", "experimentation", "metrics"],
+        "production": ["production", "latency", "cost", "inference", "serving", "scalable", "safety", "guardrails", "reliability", "monitoring"],
     ]
 
     public static func suggest(for track: ContentBundle.Track, jobPost: String) -> [Share] {

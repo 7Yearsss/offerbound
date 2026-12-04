@@ -357,3 +357,18 @@ final class ProgressTrendTests: XCTestCase {
         XCTAssertEqual(counts.values.reduce(0, +), counts[.new]! + 3)
     }
 }
+
+final class AITrackTests: XCTestCase {
+    func testAITrackLoadsAndPlans() throws {
+        let library = try ContentLibrary.bundled()
+        let track = try XCTUnwrap(library.track("ai-engineer"))
+        XCTAssertGreaterThanOrEqual(track.domains.count, 5)
+        let shares = FocusMix.suggest(for: track, jobPost: "Build RAG pipelines with pgvector and LangGraph agents; own evals.")
+        XCTAssertEqual(Set(shares.prefix(3).map(\.id)), ["rag", "agents", "evals"])
+        let profile = UserProfile(roleID: "ai-engineer", trackID: "ai-engineer", level: .mid)
+        let plan = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).plan()
+        XCTAssertFalse(plan.isEmpty)
+        XCTAssertTrue(plan.allSatisfy { library.point($0.id)?.track == "ai-engineer" })
+        XCTAssertFalse(MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, seed: 2).isEmpty)
+    }
+}

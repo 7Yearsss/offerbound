@@ -1,0 +1,71 @@
+id: llm-embeddings-similarity
+title: Embeddings and semantic search
+domain: llm-foundations
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "An embedding model turns text into a vector so that texts with similar meaning land close together; that makes search by meaning possible."
+  key_points:
+    - "An embedding is a fixed-length list of numbers; distance between vectors approximates difference in meaning."
+    - "Similarity is usually cosine similarity or dot product on normalised vectors."
+    - "Queries and documents must be embedded with the same model; changing models means re-embedding everything."
+    - "Semantic search finds paraphrases that keyword search misses, but misses exact terms like product codes and names that keyword search finds."
+    - "Hybrid search combines vector similarity with keyword search (BM25)."
+    - "Vector indexes (HNSW, IVF) trade a little recall for much faster nearest-neighbour search."
+    - "Uses beyond RAG: deduplication, clustering, classification, recommendations."
+  example: "A search for 'how do I get my money back' finds the 'Refund policy' page through embeddings even though no words match, while a search for 'SKU-4471' only works with keyword search."
+
+rubric:
+  - { id: r1, text: "Explains embeddings as vectors where similar meaning means nearby vectors", weight: 3, core: true, keywords: ["vector", "embedding", "similar meaning", "close together", "numbers"] }
+  - { id: r2, text: "Names the similarity measure (cosine, dot product) and nearest-neighbour search", weight: 2, core: true, keywords: ["cosine", "dot product", "nearest neighbor", "nearest neighbour", "distance"] }
+  - { id: r3, text: "Contrasts semantic search with keyword search and suggests hybrid search", weight: 2, core: true, keywords: ["keyword", "bm25", "hybrid", "exact match", "synonym", "paraphrase"] }
+  - { id: r4, text: "Notes the same model must embed queries and documents, and re-embedding on model change", weight: 2, keywords: ["same model", "re-embed", "reindex", "re-index"] }
+  - { id: r5, text: "Mentions vector indexes (HNSW, approximate search) or other uses", weight: 1, keywords: ["hnsw", "approximate", "ann", "vector database", "clustering", "dedup"] }
+
+common_mistakes:
+  - "Assuming embeddings handle exact identifiers well."
+  - "Mixing vectors from two embedding models in one index."
+  - "Embedding whole long documents as one vector."
+
+follow_ups:
+  - "Why might semantic search fail on a query with an error code?"
+  - "What happens if you upgrade the embedding model?"
+  - "What does an approximate nearest-neighbour index give up?"
+
+questions:
+  - id: q1
+    prompt: "Explain embeddings and how semantic search works to someone who knows keyword search."
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      An embedding model turns a piece of text into a vector, a list of a few hundred or thousand
+      numbers, trained so that texts with similar meaning end up close together. To search, you
+      embed every document chunk ahead of time, embed the query when it arrives, and find the
+      nearest vectors by cosine similarity. So 'get my money back' matches 'refund policy' even
+      with no shared words, which keyword search would miss. The flip side is that embeddings are
+      weak at exact terms like product codes, names or error numbers, where keyword search with
+      BM25 is better. That's why many systems use hybrid search: run both and merge the results.
+
+  - id: q2
+    prompt: "We want to switch to a better embedding model. What do we need to think about?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r5, r1]
+    reference_answer: >
+      Vectors from different models live in different spaces, so you can't compare a query
+      embedded with the new model to documents embedded with the old one. Everything has to be
+      re-embedded and the index rebuilt. I'd build the new index alongside the old one, backfill
+      it, and switch queries over once it's complete, so search never mixes the two. Dimensions
+      may change, which affects storage and the vector index settings, like HNSW parameters.
+      Before switching I'd run our retrieval evaluation set on both and compare recall, because
+      a model that's better on benchmarks isn't always better on our data. And I'd budget for the
+      cost of re-embedding the whole corpus.
+
+sources:
+  - "OpenAI: Embeddings guide — https://platform.openai.com/docs/guides/embeddings"
+  - "Pinecone: What is a vector database — https://www.pinecone.io/learn/vector-database/"
+  - "Malkov and Yashunin, Efficient and robust approximate nearest neighbor search using HNSW — https://arxiv.org/abs/1603.09320"

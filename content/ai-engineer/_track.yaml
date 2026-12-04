@@ -1,0 +1,44 @@
+# AI engineer track: building products on top of LLMs. Software engineering basics come from the
+# backend track; this track covers what is specific to LLM applications.
+# priority: p0 = needed for MVP launch, p1 = soon after.
+id: ai-engineer
+title: AI Engineer
+levels: [junior, mid, senior]
+
+domains:
+  - id: llm-foundations
+    title: LLM foundations
+    points:
+      - { id: llm-tokens-context, priority: p0, status: draft }
+      - { id: llm-sampling-decoding, priority: p0, status: draft }
+      - { id: llm-embeddings-similarity, priority: p0, status: draft }
+      - { id: llm-prompting-vs-rag-vs-finetuning, priority: p1, status: todo }
+      - { id: llm-structured-output, priority: p1, status: todo }
+
+  - id: rag
+    title: Retrieval (RAG)
+    points:
+      - { id: rag-pipeline-basics, priority: p0, status: draft }
+      - { id: rag-chunking-retrieval, priority: p0, status: draft }
+      - { id: rag-vector-indexes, priority: p1, status: todo }
+      - { id: rag-failure-modes, priority: p1, status: todo }
+
+  - id: agents
+    title: Agents & tools
+    points:
+      - { id: agent-tool-calling, priority: p0, status: draft }
+      - { id: agent-loops-planning, priority: p1, status: todo }
+      - { id: agent-multi-agent, priority: p1, status: todo }
+
+  - id: evals
+    title: Evaluation
+    points:
+      - { id: eval-llm-evaluation, priority: p0, status: draft }
+      - { id: eval-hallucination, priority: p1, status: todo }
+
+  - id: production
+    title: LLMs in production
+    points:
+      - { id: prod-latency-cost, priority: p0, status: draft }
+      - { id: prod-prompt-injection-safety, priority: p0, status: draft }
+      - { id: prod-llm-observability, priority: p1, status: todo }

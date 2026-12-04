@@ -1,0 +1,73 @@
+id: prod-latency-cost
+title: Latency and cost in production
+domain: production
+level: [mid, senior]
+importance: 3
+prerequisites: [llm-tokens-context]
+status: draft
+
+card:
+  summary: "LLM calls are slow and priced per token. Make them feel fast with streaming, and make them cheap with smaller models where they suffice, caching and fewer tokens."
+  key_points:
+    - "Stream tokens so users see output immediately; time to first token is what users feel."
+    - "Route by difficulty: a small fast model for easy requests, a large one only when needed."
+    - "Cut tokens: shorter prompts, less retrieved context, concise output formats, a max tokens limit."
+    - "Prompt caching for a fixed prefix; response caching (exact or semantic) for repeated questions."
+    - "Run independent calls in parallel; batch APIs for offline work at a discount."
+    - "Handle rate limits and outages: retries with backoff, fallback models or providers, timeouts."
+    - "Track cost and latency per feature and per user; set budgets and alerts."
+  example: "A summarisation feature costs too much. A small model handles 80% of documents that are short, the large model takes the rest, and the shared instructions are cached: cost drops by two thirds with no drop in eval scores."
+
+rubric:
+  - { id: r1, text: "Uses streaming and focuses on time to first token for perceived latency", weight: 2, core: true, keywords: ["stream", "streaming", "time to first token", "perceived", "first token"] }
+  - { id: r2, text: "Routes to smaller or cheaper models where quality allows, checked with evals", weight: 3, core: true, keywords: ["smaller model", "cheaper model", "route", "routing", "router", "cascade"] }
+  - { id: r3, text: "Reduces tokens and uses caching (prompt caching, response caching)", weight: 3, core: true, keywords: ["prompt caching", "cache", "fewer tokens", "shorter prompt", "max tokens", "semantic cache"] }
+  - { id: r4, text: "Parallelises or batches calls", weight: 1, keywords: ["parallel", "batch", "concurrently", "async"] }
+  - { id: r5, text: "Handles rate limits and outages with retries, fallbacks and timeouts", weight: 1, keywords: ["rate limit", "fallback", "retry", "backoff", "timeout", "outage"] }
+  - { id: r6, text: "Monitors cost and latency per feature with budgets", weight: 1, keywords: ["monitor", "per feature", "budget", "alert", "dashboard", "per user"] }
+
+common_mistakes:
+  - "Using the largest model for every call."
+  - "Waiting for the full response before showing anything."
+  - "Switching to a cheaper model without running evals."
+
+follow_ups:
+  - "How would you decide which requests go to the small model?"
+  - "What can and can't you cache with LLM responses?"
+  - "The provider returns 429s at peak. What do you do?"
+
+questions:
+  - id: q1
+    prompt: "Our AI feature is too slow and our LLM bill doubled last month. What would you look at?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r6, r4]
+    reference_answer: >
+      First I'd measure: cost and latency per feature and per call type, so I know where the
+      tokens go. For speed, I'd stream the response so users see text right away; time to first
+      token matters more than total time. Run independent calls in parallel rather than one after
+      another. For cost, look at model choice: route easy requests to a smaller, cheaper model
+      and keep the large one for hard cases, checking quality with our evals. Then cut tokens:
+      trim the prompt, retrieve less context, ask for concise output and set max tokens. Use
+      prompt caching for the fixed system prompt and instructions, and cache responses for
+      repeated questions. Then set budgets and alerts so a jump shows up in days, not at month
+      end.
+
+  - id: q2
+    prompt: "How would you keep an LLM feature working when the provider has an outage or rate limits you?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r5, r4]
+    reference_answer: >
+      Treat the model like any other unreliable dependency. Set timeouts, and retry rate limit
+      errors and transient failures with exponential backoff and jitter, within the user's time
+      budget. Have a fallback: another model or region from the same provider, or another
+      provider, with prompts tested on it in our evals so quality is known. For non-urgent work,
+      queue it and process later. Request higher rate limits ahead of launches and smooth bursts
+      with our own queue, and run batch jobs asynchronously off peak. And degrade gracefully in the UI, a clear message or a simpler
+      non-LLM path, instead of an endless spinner.
+
+sources:
+  - "Anthropic documentation: Reducing latency — https://docs.anthropic.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-latency"
+  - "Anthropic documentation: Prompt caching — https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching"
+  - "Chen et al., FrugalGPT: How to Use Large Language Models While Reducing Cost (2023) — https://arxiv.org/abs/2305.05176"

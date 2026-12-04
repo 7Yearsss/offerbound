@@ -1,0 +1,71 @@
+id: llm-sampling-decoding
+title: Sampling, temperature and determinism
+domain: llm-foundations
+level: [junior, mid, senior]
+importance: 2
+prerequisites: [llm-tokens-context]
+status: draft
+
+card:
+  summary: "A model outputs a probability for every possible next token; sampling settings decide how it picks one. That choice trades consistency against variety."
+  key_points:
+    - "Generation is one token at a time: the model scores every token, one is chosen, and it repeats."
+    - "Temperature scales the distribution: near 0 almost always picks the top token, higher values spread choices out."
+    - "Top-p (nucleus) and top-k cut off unlikely tokens before sampling."
+    - "Low temperature suits extraction, classification and code; higher suits brainstorming and creative writing."
+    - "Even at temperature 0, outputs can vary between calls because of batching and floating point effects; don't rely on exact repeatability."
+    - "For reliability use structured output (JSON schema), validation and retries rather than sampling tricks."
+    - "Stop sequences and max tokens bound the output."
+  example: "An extraction job at temperature 0.9 sometimes invents field names. Dropping to 0 and validating against a JSON schema makes it stable; a retry on validation failure catches the rest."
+
+rubric:
+  - { id: r1, text: "Explains token-by-token generation from a probability distribution", weight: 2, core: true, keywords: ["probability", "distribution", "next token", "one token at a time", "sample"] }
+  - { id: r2, text: "Explains temperature and top-p or top-k", weight: 3, core: true, keywords: ["temperature", "top-p", "top p", "top-k", "top k", "nucleus"] }
+  - { id: r3, text: "Matches settings to the task (low for extraction or code, higher for creative work)", weight: 2, core: true, keywords: ["extraction", "classification", "creative", "brainstorm", "low temperature", "deterministic"] }
+  - { id: r4, text: "Notes temperature 0 isn't perfectly deterministic and uses validation or retries instead", weight: 2, keywords: ["not deterministic", "still vary", "validate", "schema", "retry", "structured output"] }
+  - { id: r5, text: "Mentions max tokens or stop sequences", weight: 1, keywords: ["max tokens", "stop sequence", "length limit"] }
+
+common_mistakes:
+  - "Assuming temperature 0 guarantees identical outputs."
+  - "Raising temperature to fix wrong answers."
+  - "Changing temperature and top-p at the same time without measuring."
+
+follow_ups:
+  - "Why might temperature 0 still give different answers?"
+  - "When would you want a higher temperature in a product?"
+  - "How would you make a classifier's output reliably one of five labels?"
+
+questions:
+  - id: q1
+    prompt: "What does temperature do, and how would you set it for different features?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      The model generates one token at a time: at each step it produces a probability
+      distribution over the next token, and sampling picks one. Temperature reshapes that
+      distribution. Close to zero, it nearly always takes the most likely token, so output is
+      focused and consistent. Higher temperature flattens it, so less likely tokens get picked
+      more and output is more varied. Top-p does something similar by sampling only from the
+      smallest set of tokens covering, say, 90% of the probability. For extraction,
+      classification or code generation I'd use low temperature. For brainstorming names or
+      writing variations I'd go higher, maybe 0.7 to 1.
+
+  - id: q2
+    prompt: "We set temperature to 0 but our extraction pipeline still occasionally returns different or broken JSON. Why, and what would you do?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r2, r5]
+    reference_answer: >
+      Temperature 0 makes the model pick the top token, but it's still not fully deterministic:
+      batching on the provider's side and floating point differences can change which token wins
+      when two are close, and the model can change between versions. So I wouldn't rely on
+      sampling settings for correctness. I'd use the provider's structured output or JSON schema
+      mode so the output has to match the schema, validate it in code, and retry or repair on
+      failure. I'd set a sensible max tokens so it doesn't get cut off mid-object, which is a
+      common cause of broken JSON, and pin the model version.
+
+sources:
+  - "Anthropic documentation: Messages API parameters (temperature, top_p) — https://docs.anthropic.com/en/api/messages"
+  - "Holtzman et al., The Curious Case of Neural Text Degeneration (nucleus sampling) — https://arxiv.org/abs/1904.09751"
+  - "OpenAI: Structured outputs — https://platform.openai.com/docs/guides/structured-outputs"

@@ -1,0 +1,72 @@
+id: rag-chunking-retrieval
+title: Chunking, hybrid search and reranking
+domain: rag
+level: [mid, senior]
+importance: 3
+prerequisites: [rag-pipeline-basics]
+status: draft
+
+card:
+  summary: "Retrieval quality decides RAG quality. Chunk along the document's structure, search with both vectors and keywords, then rerank the candidates."
+  key_points:
+    - "Chunks too large dilute the match and waste context; too small lose the meaning around a fact. A few hundred tokens with some overlap is a common start."
+    - "Split along structure (headings, sections, functions) rather than fixed character counts."
+    - "Add context to chunks: the document title and section path, or a short generated summary of where the chunk sits."
+    - "Hybrid search: run vector and BM25 keyword search and merge results (reciprocal rank fusion)."
+    - "Retrieve broadly (say 50 candidates), then rerank with a cross-encoder and keep the best few."
+    - "Query rewriting: turn a vague or follow-up question into a standalone search query; split multi-part questions."
+    - "Measure with recall at k on a labelled set of questions and the chunks that answer them."
+  example: "An API docs bot fails on 'what does error E1043 mean'. Vector search returns general error pages; adding BM25 finds the exact code, and a reranker puts it first."
+
+rubric:
+  - { id: r1, text: "Discusses chunk size and structure-aware chunking with the trade-offs", weight: 3, core: true, keywords: ["chunk size", "chunking", "headings", "sections", "overlap", "too small", "too large"] }
+  - { id: r2, text: "Uses hybrid search combining vectors and keywords", weight: 2, core: true, keywords: ["hybrid", "bm25", "keyword search", "reciprocal rank fusion", "rrf"] }
+  - { id: r3, text: "Adds a reranking stage over a larger candidate set", weight: 2, core: true, keywords: ["rerank", "re-rank", "cross-encoder", "cross encoder", "candidates"] }
+  - { id: r4, text: "Improves queries: rewriting, decomposition, or adding context to chunks", weight: 2, keywords: ["rewrite", "standalone", "decompose", "query expansion", "contextual", "title"] }
+  - { id: r5, text: "Measures retrieval with recall at k or a labelled set", weight: 1, keywords: ["recall", "recall at k", "labelled", "labeled", "eval set", "mrr"] }
+
+common_mistakes:
+  - "Fixed 500-character chunks that cut tables and code in half."
+  - "Only vector search, so exact names and codes are missed."
+  - "Tuning chunk size by feel instead of measuring recall."
+
+follow_ups:
+  - "How would you chunk a long PDF with tables?"
+  - "What does a reranker do that the embedding search doesn't?"
+  - "How do you handle a follow-up question like 'what about for contractors?'"
+
+questions:
+  - id: q1
+    prompt: "Our RAG system often retrieves the wrong passages. What would you change in the retrieval pipeline?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I'd build a labelled set of real questions with the chunks that answer them, and
+      measure recall at k, so every change is measured. Then chunking: if we split on fixed
+      character counts, chunks cut through sections and tables, so I'd split along headings,
+      aim for a few hundred tokens with some overlap, and prepend the document title and section
+      path so each chunk carries its context. Then hybrid search: add BM25 keyword search
+      alongside vectors and merge with reciprocal rank fusion, which fixes exact names and codes.
+      Then retrieve more candidates, around fifty, and rerank them with a cross-encoder, keeping
+      the top five. And for conversational questions I'd rewrite the query into a standalone one
+      before searching.
+
+  - id: q2
+    prompt: "How do you choose a chunk size?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r5]
+    reference_answer: >
+      It's a trade-off. Large chunks keep context but dilute the embedding, so a specific fact
+      matches weakly, and they use up the context window. Small chunks match precisely but lose
+      the surrounding meaning, so the model gets a sentence without the conditions around it. I
+      start with the document's structure, sections and headings, and a target of a few hundred
+      tokens with some overlap, and treat tables and code blocks as units. Then I measure recall
+      at k on a labelled question set with a few sizes and pick what works, rather than guessing.
+      Some systems also retrieve small chunks but pass the larger parent section to the model.
+
+sources:
+  - "Anthropic: Contextual Retrieval — https://www.anthropic.com/news/contextual-retrieval"
+  - "Cormack et al., Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods — https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf"
+  - "Pinecone: Chunking strategies for LLM applications — https://www.pinecone.io/learn/chunking-strategies/"

@@ -1,0 +1,74 @@
+id: rag-pipeline-basics
+title: Retrieval-augmented generation
+domain: rag
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [llm-embeddings-similarity]
+status: draft
+
+card:
+  summary: "RAG answers from your own documents: retrieve relevant passages at question time and give them to the model as context, so answers are current and can cite sources."
+  key_points:
+    - "Indexing: load documents, split them into chunks, embed the chunks, store vectors with text and metadata."
+    - "Query time: embed the question, retrieve the top chunks, optionally rerank, put them in the prompt, generate."
+    - "Instruct the model to answer only from the context, cite sources, and say when the answer isn't there."
+    - "RAG keeps knowledge fresh without retraining and lets you enforce permissions at retrieval time."
+    - "Most bad answers come from bad retrieval: the right chunk wasn't found or wasn't in the top results."
+    - "Metadata filters (product, date, customer, access level) narrow the search."
+    - "Evaluate retrieval (did we find the right chunks) separately from generation (did we use them well)."
+  example: "An HR assistant indexes policy documents with their department and effective date. A question about parental leave retrieves the current UK policy, and the answer quotes it with a link."
+
+rubric:
+  - { id: r1, text: "Describes the indexing pipeline: chunk, embed, store with metadata", weight: 3, core: true, keywords: ["chunk", "embed", "index", "vector database", "vector store", "metadata"] }
+  - { id: r2, text: "Describes query time: retrieve top results, add to the prompt, generate", weight: 3, core: true, keywords: ["retrieve", "top k", "top results", "context", "prompt", "generate"] }
+  - { id: r3, text: "Grounds answers: answer from context, cite sources, admit when unknown", weight: 2, core: true, keywords: ["cite", "citation", "sources", "only from", "don't know", "grounded"] }
+  - { id: r4, text: "Explains why RAG instead of fine-tuning: freshness, permissions, traceability", weight: 1, keywords: ["fine-tun", "fresh", "up to date", "permission", "retrain"] }
+  - { id: r5, text: "Separates retrieval quality from generation quality in debugging or evaluation", weight: 2, keywords: ["retrieval quality", "recall", "evaluate retrieval", "right chunk", "rerank"] }
+
+common_mistakes:
+  - "Blaming the model when the retrieval returned the wrong chunks."
+  - "No instruction to say 'I don't know', so the model fills gaps."
+  - "Ignoring document permissions in retrieval."
+
+follow_ups:
+  - "The answer is wrong. How do you tell if retrieval or generation is at fault?"
+  - "How would you make sure users only see documents they're allowed to?"
+  - "When would fine-tuning be better than RAG?"
+
+questions:
+  - id: q1
+    prompt: "Design a question-answering assistant over our company's internal documentation."
+    difficulty: 2
+    time_sec: 240
+    rubric: [r1, r2, r3, r5, r4]
+    reference_answer: >
+      I'd use retrieval-augmented generation. Offline, I load the docs, split them into chunks of
+      a few hundred tokens along headings, embed each chunk, and store the vectors in a vector
+      store with the text and metadata like source URL, team, date and access level. At query
+      time I embed the question, retrieve the top results filtered by what the user is allowed
+      to see, ideally with hybrid keyword search and a reranker, and put those chunks into the
+      prompt as context. The prompt tells the model to answer only from the context, cite the
+      sources, and say it doesn't know when the answer isn't there. RAG beats fine-tuning here
+      because docs change constantly and we need permissions and citations. And I'd evaluate
+      retrieval and generation separately, with a test set of real questions and the chunks that
+      should be found.
+
+  - id: q2
+    prompt: "Users say our RAG bot gives wrong answers. How do you debug it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r5, r3, r2]
+    reference_answer: >
+      First I'd split the problem. For a set of failing questions, I look at what was retrieved:
+      was the right chunk in the top results at all? If not, it's a retrieval problem: chunking
+      that splits the answer, a query that needs keyword search, missing metadata filters, or too
+      small a top k, and a reranker often helps. If the right chunk was retrieved but the answer
+      is still wrong, it's generation: the prompt may not force grounding, the context may be too
+      long and noisy, or the model is mixing in its own knowledge. I'd require citations, tell it
+      to say it doesn't know, and build an evaluation set from these failures so fixes are
+      measured.
+
+sources:
+  - "Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020) — https://arxiv.org/abs/2005.11401"
+  - "Anthropic: Contextual Retrieval — https://www.anthropic.com/news/contextual-retrieval"
+  - "LlamaIndex: High-level concepts (RAG) — https://docs.llamaindex.ai/en/stable/getting_started/concepts/"

@@ -1,0 +1,73 @@
+id: eval-llm-evaluation
+title: Evaluating LLM applications
+domain: evals
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "You can't improve what you don't measure. Build a test set from real cases, score outputs with code checks, model graders and people, and run it on every prompt or model change."
+  key_points:
+    - "Start with a dataset of real inputs and expected behaviour, including past failures and edge cases."
+    - "Use the cheapest reliable grader: exact match or code checks first (format, contains, JSON valid), model-based grading for open-ended quality, human review to calibrate."
+    - "LLM-as-judge works best with a specific rubric, a reference answer, and checks against human labels; watch for bias toward length and its own style."
+    - "Evaluate components separately: retrieval recall, tool choice, final answer quality."
+    - "Run evals in CI on every prompt, model or retrieval change; compare against a baseline instead of looking at examples by hand."
+    - "Online signals: thumbs up and down, edits, retries, escalations; sample production traffic into the dataset."
+  example: "Switching to a cheaper model looks fine on ten hand-tested prompts. The 300-case eval set shows refund-policy answers dropped from 92% to 71% correct, so the switch waits."
+
+rubric:
+  - { id: r1, text: "Builds an evaluation dataset from real cases and failures", weight: 3, core: true, keywords: ["dataset", "test set", "eval set", "golden", "real examples", "edge cases", "failures"] }
+  - { id: r2, text: "Chooses graders: code checks, LLM-as-judge with a rubric, human review", weight: 3, core: true, keywords: ["llm as judge", "llm-as-judge", "judge", "rubric", "human", "exact match", "assert"] }
+  - { id: r3, text: "Runs evals automatically on changes and compares to a baseline", weight: 2, core: true, keywords: ["ci", "regression", "baseline", "every change", "automated", "compare"] }
+  - { id: r4, text: "Evaluates components separately (retrieval, tools, answer)", weight: 1, keywords: ["retrieval", "component", "separately", "tool choice", "end to end"] }
+  - { id: r5, text: "Uses online signals and feeds production cases back", weight: 1, keywords: ["thumbs", "feedback", "production", "online", "a/b", "user signals"] }
+  - { id: r6, text: "Calibrates the judge against human labels and notes its biases", weight: 1, keywords: ["calibrate", "agreement", "bias", "verbosity", "position bias", "human labels"] }
+
+common_mistakes:
+  - "Testing a prompt change on five examples by eye."
+  - "An LLM judge with a vague 'rate 1–10' instruction and no rubric."
+  - "Only measuring the final answer, so you can't tell which step broke."
+
+follow_ups:
+  - "How do you know your LLM judge is right?"
+  - "What would you put in the first version of an eval set?"
+  - "How do you evaluate an agent that takes many steps?"
+
+questions:
+  - id: q1
+    prompt: "We want to switch our support bot to a cheaper model. How do you decide whether it's safe?"
+    difficulty: 2
+    time_sec: 180
+    rubric: [r1, r2, r3, r6]
+    reference_answer: >
+      I'd decide with an evaluation, not by trying a few prompts. First a dataset: a few hundred
+      real support questions sampled from production, including past failures and tricky edge
+      cases, each with the expected behaviour or a reference answer. Then graders: code checks
+      for anything objective, like format, links, or refusing what it should refuse, and an LLM
+      judge with a specific rubric and the reference answer for correctness and tone. I'd check
+      the judge against a sample of human labels so I trust it. Then run both models through the
+      same set and compare against the current model as the baseline, looking at the categories
+      that got worse, not just the average. If it holds up, roll out to a slice of traffic and
+      watch feedback.
+
+  - id: q2
+    prompt: "What is LLM-as-a-judge, and what are its pitfalls?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r6]
+    reference_answer: >
+      It means using a model to grade another model's output, which scales open-ended
+      evaluation like helpfulness or faithfulness to a source. It works best with a specific
+      rubric, clear pass or fail criteria rather than a vague one to ten score, and a reference
+      answer or the source documents to compare against. The pitfalls are biases: judges tend to
+      prefer longer answers, the first option in a comparison, and their own style, and they can
+      be confidently wrong on facts. So I'd calibrate it against human labels on a sample and
+      track agreement, swap the order in pairwise comparisons, and keep code-based checks for
+      anything that can be checked exactly.
+
+sources:
+  - "Anthropic documentation: Create strong empirical evaluations — https://docs.anthropic.com/en/docs/test-and-evaluate/develop-tests"
+  - "Zheng et al., Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023) — https://arxiv.org/abs/2306.05685"
+  - "Hamel Husain: Your AI product needs evals — https://hamel.dev/blog/posts/evals/"

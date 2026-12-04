@@ -1,0 +1,72 @@
+id: agent-tool-calling
+title: Tool calling and agents
+domain: agents
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [llm-tokens-context]
+status: draft
+
+card:
+  summary: "With tool calling the model asks your code to run a function and reads the result; an agent repeats this in a loop until the task is done. Your code stays in control of what actually runs."
+  key_points:
+    - "You describe tools with a name, a description and a JSON schema for arguments; the model returns a call, your code executes it and sends back the result."
+    - "Tool descriptions are prompts: clear names, when to use the tool, and examples matter more than you'd think."
+    - "An agent loop: call the model, run any requested tools, append results, repeat until it answers or hits a step limit."
+    - "Validate arguments, enforce permissions in code, and require confirmation for actions with side effects."
+    - "Bound the loop: maximum steps, timeouts and a cost budget; detect repeated identical calls."
+    - "Return errors to the model as tool results so it can recover instead of crashing the loop."
+    - "Start with the simplest thing: a fixed workflow is often more reliable than an open-ended agent."
+  example: "A travel assistant has search_flights and book_flight. Search runs freely; book_flight returns a summary that the app shows to the user for confirmation before anything is charged."
+
+rubric:
+  - { id: r1, text: "Explains the tool calling cycle: schema, model requests a call, code executes, result goes back", weight: 3, core: true, keywords: ["json schema", "schema", "function", "tool call", "execute", "result back", "returns a call"] }
+  - { id: r2, text: "Describes the agent loop and its stop conditions", weight: 2, core: true, keywords: ["loop", "until", "max steps", "step limit", "iterate", "stop"] }
+  - { id: r3, text: "Keeps control in code: validate arguments, permissions, confirmation for side effects", weight: 3, core: true, keywords: ["validate", "permission", "confirm", "confirmation", "side effect", "human in the loop", "allowlist"] }
+  - { id: r4, text: "Writes good tool descriptions and handles tool errors", weight: 1, keywords: ["description", "clear names", "error", "retry", "recover"] }
+  - { id: r5, text: "Prefers a fixed workflow where possible and bounds cost and time", weight: 1, keywords: ["workflow", "simpler", "budget", "timeout", "cost"] }
+
+common_mistakes:
+  - "Letting the model execute irreversible actions with no confirmation."
+  - "No step limit, so the agent loops forever."
+  - "Trusting arguments from the model without validation."
+  - "Building an agent where a fixed pipeline would do."
+
+follow_ups:
+  - "The agent keeps calling the same search with the same arguments. What do you do?"
+  - "How would you stop an agent from deleting data?"
+  - "When is an agent the wrong choice?"
+
+questions:
+  - id: q1
+    prompt: "How does tool calling work, and how would you build a simple agent with it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      You give the model a list of tools, each with a name, a description and a JSON schema for
+      its arguments. When the model decides a tool would help, it returns a tool call instead of
+      text: the tool name and arguments. Your code executes the function and sends the result
+      back as a tool result message, and the model continues. An agent is that in a loop: call
+      the model, run whatever tools it asks for, append the results, and repeat until it gives a
+      final answer or hits a maximum number of steps. Good tool descriptions matter a lot, and
+      when a tool fails I return the error as the result so the model can recover.
+
+  - id: q2
+    prompt: "We're giving an agent access to our customers' accounts so it can issue refunds. What safeguards would you put in place?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r3, r2, r5]
+    reference_answer: >
+      The model only proposes; code decides. Every tool call's arguments are validated against
+      the schema and business rules, like the refund can't exceed the order total, and
+      permissions are enforced in code for the specific customer, never by trusting the model.
+      Refunds are a side effect with real money, so above a small threshold the agent prepares
+      the refund and a human confirms it, and every action is logged. I'd bound the loop with a
+      maximum number of steps, timeouts and a cost budget, and detect repeated calls. Read-only
+      tools can run freely. And I'd ask whether this needs an open-ended agent at all: a fixed
+      workflow that gathers the facts and then asks for approval is often safer.
+
+sources:
+  - "Anthropic documentation: Tool use — https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
+  - "Anthropic: Building effective agents — https://www.anthropic.com/research/building-effective-agents"
+  - "OpenAI: Function calling — https://platform.openai.com/docs/guides/function-calling"

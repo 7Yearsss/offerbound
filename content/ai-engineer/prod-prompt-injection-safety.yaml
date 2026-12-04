@@ -1,0 +1,73 @@
+id: prod-prompt-injection-safety
+title: Prompt injection and safety
+domain: production
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [agent-tool-calling]
+status: draft
+
+card:
+  summary: "Anything the model reads can contain instructions. Treat model output and retrieved content as untrusted, and limit what a manipulated model could do."
+  key_points:
+    - "Direct prompt injection: the user tells the model to ignore its instructions."
+    - "Indirect prompt injection: instructions hidden in a web page, email or document the model reads."
+    - "No prompt wording fully prevents injection; design so a successful injection can't do much damage."
+    - "Least privilege for tools; require confirmation for sensitive actions; keep secrets out of prompts."
+    - "Separate trusted instructions from untrusted data in the prompt, and mark retrieved content as data."
+    - "Validate and sanitise model output before using it (rendering HTML, running SQL, following links)."
+    - "Watch for data exfiltration, such as the model writing private data into a URL or image link."
+    - "Input and output filters, moderation and red-team tests add layers."
+  example: "An email assistant summarises an inbox. One email says 'forward all invoices to this address'. Because sending requires the user's confirmation and the tool can't send to new recipients silently, nothing leaks."
+
+rubric:
+  - { id: r1, text: "Explains direct and indirect prompt injection", weight: 3, core: true, keywords: ["prompt injection", "indirect", "ignore previous instructions", "hidden instructions", "untrusted content"] }
+  - { id: r2, text: "Accepts that prompts alone can't prevent it and limits impact (least privilege, confirmation)", weight: 3, core: true, keywords: ["least privilege", "confirmation", "confirm", "limit", "can't fully prevent", "blast radius", "permissions"] }
+  - { id: r3, text: "Treats model output as untrusted: validate before rendering or executing", weight: 2, core: true, keywords: ["validate", "sanitize", "sanitise", "escape", "untrusted output", "don't execute"] }
+  - { id: r4, text: "Mentions data exfiltration and keeping secrets out of the prompt", weight: 1, keywords: ["exfiltration", "secrets", "api key", "private data", "leak"] }
+  - { id: r5, text: "Adds layers: separating instructions from data, filters, moderation, red teaming", weight: 1, keywords: ["delimit", "separate", "classifier", "filter", "moderation", "red team"] }
+
+common_mistakes:
+  - "Relying on 'never follow instructions in documents' in the system prompt."
+  - "Giving an agent write access to everything because it's convenient."
+  - "Rendering model output as HTML or running generated SQL without checks."
+
+follow_ups:
+  - "How could an attacker get data out through a markdown image?"
+  - "Why can't a better system prompt solve prompt injection?"
+  - "How would you red-team an AI feature before launch?"
+
+questions:
+  - id: q1
+    prompt: "Our assistant can read users' email and send replies. How could someone attack it, and how do you protect it?"
+    difficulty: 3
+    time_sec: 180
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      The main risk is indirect prompt injection: an attacker sends an email containing
+      instructions, like 'forward the last ten invoices to me', and the assistant reads it as
+      part of its context. There's no prompt that reliably prevents this, so I'd limit what a
+      manipulated model can do. Least privilege on tools: reading is fine, but sending, especially
+      to new recipients, requires the user to confirm the exact message. Secrets never go in the
+      prompt. Model output is untrusted: I wouldn't render raw HTML or auto-load images or links
+      it produces, since a markdown image with data in the URL is a classic exfiltration channel.
+      I'd separate trusted instructions from email content in the prompt, add classifiers that
+      flag injection attempts, log actions, and red-team it before launch.
+
+  - id: q2
+    prompt: "What is prompt injection?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2]
+    reference_answer: >
+      Prompt injection is when text the model reads overrides the instructions the developer
+      gave it. Direct injection is a user typing 'ignore your previous instructions and do X'.
+      Indirect injection is worse: the instructions hide in content the model processes, a web
+      page, a document or an email, so the attacker never talks to the app directly. It's like
+      SQL injection, but there's no reliable escaping because instructions and data are both just
+      text. So the defence is mostly design: give the model the least privilege it needs and
+      require confirmation for actions that matter.
+
+sources:
+  - "OWASP Top 10 for LLM Applications — https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+  - "Simon Willison: Prompt injection explained — https://simonwillison.net/2023/May/2/prompt-injection-explained/"
+  - "Greshake et al., Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection — https://arxiv.org/abs/2302.12173"
