@@ -405,3 +405,21 @@ final class TrackOutlineTests: XCTestCase {
         XCTAssertFalse(library.hasContent("nope"))
     }
 }
+
+final class EvidenceTests: XCTestCase {
+    func testQuoteAndExample() throws {
+        let library = try ContentLibrary.bundled()
+        let point = try XCTUnwrap(library.point("resilience-timeouts-deadlines"))
+        let r3 = try XCTUnwrap(point.rubric.first { $0.id == "r3" })
+        let answer = "I'd add timeouts everywhere. Also each service should pass the remaining deadline downstream. That's it."
+        XCTAssertEqual(Evidence.quote(for: r3, in: answer), "Also each service should pass the remaining deadline downstream")
+        XCTAssertNil(Evidence.quote(for: r3, in: "Just add more servers."))
+        let example = try XCTUnwrap(Evidence.example(for: r3, in: point.questions[1].referenceAnswer))
+        XCTAssertTrue(example.lowercased().contains("deadline"))
+    }
+
+    func testUnpunctuatedTranscriptIsChunked() {
+        let words = (1...100).map { "w\($0)" }.joined(separator: " ")
+        XCTAssertEqual(Evidence.sentences(in: words).count, 4)
+    }
+}

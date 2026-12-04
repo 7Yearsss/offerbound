@@ -107,7 +107,7 @@ struct PracticeFlowView: View {
             case .answering: liveTranscript
             case .typing: typingField
             case .review: reviewCard
-            case .feedback: if let feedback { FeedbackView(question: question, answer: answer, feedback: feedback) }
+            case .feedback: if let feedback { FeedbackView(question: question, answer: answer, feedback: feedback, rubric: rubric) }
             case .denied: deniedCard
             }
         }

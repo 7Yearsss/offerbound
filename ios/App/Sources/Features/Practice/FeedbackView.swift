@@ -6,6 +6,7 @@ struct FeedbackView: View {
     let question: ContentBundle.Question
     let answer: String
     let feedback: OfflineFeedback
+    var rubric: [ContentBundle.RubricItem] = []
     @State private var shownPercent = 0
     @State private var revealed = 0
     @State private var showReference = false
@@ -20,7 +21,7 @@ struct FeedbackView: View {
             stats
             VStack(spacing: 10) {
                 ForEach(Array(feedback.items.enumerated()), id: \.element.id) { index, item in
-                    RubricRow(item: item)
+                    RubricRow(item: item, note: note(for: item))
                         .opacity(index < revealed ? 1 : 0)
                         .offset(y: index < revealed || reduceMotion ? 0 : 12)
                 }
@@ -67,6 +68,15 @@ struct FeedbackView: View {
         .accessibilityLabel("\(headline). Covered \(feedback.items.filter(\.covered).count) of \(feedback.items.count) points.")
     }
 
+    /// For a covered point, the words that earned it; for a missed one, how the reference makes it.
+    private func note(for item: OfflineFeedback.Item) -> RubricNote? {
+        guard let rubricItem = rubric.first(where: { $0.id == item.id }) else { return nil }
+        if item.covered {
+            return Evidence.quote(for: rubricItem, in: answer).map { .quote($0) }
+        }
+        return Evidence.example(for: rubricItem, in: question.referenceAnswer).map { .example($0) }
+    }
+
     private var headline: String {
         if !feedback.missedCore.isEmpty { return "Missing a key point" }
         if feedback.coverage >= 0.8 { return "Strong answer" }
@@ -103,8 +113,14 @@ struct FeedbackView: View {
     }
 }
 
-private struct RubricRow: View {
+enum RubricNote: Hashable {
+    case quote(String)
+    case example(String)
+}
+
+struct RubricRow: View {
     let item: OfflineFeedback.Item
+    var note: RubricNote?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -117,6 +133,28 @@ private struct RubricRow: View {
                     .font(.subheadline.weight(item.covered ? .regular : .medium))
                     .foregroundStyle(item.covered ? Palette.ink2 : Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                switch note {
+                case .quote(let text):
+                    Text("“\(text)”")
+                        .font(.footnote)
+                        .italic()
+                        .foregroundStyle(Palette.sub)
+                        .lineLimit(3)
+                case .example(let text):
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Palette.coral)
+                        Text(text)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.ink2)
+                            .lineLimit(4)
+                    }
+                    .padding(10)
+                    .background(Palette.tint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                case nil:
+                    EmptyView()
+                }
                 if item.core && !item.covered { Chip(text: "Key point", tone: .coral) }
             }
             Spacer(minLength: 0)

@@ -7,6 +7,7 @@ struct MockReportView: View {
     let done: () -> Void
     @State private var shown = 0
     @State private var open: String?
+    @State private var retry: MockInterview.Slot?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -32,7 +33,7 @@ struct MockReportView: View {
                             TurnCard(number: index + 1, turn: turn, isOpen: Binding(
                                 get: { open == turn.id },
                                 set: { open = $0 ? turn.id : nil }
-                            ))
+                            )) { retry = turn.slot }
                         }
                     }
                     .entrance(4)
@@ -53,6 +54,9 @@ struct MockReportView: View {
                 }
         }
         .background(Palette.paper.ignoresSafeArea())
+        .fullScreenCover(item: $retry) { slot in
+            PracticeFlowView(point: slot.point, question: slot.question)
+        }
         .task {
             if reduceMotion { shown = report.score; return }
             try? await Task.sleep(for: .milliseconds(350))
@@ -149,6 +153,18 @@ private struct TurnCard: View {
     let number: Int
     let turn: MockInterview.Turn
     @Binding var isOpen: Bool
+    let answerAgain: () -> Void
+    @Environment(AppModel.self) private var model
+
+    private var notes: [String: RubricNote] {
+        let answer = [turn.answer, turn.followUpAnswer].joined(separator: ". ")
+        let rubric = model.library.rubric(for: turn.slot.question, in: turn.slot.point)
+        return rubric.reduce(into: [:]) { notes, item in
+            let covered = turn.feedback.items.first { $0.id == item.id }?.covered ?? false
+            if covered, let quote = Evidence.quote(for: item, in: answer) { notes[item.id] = .quote(quote) }
+            if !covered, let example = Evidence.example(for: item, in: turn.slot.question.referenceAnswer) { notes[item.id] = .example(example) }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -181,15 +197,20 @@ private struct TurnCard: View {
                         block("Alex", followUp, tone: Palette.sub)
                         block("You", turn.followUpAnswer.isEmpty ? "—" : turn.followUpAnswer)
                     }
+                    let notes = notes
                     ForEach(turn.feedback.items) { item in
-                        Label {
-                            Text(item.text).font(.footnote).foregroundStyle(Palette.ink2)
-                        } icon: {
-                            Image(systemName: item.covered ? "checkmark.circle.fill" : "circle.dashed")
-                                .foregroundStyle(item.covered ? Palette.green : (item.core ? Palette.coral : Palette.ring))
-                        }
+                        RubricRow(item: item, note: notes[item.id])
                     }
                     block("Reference", turn.slot.question.referenceAnswer, tone: Palette.ink2)
+                    Button(action: answerAgain) {
+                        Label("Answer again", systemImage: "arrow.counterclockwise")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(Palette.mute, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
