@@ -96,6 +96,40 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    func testMockInterviewTyped() {
+        continueAfterFailure = true
+        let app = launch(["-demo"])
+        let start = app.buttons["start-mock"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        start.tap()
+        settle(1.5)
+        let short = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '10 minutes'")).firstMatch
+        if short.waitForExistence(timeout: 3) { short.tap() }
+        app.buttons["Start"].firstMatch.tap()
+        let type = app.buttons["Type answers"]
+        if type.waitForExistence(timeout: 5) { type.tap() }
+
+        let field = app.textFields["Your answer"]
+        for turn in 0..<7 {
+            if app.buttons["Done"].exists { break }
+            guard field.waitForExistence(timeout: 40) else { break }
+            settle(0.5)
+            if turn == 0 { snap("30-mock-question", app) }
+            field.tap()
+            field.typeText("First I'd clarify the requirements and the trade-off, then measure latency and failure modes, and pick the simplest design that holds.")
+            if turn == 0 { snap("31-mock-typing", app) }
+            app.buttons["Done answering"].tap()
+            settle(1)
+        }
+        if app.buttons["Done"].waitForExistence(timeout: 30) {
+            settle(1.5)
+            snap("32-mock-report", app)
+            app.swipeUp()
+            settle()
+            snap("33-mock-report-more", app)
+        }
+    }
+
     func testOnboarding() {
         continueAfterFailure = true
         let app = launch(["-demo", "-onboarding"])

@@ -23,6 +23,11 @@ struct MockRoomView: View {
     @State private var confirmEnd = false
     @State private var voice = InterviewerVoice()
     @State private var speech = SpeechSession()
+    /// Typed answers instead of speech; stays on for the rest of the call once chosen.
+    @State private var typing = false
+    @State private var typed = ""
+    @State private var listenStart = Date.now
+    @FocusState private var typingFocus: Bool
 
     enum Phase: Equatable { case lobby, connecting, speaking, listening, thinking, denied, report }
 
@@ -43,6 +48,7 @@ struct MockRoomView: View {
         }
         .environment(\.colorScheme, phase == .report ? .light : .dark)
         .motion(Motion.smooth, value: phase)
+        .motion(Motion.smooth, value: typing)
         .sensoryFeedback(.impact(weight: .light), trigger: phase)
         .statusBarHidden(phase != .lobby && phase != .report)
         .persistentSystemOverlays(phase == .lobby || phase == .report ? .automatic : .hidden)
@@ -130,14 +136,14 @@ struct MockRoomView: View {
             callTop
             Spacer()
             InterviewerOrb(speaking: phase == .speaking || phase == .connecting, listening: phase == .listening, level: speech.level)
-                .frame(width: 200, height: 200)
+                .frame(width: typing ? 110 : 200, height: typing ? 110 : 200)
                 .scaleEffect(phase == .listening ? 0.82 : 1)
                 .motion(Motion.smooth, value: phase)
             Spacer()
             captions
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
-                .frame(minHeight: 200, alignment: .top)
+                .frame(minHeight: typing ? 120 : 200, alignment: .top)
             controls
                 .padding(.horizontal, 28)
                 .padding(.bottom, 16)
@@ -183,11 +189,15 @@ struct MockRoomView: View {
                     Label("Microphone is off", systemImage: "mic.slash.fill")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    HStack(spacing: 20) {
+                        Button("Type instead") { startTyping() }
+                            .foregroundStyle(.white)
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                        .foregroundStyle(Palette.coral)
                     }
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Palette.coral)
                 }
             default:
                 Text(caption)
@@ -196,7 +206,17 @@ struct MockRoomView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .id(caption)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .bottom)), removal: .opacity))
-                if phase == .listening || phase == .thinking {
+                if typing && phase == .listening {
+                    TextField("Your answer", text: $typed, axis: .vertical)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(.white)
+                        .tint(.white)
+                        .lineLimit(2...5)
+                        .focused($typingFocus)
+                        .padding(14)
+                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                } else if phase == .listening || phase == .thinking {
                     Text(speech.transcript.isEmpty ? " " : lastWords(speech.transcript))
                         .font(.title3.weight(.medium))
                         .foregroundStyle(.white)
@@ -211,21 +231,50 @@ struct MockRoomView: View {
 
     private var controls: some View {
         HStack {
-            CallButton(systemImage: speech.isMuted ? "mic.slash.fill" : "mic.fill", label: speech.isMuted ? "Unmute" : "Mute", tint: speech.isMuted ? .white : .white.opacity(0.14), foreground: speech.isMuted ? .black : .white) {
-                speech.isMuted.toggle()
+            CallButton(systemImage: typing ? "keyboard.fill" : "keyboard", label: typing ? "Speak answers" : "Type answers", tint: typing ? .white : .white.opacity(0.14), foreground: typing ? .black : .white) {
+                if typing { stopTyping() } else { startTyping() }
             }
-            .disabled(phase != .listening)
-            .opacity(phase == .listening ? 1 : 0.4)
             Spacer()
-            CallButton(systemImage: "checkmark", label: "Done answering", tint: .white.opacity(0.14), foreground: .white) {
+            if !typing {
+                CallButton(systemImage: speech.isMuted ? "mic.slash.fill" : "mic.fill", label: speech.isMuted ? "Unmute" : "Mute", tint: speech.isMuted ? .white : .white.opacity(0.14), foreground: speech.isMuted ? .black : .white) {
+                    speech.isMuted.toggle()
+                }
+                .disabled(phase != .listening)
+                .opacity(phase == .listening ? 1 : 0.4)
+                .transition(.scale.combined(with: .opacity))
+                Spacer()
+            }
+            CallButton(systemImage: typing ? "arrow.up" : "checkmark", label: "Done answering", tint: typing && canSend ? .white : .white.opacity(0.14), foreground: typing && canSend ? .black : .white) {
                 answered()
             }
-            .disabled(phase != .listening)
-            .opacity(phase == .listening ? 1 : 0.4)
+            .disabled(phase != .listening || (typing && !canSend))
+            .opacity(phase == .listening && (!typing || canSend) ? 1 : 0.4)
             Spacer()
             CallButton(systemImage: "phone.down.fill", label: "End", tint: Color(red: 1, green: 0.23, blue: 0.19), foreground: .white) {
                 if turns.isEmpty { dismiss() } else { confirmEnd = true }
             }
+        }
+    }
+
+    private var canSend: Bool { !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func startTyping() {
+        typing = true
+        speech.reset()
+        if phase == .denied, slot != nil { phase = .speaking; listen() }
+        if phase == .listening {
+            typed = speech.transcript
+            listenStart = .now
+            typingFocus = true
+        }
+    }
+
+    private func stopTyping() {
+        typing = false
+        typingFocus = false
+        if phase == .listening, let slot {
+            let rubric = model.library.rubric(for: slot.question, in: slot.point)
+            Task { await speech.start(hotWords: rubric.flatMap(\.keywords) + [slot.point.title]) }
         }
     }
 
@@ -263,6 +312,12 @@ struct MockRoomView: View {
     private func listen() {
         guard phase == .speaking, let slot else { return }
         phase = .listening
+        listenStart = .now
+        if typing {
+            typed = ""
+            typingFocus = true
+            return
+        }
         speech.onTurnEnd = { answered() }
         let rubric = model.library.rubric(for: slot.question, in: slot.point)
         Task { await speech.start(hotWords: rubric.flatMap(\.keywords) + [slot.point.title]) }
@@ -270,9 +325,9 @@ struct MockRoomView: View {
 
     private func answered() {
         guard phase == .listening, let slot else { return }
-        let text = speech.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        answerTime += speech.elapsed
-        speech.finish()
+        let text = (typing ? typed : speech.transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+        answerTime += typing ? Date.now.timeIntervalSince(listenStart) : speech.elapsed
+        if typing { typed = "" } else { speech.finish() }
         Haptics.soft()
         phase = .thinking
         let rubric = model.library.rubric(for: slot.question, in: slot.point)
