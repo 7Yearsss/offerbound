@@ -22,7 +22,7 @@
 - [x] B5 Backend p0：networking、security、observability
 - [x] B6 Backend p0：system design（语音版）
 - [x] B7 AI 工程师方向：_track.yaml + p0 知识点（LLM 基础、RAG、Agent / 工具调用、评测、生产化）（p0 9 个已写，p1 8 个待写）
-- [ ] B8 行为面试方向：_track.yaml + 话题（冲突、失败、影响力、优先级……），评分维度用 STAR + 信号
+- [x] B8 行为面试方向：_track.yaml + 话题（冲突、失败、影响力、优先级……），评分维度用 STAR + 信号（p0 8 个已写；所有方向自动混入，模拟面试以自我介绍开场）
 - [ ] B9 其余方向的 _track.yaml（前端、iOS、数据工程、SRE、产品经理）：先列知识点，内容后补
 
 ## C. iOS 体验（按用户路径）

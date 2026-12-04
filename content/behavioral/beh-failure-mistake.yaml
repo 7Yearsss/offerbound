@@ -1,0 +1,68 @@
+id: beh-failure-mistake
+title: A failure or mistake
+domain: beh-ownership
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A real mistake you owned: what went wrong, your part in it, how you fixed it, and what you changed so it doesn't happen again. The lesson matters more than the failure."
+  key_points:
+    - "Pick a genuine failure with consequences, not a disguised strength ('I work too hard')."
+    - "Own your part clearly; don't blame others or circumstances."
+    - "Show the immediate response: how you limited the damage and communicated."
+    - "Show the lasting change: a process, a check, a habit."
+    - "Keep it from a few years ago or well resolved, and don't pick something disqualifying."
+  example: "Situation: I ran a migration that locked a production table for 12 minutes. Action: rolled back, told the incident channel, wrote the postmortem. Change: added a migration checklist and a staging run with production-size data, which caught two similar problems later."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r2, text: "Owns their part of the mistake clearly, without blaming others", weight: 3, core: true, keywords: ["my mistake", "i made", "i didn't", "i missed", "my fault", "i should have", "i forgot", "i underestimated"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
+  - { id: r4, text: "Describes how they fixed it and communicated", weight: 2, core: true, keywords: ["rolled back", "fixed", "told", "communicated", "apologized", "apologised", "postmortem", "immediately"] }
+  - { id: r5, text: "Explains the lasting change or lesson", weight: 3, core: true, keywords: ["learned", "learnt", "since then", "now i", "checklist", "process", "never again", "next time", "changed how"] }
+
+common_mistakes:
+  - "A fake failure that's really a boast."
+  - "Blaming the team, the deadline or the tools."
+  - "No lesson or change afterwards."
+
+follow_ups:
+  - "What would you do differently if it happened today?"
+  - "How did your team react?"
+  - "Tell me about another time something you owned didn't go well."
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you made a mistake at work."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      Two years ago I was running a schema migration on our orders table. I'd tested it on
+      staging, but staging had a few thousand rows and production had eighty million, and I
+      didn't check how the migration would lock. It was my mistake: I underestimated the
+      difference in data size. When I ran it, the table locked and checkout failed for about
+      twelve minutes. I rolled it back immediately, posted in the incident channel what I'd done,
+      and once things were stable I wrote the postmortem myself. We redid the migration a week
+      later using an online schema change tool with no downtime. Since then, I run migrations
+      against a copy with production-size data and we added a checklist to every migration
+      review, which caught two similar problems the following year.
+
+  - id: q2
+    prompt: "Describe a project that didn't go as planned."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r4, r5]
+    reference_answer: >
+      I led a small project to replace our internal search, and I estimated four weeks. It took
+      ten. I should have built a prototype before committing to a date; instead I discovered the
+      data quality problems halfway through. Once I saw we'd slip, I told my manager and the
+      teams waiting on it right away, re-planned with a smaller first release, and shipped that in
+      week seven. What I learned is to spend the first days de-risking the unknowns and to give
+      ranges instead of single dates, which I've done on every project since.
+
+sources:
+  - "Amazon Leadership Principles: Ownership; Earn Trust — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+  - "Google SRE book, chapter 15: Postmortem Culture — https://sre.google/sre-book/postmortem-culture/"

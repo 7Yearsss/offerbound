@@ -1,0 +1,33 @@
+# Behavioral track: shared by every role. Scored on story structure (STAR) plus the signal each
+# question probes, not on technical points. Card example = an outline of a strong answer.
+id: behavioral
+title: Behavioral
+kind: behavioral
+levels: [junior, mid, senior]
+
+domains:
+  - id: beh-story
+    title: Your story
+    points:
+      - { id: beh-tell-me-about-yourself, priority: p0, status: draft }
+      - { id: beh-why-this-company, priority: p0, status: draft }
+
+  - id: beh-collaboration
+    title: Working with people
+    points:
+      - { id: beh-conflict-disagreement, priority: p0, status: draft }
+      - { id: beh-influence-without-authority, priority: p0, status: draft }
+      - { id: beh-giving-receiving-feedback, priority: p1, status: todo }
+
+  - id: beh-ownership
+    title: Ownership
+    points:
+      - { id: beh-failure-mistake, priority: p0, status: draft }
+      - { id: beh-proudest-project, priority: p0, status: draft }
+
+  - id: beh-execution
+    title: Getting things done
+    points:
+      - { id: beh-prioritization-deadlines, priority: p0, status: draft }
+      - { id: beh-ambiguity, priority: p0, status: draft }
+      - { id: beh-mentoring-leadership, priority: p1, status: todo }

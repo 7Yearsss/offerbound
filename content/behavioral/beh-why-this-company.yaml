@@ -1,0 +1,62 @@
+id: beh-why-this-company
+title: Why this company?
+domain: beh-story
+level: [junior, mid, senior]
+importance: 2
+prerequisites: [beh-tell-me-about-yourself]
+status: draft
+
+card:
+  summary: "Show you've done your homework and that the fit runs both ways: something specific about them, connected to something specific about you."
+  key_points:
+    - "Be specific: product, technical challenges, engineering blog posts, scale, market, mission."
+    - "Connect it to your experience and what you want to learn next."
+    - "Avoid generic answers (great culture, big company) and anything only about pay or perks."
+    - "One or two reasons, explained well, beat a list."
+  example: "Your product: I've used it for two years. Your challenge: the engineering blog's post on moving to multi-region. My fit: I did a similar migration and want to do it at larger scale."
+
+rubric:
+  - { id: r1, text: "Names something specific about the company (product, technical challenge, mission)", weight: 3, core: true, keywords: ["your product", "your blog", "engineering blog", "i read", "i've used", "your team", "your mission", "you're building"] }
+  - { id: r2, text: "Connects it to their own experience or skills", weight: 3, core: true, keywords: ["i've done", "my experience", "i worked on", "similar", "i built", "at my current"] }
+  - { id: r3, text: "Says what they want to learn or grow into there", weight: 2, keywords: ["learn", "grow", "go deeper", "next step", "want to work on"] }
+  - { id: r4, text: "Avoids generic or compensation-only reasons", weight: 1, keywords: ["specifically", "in particular", "the reason"] }
+
+common_mistakes:
+  - "'You're a great company with great culture.'"
+  - "Talking only about salary, remote work or perks."
+  - "Praise with no connection to yourself."
+
+follow_ups:
+  - "What do you know about our product?"
+  - "What other companies are you talking to, and why?"
+  - "What would make you turn this offer down?"
+
+questions:
+  - id: q1
+    prompt: "Why do you want to work here?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Two reasons in particular. First, the product: I've used it for two years to run my team's
+      sprints, so I already know what it's like to depend on it. Second, the technical challenge:
+      I read your engineering blog post about moving to multi-region and the trouble with keeping
+      search consistent across regions. At my current company I worked on a similar migration for
+      our API, so I know how hard that is, and I'd love to work on it at your scale. I want to go
+      deeper on distributed data problems, and this team is doing exactly that.
+
+  - id: q2
+    prompt: "What attracted you to this role?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      The job post talks about owning the reliability of your payments platform end to end,
+      and that's specifically the kind of ownership I'm looking for. In my current role I've
+      built the on-call process and cut our incident count, but the systems are small. You're
+      building for millions of transactions a day, so I'd learn a lot about doing that at scale,
+      and I think my experience with incident response would help the team from day one.
+
+sources:
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"
+  - "The Muse: How to answer 'Why do you want to work here?' — https://www.themuse.com/advice/how-to-answer-why-do-you-want-to-work-here"

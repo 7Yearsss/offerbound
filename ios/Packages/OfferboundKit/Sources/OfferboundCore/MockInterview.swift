@@ -31,9 +31,9 @@ public enum MockInterview {
         seed: UInt64 = UInt64(Date.now.timeIntervalSince1970)
     ) -> [Slot] {
         var rng = SplitMix64(seed: seed)
-        let track = library.track(profile.trackID)
-        let points = (track?.domains ?? []).flatMap { $0.points.filter(\.available).compactMap { library.point($0.id) } }
+        let points = library.practiceDomains(for: profile.trackID).flatMap { $0.points.filter(\.available).compactMap { library.point($0.id) } }
             .filter { $0.levels.contains(profile.level) && !$0.questions.isEmpty }
+        let planner = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: []))
 
         let preferred: ClosedRange<Int> = switch profile.level {
         case .junior: 1...2
@@ -42,7 +42,7 @@ public enum MockInterview {
         }
 
         func weight(_ p: ContentBundle.Point) -> Double {
-            let focus = profile.focus[p.domain] ?? 10
+            let focus = planner.focus(p.domain)
             let state: Double = switch states[p.id] ?? .new {
             case .weak: 1.6
             case .new: 1.2
@@ -52,8 +52,15 @@ public enum MockInterview {
             return max(focus, 1) * state * Double(p.importance)
         }
 
+        // Real interviews open with "tell me about yourself"; so does ours, when the bank has it.
         var pool = points
         var slots: [Slot] = []
+        if let opener = pool.firstIndex(where: { $0.id == "beh-tell-me-about-yourself" }) {
+            let point = pool.remove(at: opener)
+            slots.append(Slot(point: point, question: point.questions[0]))
+        }
+        // At most one further behavioral question per session.
+        pool = pool.filter { !library.isBehavioral(domain: $0.domain) } + Array(pool.filter { library.isBehavioral(domain: $0.domain) }.shuffled(using: &rng).prefix(length == .short ? 0 : 1))
         var perDomain: [String: Int] = [:]
         let cap = max(2, length.questionCount / 2)
         while slots.count < length.questionCount, !pool.isEmpty {
@@ -74,8 +81,10 @@ public enum MockInterview {
             slots.append(Slot(point: point, question: question))
             perDomain[point.domain, default: 0] += 1
         }
-        // Warm up with the easiest question, then let difficulty climb.
-        return slots.sorted { $0.question.difficulty < $1.question.difficulty }
+        // Warm up with the opener and the easiest question, then let difficulty climb.
+        let opener = slots.first { $0.point.id == "beh-tell-me-about-yourself" }
+        let rest = slots.filter { $0.point.id != "beh-tell-me-about-yourself" }.sorted { $0.question.difficulty < $1.question.difficulty }
+        return (opener.map { [$0] } ?? []) + rest
     }
 
     /// The follow-up to ask, if any: only when a key point was missed and the point has follow-ups.

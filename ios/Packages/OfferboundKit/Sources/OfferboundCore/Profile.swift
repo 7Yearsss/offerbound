@@ -114,13 +114,8 @@ public struct StarterPlan: Sendable, Hashable {
     public static func make(profile: UserProfile, library: ContentLibrary, diagnosticCoverage: Double? = nil) -> StarterPlan {
         let track = library.track(profile.trackID)
         let domains = (track?.domains ?? []).filter { $0.points.contains(where: \.available) }
-        let weights = domains.map { profile.focus[$0.id] ?? 1 }
-        let totalWeight = max(weights.reduce(0, +), 0.0001)
-        let rated = zip(domains, weights).reduce(0.0) { sum, pair in
-            let rating = Double(min(3, max(0, profile.selfRatings[pair.0.id] ?? 1)))
-            return sum + (10 + rating * 50 / 3) * pair.1
-        } / totalWeight
-        var start = rated
+        // Same number Today will show before any practice.
+        var start = Double(DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).readiness(states: [:]))
         if let diagnosticCoverage { start = start * 0.6 + diagnosticCoverage * 100 * 0.4 }
 
         // First points: the most-asked points in the heaviest, least-confident domains.

@@ -11,7 +11,7 @@ content/
     _track.yaml          方向定义：技能领域 → 知识点清单（含优先级和编写状态）
     <knowledge-point>.yaml   每个知识点一个文件
   ai-engineer/           （待建）
-  behavioral/            （待建，行为面试的评分维度不同）
+  behavioral/            行为面试：STAR + 信号评分，自动混入每个技术方向
 ```
 
 ## 知识点文件格式

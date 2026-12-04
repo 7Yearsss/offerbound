@@ -32,11 +32,18 @@ public struct DailyPlanner: Sendable {
 
     /// Points the profile can practise: written, and at the profile's level.
     var points: [ContentBundle.Point] {
-        guard let track = library.track(profile.trackID) else { return [] }
-        return track.domains.flatMap { domain in
+        library.practiceDomains(for: profile.trackID).flatMap { domain in
             domain.points.filter(\.available).compactMap { library.point($0.id) }
         }
         .filter { $0.levels.contains(profile.level) }
+    }
+
+    /// Focus weight for a domain. Behavioral domains aren't set in onboarding; they get half the
+    /// average technical weight, so stories come up regularly without crowding out the role's topics.
+    func focus(_ domain: String) -> Double {
+        if let value = profile.focus[domain] { return value }
+        guard library.isBehavioral(domain: domain), !profile.focus.isEmpty else { return 1 }
+        return profile.focus.values.reduce(0, +) / Double(profile.focus.count) * 0.5
     }
 
     // MARK: Readiness
@@ -58,7 +65,7 @@ public struct DailyPlanner: Sendable {
         let byDomain = Dictionary(grouping: points, by: \.domain)
         var weighted = 0.0, totalWeight = 0.0
         for (domain, list) in byDomain {
-            let weight = profile.focus[domain] ?? 1
+            let weight = focus(domain)
             let rating = Double(min(3, max(0, profile.selfRatings[domain] ?? 1)))
             let prior = (10 + rating * 50 / 3) / 100
             let importance = list.reduce(0.0) { $0 + Double($1.importance) }
@@ -113,11 +120,11 @@ public struct DailyPlanner: Sendable {
         let states = before.replayedStates()
         let lastPractised = Dictionary(before.attempts.map { ($0.pointID, $0.date) }, uniquingKeysWith: max)
         let doneToday = Set(log.attempts.filter { $0.date >= startOfDay }.map(\.pointID))
-        let titles = Dictionary(uniqueKeysWithValues: (library.track(profile.trackID)?.domains ?? []).map { ($0.id, $0.title) })
+        let titles = Dictionary(library.practiceDomains(for: profile.trackID).map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
 
         let scored: [(ContentBundle.Point, Double, Bool)] = points.compactMap { point in
             let state = states[point.id] ?? .new
-            let focus = (profile.focus[point.domain] ?? 1) / 10
+            let focus = self.focus(point.domain) / 10
             let rating = Double(profile.selfRatings[point.domain] ?? 1)
             let prerequisitesMet = point.prerequisites.allSatisfy { (states[$0] ?? .new) != .new || library.point($0) == nil }
             switch state {

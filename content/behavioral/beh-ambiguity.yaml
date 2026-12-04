@@ -1,0 +1,67 @@
+id: beh-ambiguity
+title: Working through ambiguity
+domain: beh-execution
+level: [mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "Given a vague goal, show how you created clarity: asked the right questions, made assumptions explicit, shipped something small to learn, and adjusted."
+  key_points:
+    - "Start by clarifying the goal and who the user is; write down what you don't know."
+    - "Make reasonable assumptions explicit and check them with the people who know."
+    - "Reduce risk with a prototype, spike or small first release."
+    - "Keep stakeholders updated as the picture gets clearer."
+    - "Show the result and how the direction changed based on what you learned."
+  example: "Asked to 'improve onboarding'. I pulled funnel data, found 40% drop at account linking, interviewed five users, shipped a simpler linking step behind an experiment. Completion rose 18%."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r2, text: "Clarifies the goal by asking questions and stating assumptions", weight: 3, core: true, keywords: ["clarify", "asked", "questions", "assumption", "the goal", "defined", "what success"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
+  - { id: r4, text: "Reduces uncertainty with data, a prototype or a small first step and iterates", weight: 3, core: true, keywords: ["data", "prototype", "spike", "experiment", "small first", "iterate", "mvp", "interviewed"] }
+  - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }
+
+common_mistakes:
+  - "Waiting for perfect requirements before starting."
+  - "Building the whole thing on unchecked assumptions."
+  - "Not keeping stakeholders informed as the plan changes."
+
+follow_ups:
+  - "What assumption turned out to be wrong?"
+  - "How did you decide when you knew enough to start building?"
+  - "How did you keep stakeholders informed?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you were given a vague problem with no clear requirements."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      My manager asked me to 'improve onboarding', with no target or spec. I was the only
+      engineer on it at the time. First I asked what success meant, and we agreed on the share of
+      new users who finish setup in their first day. I wrote down my assumptions and checked the
+      data: forty percent of users dropped at the bank account linking step. I interviewed five
+      recent users, who said that step felt risky and confusing. Instead of a full redesign, I
+      built a small prototype of a simpler linking step and ran it as an experiment with a tenth
+      of new users. Completion went up eighteen percent, so we rolled it out and iterated on the
+      next drop-off point. I learned to turn a vague ask into one measurable goal before writing
+      code.
+
+  - id: q2
+    prompt: "How do you start a project when the requirements keep changing?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r4]
+    reference_answer: >
+      I try to find the part that won't change. On a reporting project where the requirements
+      shifted weekly, I asked the stakeholders what decision the reports were meant to support,
+      which was stable even when the details weren't. I built the data pipeline first, since every
+      version needed it, and shipped a basic report in two weeks as an MVP. Each change after that
+      was a small iteration on real feedback instead of a rewrite.
+
+sources:
+  - "Amazon Leadership Principles: Are Right, A Lot; Bias for Action — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

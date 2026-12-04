@@ -1,0 +1,68 @@
+id: beh-influence-without-authority
+title: Influence without authority
+domain: beh-collaboration
+level: [mid, senior]
+importance: 2
+prerequisites: [beh-conflict-disagreement]
+status: draft
+
+card:
+  summary: "Getting people who don't report to you to change direction: understand what they care about, make the case in their terms, start small, and let results do the persuading."
+  key_points:
+    - "Choose a story where you couldn't simply decide: another team, a senior person, a process change."
+    - "Show stakeholder thinking: who needed to agree, and what each cared about."
+    - "Build the case with data, a prototype or a pilot rather than opinion."
+    - "Find allies and make it easy to say yes (small first step, you do the work)."
+    - "Show the result and how adoption spread."
+  example: "Situation: teams deployed by hand weekly. Action: I automated my team's pipeline first, measured deploy time and failed releases, then offered to set it up for two other teams. Result: within a quarter eight teams used it; deploys went from weekly to daily."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r2, text: "Identifies stakeholders and what each cared about", weight: 3, core: true, keywords: ["stakeholders", "what they cared about", "their goals", "other teams", "convince", "buy-in", "talked to"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
+  - { id: r4, text: "Builds the case with evidence or a pilot and makes adoption easy", weight: 3, core: true, keywords: ["data", "pilot", "prototype", "proof of concept", "showed", "demo", "small first", "offered to"] }
+  - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }
+
+common_mistakes:
+  - "A story where you had authority anyway."
+  - "Persuading by repeating your opinion louder."
+  - "Not saying how others benefited."
+
+follow_ups:
+  - "Who was hardest to convince, and how did you handle them?"
+  - "What would you have done if the pilot failed?"
+  - "How do you decide when to push and when to let something go?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you convinced people to adopt an idea when you had no authority over them."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I was a mid-level engineer and every team at my company deployed by hand once a week, which
+      caused regular broken releases. I had no say over other teams, so first I talked to their
+      leads to understand what they cared about: they worried automation would take weeks to set
+      up and break their process. So I started small and built a pipeline for my own team, then
+      showed the data after a month: deploy time down from two hours to ten minutes and no failed
+      releases. I offered to set it up for two other teams myself, which made it easy to say yes.
+      Their results convinced the rest. In the end eight teams moved within a quarter and we went
+      from weekly to daily deploys. I learned that a working example beats any argument, and to
+      do the work for the first adopters.
+
+  - id: q2
+    prompt: "Give an example of when you changed a team's or company's process."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r4, r3]
+    reference_answer: >
+      Our incident reviews were informal and the same issues kept coming back. I talked to the
+      engineering managers and on-call engineers to understand the resistance, which was mostly
+      that postmortems felt like blame and took too long. I wrote a short blameless template and
+      ran a pilot on two incidents, doing the write-ups myself to show it took under an hour.
+      Managers saw the action items actually get done, so they agreed to make it standard. Over
+      the next six months repeat incidents dropped by about half.
+
+sources:
+  - "Allan Cohen and David Bradford, Influence Without Authority"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

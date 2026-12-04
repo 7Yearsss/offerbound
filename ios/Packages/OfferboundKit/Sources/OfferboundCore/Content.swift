@@ -119,6 +119,18 @@ public struct ContentLibrary: Sendable {
         return track.domains.flatMap(\.points).compactMap { pointsByID[$0.id] }
     }
 
+    /// Domains practised for a role: its own, then the shared behavioral ones (every interview has them).
+    public func practiceDomains(for trackID: String) -> [ContentBundle.Domain] {
+        guard let track = track(trackID) else { return [] }
+        guard track.kind == .technical else { return track.domains }
+        return track.domains + bundle.tracks.filter { $0.kind == .behavioral }.flatMap(\.domains)
+    }
+
+    /// Whether a domain belongs to a behavioral track.
+    public func isBehavioral(domain id: String) -> Bool {
+        bundle.tracks.contains { $0.kind == .behavioral && $0.domains.contains { $0.id == id } }
+    }
+
     /// Rubric items a question is scored on, in rubric order.
     public func rubric(for question: ContentBundle.Question, in point: ContentBundle.Point) -> [ContentBundle.RubricItem] {
         let wanted = Set(question.rubric)
@@ -130,8 +142,7 @@ extension ContentLibrary {
     /// The path for a track: every written knowledge point grouped by domain, with progress from `states`.
     /// A domain's percent counts solid points fully and familiar ones half; points never practised are `.new`.
     public func path(for trackID: String, states: [String: KnowledgePoint.State]) -> [DomainProgress] {
-        guard let track = track(trackID) else { return [] }
-        return track.domains.compactMap { domain in
+        return practiceDomains(for: trackID).compactMap { domain in
             let points = domain.points.compactMap { entry -> KnowledgePoint? in
                 guard let point = point(entry.id) else { return nil }
                 return KnowledgePoint(id: point.id, title: point.title, state: states[point.id] ?? .new)

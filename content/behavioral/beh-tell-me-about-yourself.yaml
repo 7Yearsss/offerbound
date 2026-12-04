@@ -1,0 +1,69 @@
+id: beh-tell-me-about-yourself
+title: Tell me about yourself
+domain: beh-story
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "A 60 to 90 second pitch: who you are now, two or three highlights that prove it, and why this role is the natural next step. It sets the agenda for the rest of the interview."
+  key_points:
+    - "Structure: present (current role and focus), past (one or two highlights with results), future (why this role)."
+    - "Pick highlights that match the job post; this is where you plant the stories you want to be asked about."
+    - "Specifics beat adjectives: numbers, scale, technologies, outcomes."
+    - "Keep it to about 90 seconds; it's an opener, not a life story."
+    - "End on why you're here, which hands the conversation back."
+  example: "Now: backend engineer at a payments company, owning the ledger service. Highlight: led the move to event-driven settlement, cutting reconciliation time from 6 hours to 20 minutes. Earlier: two years building APIs at an agency. Next: this role's focus on high-scale financial systems is exactly what I want to go deeper on."
+
+rubric:
+  - { id: r1, text: "Opens with their current role and focus", weight: 2, core: true, keywords: ["currently", "right now", "i'm a", "i am a", "at the moment", "i work"] }
+  - { id: r2, text: "Gives one or two concrete highlights relevant to the role", weight: 3, core: true, keywords: ["led", "built", "owned", "designed", "shipped", "launched", "migrated"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "cut", "saved", "shipped", "launched", "result", "outcome", "down to", "went from"] }
+  - { id: r4, text: "Connects to why this role or company is the next step", weight: 2, core: true, keywords: ["this role", "that's why", "next step", "looking for", "excited", "here because", "your team"] }
+  - { id: r5, text: "Stays focused and brief rather than a full history", weight: 1, keywords: ["in short", "briefly", "so that's", "today"] }
+
+common_mistakes:
+  - "Reciting the CV from the first job in order."
+  - "Personal life details that don't relate to the job."
+  - "No ending, so the interviewer has to interrupt."
+  - "Adjectives ('passionate, hardworking') instead of evidence."
+
+follow_ups:
+  - "You mentioned the settlement project. Tell me more about your part in it."
+  - "Why are you leaving your current role?"
+  - "What are you looking for in your next team?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about yourself."
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'm currently a backend engineer at a payments company, where I own the ledger service
+      that records every transaction. The highlight of the last two years was leading our move
+      from nightly batch reconciliation to event-driven settlement: I designed the event model,
+      built the consumers, and we cut reconciliation from six hours to about twenty minutes,
+      which let finance close the books daily instead of weekly. Before that I spent two years at
+      an agency building APIs for different clients, which taught me to ship quickly. In short,
+      I've become the person who makes money-moving systems reliable. That's why this role
+      caught my eye: you're scaling payouts across new markets, and that's exactly the kind of
+      problem I want to go deeper on.
+
+  - id: q2
+    prompt: "Walk me through your background."
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      Right now I'm a mid-level engineer on the platform team at a SaaS company, working mostly
+      on our API and data pipeline. My best work there was redesigning how we ingest customer
+      events: I built a queue-based pipeline that handles ten times the volume with fewer
+      incidents. Before that I did a computer science degree and an internship where I built
+      internal tools. Over time I've found I enjoy the backend and reliability side most, and I'm
+      looking for a team where that's the core of the job, which is why this role stood out.
+
+sources:
+  - "Cracking the Coding Interview, Gayle Laakmann McDowell: Behavioral questions chapter"
+  - "Tech Interview Handbook: Self introduction — https://www.techinterviewhandbook.org/self-introduction/"

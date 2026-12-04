@@ -1,0 +1,73 @@
+id: beh-conflict-disagreement
+title: Conflict and disagreement
+domain: beh-collaboration
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: "Interviewers want to see that you disagree with the idea, not the person: you listen first, argue with evidence, and commit once a decision is made."
+  key_points:
+    - "Pick a real professional disagreement with stakes, not a personality clash or a trivial one."
+    - "Show you understood the other side's goals before arguing your own."
+    - "Use data, prototypes or a small experiment to move the discussion from opinions to evidence."
+    - "Keep it respectful; never make the other person the villain."
+    - "Disagree and commit: if the decision went the other way, show you backed it."
+    - "End with the outcome and what it did for the working relationship."
+  example: "Situation: the PM wanted to ship a feature without load testing. Action: I asked what deadline drove it, proposed a one-day test on the riskiest path, shared results showing the database would saturate. Result: we shipped three days later with a fix and no incident; we now do a quick load test for big launches."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r2, text: "Shows they understood the other person's view and goals", weight: 3, core: true, keywords: ["their perspective", "their point", "understand why", "asked why", "their concern", "listened", "from their side", "what they needed", "his concerns", "her concerns", "from his side", "from her side", "to understand"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
+  - { id: r4, text: "Resolves with evidence or a shared goal, respectfully, and commits to the decision", weight: 3, core: true, keywords: ["data", "evidence", "experiment", "prototype", "compromise", "agreed", "commit", "disagree and commit", "common goal"] }
+  - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }
+
+common_mistakes:
+  - "A story where the other person was simply wrong and you were right."
+  - "Escalating to a manager as the first move."
+  - "Saying you never have conflicts."
+  - "No outcome or no change in how you work."
+
+follow_ups:
+  - "What would you have done if they still disagreed?"
+  - "How is your relationship with that person now?"
+  - "Tell me about a time you were the one who was wrong."
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you disagreed with a teammate or manager."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      At the time I was the backend lead for a checkout redesign, and our product manager wanted
+      to launch to all users on a fixed date without load testing. I thought that was risky. Before
+      pushing back I asked why the date mattered, and it turned out marketing had a campaign
+      booked, so her concern was real. I proposed a compromise: one day of load testing on just
+      the payment path, the riskiest part. The data showed the database connection pool would run
+      out at about twice normal traffic, which the campaign would exceed. With that evidence she
+      agreed to move the launch three days, and we fixed the pool and added caching. In the end we
+      launched with no incidents during the campaign. I learned that asking what's driving
+      someone's position first makes the disagreement about the problem, not about us, and since
+      then a quick load test is a standard step for big launches.
+
+  - id: q2
+    prompt: "Describe a situation where you had to work with someone difficult."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r2, r4, r3, r5]
+    reference_answer: >
+      A senior engineer on a partner team kept rejecting our pull requests to a shared library
+      with short comments, and it was slowing my team down. Instead of escalating, I asked him for
+      thirty minutes to understand his concerns. It turned out he'd been paged several times for
+      bugs other teams introduced, so from his side every change was a risk. We agreed on a
+      compromise: we'd add contract tests and a short design note for bigger changes, and he'd
+      review within a day. Review time went from about a week down to a day, and he started
+      suggesting improvements instead of just blocking. What I learned is that 'difficult' usually
+      means someone is protecting something; understanding what makes the conversation easy.
+
+sources:
+  - "Amazon Leadership Principles: Have Backbone; Disagree and Commit — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

@@ -1,0 +1,68 @@
+id: beh-prioritization-deadlines
+title: Priorities and deadlines
+domain: beh-execution
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: "When there's more work than time, show how you decide what matters, cut scope deliberately, and tell people early instead of quietly missing dates."
+  key_points:
+    - "Make priorities explicit: impact, urgency, effort, dependencies."
+    - "Cut scope rather than quality: ship the most valuable part first."
+    - "Communicate trade-offs early to the people affected, with options."
+    - "Say no or not yet, with reasons."
+    - "Show the outcome and what you'd repeat."
+  example: "Two weeks before launch, three must-haves and time for two. I ranked them by customer impact with the PM, shipped the top two, moved the third behind a flag for the following week, and told support in advance."
+
+rubric:
+  - { id: r1, text: "Sets up the situation and their role briefly", weight: 1, keywords: ["i was", "my role", "at the time", "our team", "we were", "the project"] }
+  - { id: r2, text: "Explains how they prioritised (impact, urgency, effort) and cut scope", weight: 3, core: true, keywords: ["prioritize", "prioritise", "impact", "urgent", "most important", "cut scope", "must-have", "trade-off", "ranked"] }
+  - { id: r3, text: "Gives a concrete result, ideally measured", weight: 2, core: true, keywords: ["percent", "reduced", "increased", "saved", "shipped", "launched", "the result", "in the end", "down to", "went from", "on time", "dropped", "no downtime", "caught", "by half"] }
+  - { id: r4, text: "Communicated early with stakeholders and offered options", weight: 3, core: true, keywords: ["told", "communicated", "early", "options", "stakeholders", "manager", "expectations", "said no"] }
+  - { id: r5, text: "Reflects on what they learned or would do differently", weight: 2, keywords: ["learned", "learnt", "next time", "differently", "since then", "now i", "taught me"] }
+
+common_mistakes:
+  - "Working nights to do everything as the whole answer."
+  - "Telling people about a slip on the deadline day."
+  - "No framework, just 'I did the urgent things'."
+
+follow_ups:
+  - "How did you decide what to drop?"
+  - "What did you do when two senior people both said their task was top priority?"
+  - "How do you avoid ending up in that situation again?"
+
+questions:
+  - id: q1
+    prompt: "Tell me about a time you had more work than you could finish before a deadline."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      Two weeks before a product launch, our team had three must-have features left and
+      realistically time for two. I was the tech lead for the release. Rather than everyone
+      working nights, I sat down with the product manager and ranked the three by customer impact
+      and risk. The onboarding flow and the billing change were essential for launch; the
+      reporting dashboard could wait. I told our director and support right away, with the
+      options and what each meant for customers. We shipped the two most important features on
+      time, put the dashboard behind a feature flag, and released it a week later. Launch went
+      smoothly. I learned that cutting scope early and explicitly is far better than cutting
+      quality late, and I now run a scope check two weeks before every release.
+
+  - id: q2
+    prompt: "How do you handle competing priorities from different stakeholders?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r4]
+    reference_answer: >
+      I make the trade-off visible instead of quietly picking a side. Last year two product
+      managers each needed a different API change in the same sprint. I wrote down both requests
+      with the impact, effort and deadline for each, and brought them together with my manager.
+      Seeing them side by side, they agreed the payments change was more urgent because of a
+      contract date, and the other could wait two weeks. I told both teams the plan and the dates,
+      so there were no surprises.
+
+sources:
+  - "Amazon Leadership Principles: Deliver Results; Bias for Action — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+  - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

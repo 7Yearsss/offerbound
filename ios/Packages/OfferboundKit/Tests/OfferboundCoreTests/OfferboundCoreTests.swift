@@ -368,7 +368,29 @@ final class AITrackTests: XCTestCase {
         let profile = UserProfile(roleID: "ai-engineer", trackID: "ai-engineer", level: .mid)
         let plan = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).plan()
         XCTAssertFalse(plan.isEmpty)
-        XCTAssertTrue(plan.allSatisfy { library.point($0.id)?.track == "ai-engineer" })
+        XCTAssertTrue(plan.allSatisfy { ["ai-engineer", "behavioral"].contains(library.point($0.id)?.track ?? "") })
         XCTAssertFalse(MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, seed: 2).isEmpty)
+    }
+}
+
+final class BehavioralMixTests: XCTestCase {
+    func testBehavioralJoinsEveryRole() throws {
+        let library = try ContentLibrary.bundled()
+        XCTAssertTrue(library.path(for: "backend", states: [:]).contains { $0.id == "beh-collaboration" })
+        XCTAssertFalse(library.practiceDomains(for: "behavioral").contains { $0.id == "databases" })
+        var profile = UserProfile(roleID: "backend", trackID: "backend")
+        profile.focus = ["databases": 30, "caching": 30, "messaging": 40]
+        let planner = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: []))
+        XCTAssertEqual(planner.focus("beh-story"), 50.0 / 3, accuracy: 0.01)
+        let slots = MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, seed: 9)
+        XCTAssertEqual(slots.first?.point.id, "beh-tell-me-about-yourself")
+        XCTAssertLessThanOrEqual(slots.filter { library.isBehavioral(domain: $0.point.domain) }.count, 2)
+    }
+
+    func testStarterReadinessMatchesToday() throws {
+        let library = try ContentLibrary.bundled()
+        let profile = UserProfile(roleID: "backend", trackID: "backend", selfRatings: ["databases": 3])
+        let plan = StarterPlan.make(profile: profile, library: library)
+        XCTAssertEqual(plan.startReadiness, DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).readiness().current)
     }
 }
