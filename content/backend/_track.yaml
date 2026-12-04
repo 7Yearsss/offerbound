@@ -38,9 +38,9 @@ domains:
     title: Reliability & failure handling
     points:
       - { id: resilience-retries-backoff, priority: p0, status: draft }
-      - { id: resilience-timeouts-deadlines, priority: p0, status: todo }
-      - { id: resilience-circuit-breakers, priority: p0, status: todo }
-      - { id: resilience-rate-limiting, priority: p0, status: todo }
+      - { id: resilience-timeouts-deadlines, priority: p0, status: draft }
+      - { id: resilience-circuit-breakers, priority: p0, status: draft }
+      - { id: resilience-rate-limiting, priority: p0, status: draft }
       - { id: resilience-backpressure-load-shedding, priority: p1, status: todo }
 
   - id: distributed

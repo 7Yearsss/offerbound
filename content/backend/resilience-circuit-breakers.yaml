@@ -1,0 +1,73 @@
+id: resilience-circuit-breakers
+title: Circuit breakers and bulkheads
+domain: resilience
+level: [mid, senior]
+importance: 3
+prerequisites: [resilience-timeouts-deadlines]
+status: draft
+
+card:
+  summary: A circuit breaker stops calling a dependency that keeps failing, so you fail fast instead of piling up slow requests, and probes it before resuming; bulkheads cap how much of your capacity one dependency can use.
+  key_points:
+    - "Closed: calls go through and failures are counted. Open: calls fail immediately. Half-open: a few trial calls decide whether to close again."
+    - "Trip on a failure rate or slow-call rate over a window, with a minimum number of calls so a handful of errors doesn't trip it."
+    - "Open state gives the dependency time to recover and frees your threads."
+    - "Decide the fallback when open: cached data, a default, a degraded feature, or a clear error."
+    - "Bulkheads: separate thread pools or concurrency limits per dependency, so one slow dependency can't use every thread."
+    - "Breakers complement timeouts and retries: retries should not hammer an open circuit."
+    - "Libraries: Resilience4j (Java), Polly (.NET); service meshes like Envoy offer outlier detection."
+  example: "The recommendations service starts timing out. After 50% of the last 20 calls fail, the breaker opens and the product page shows bestsellers from cache instead. Every 30 seconds it lets 3 calls through; when they succeed, it closes."
+
+rubric:
+  - { id: r1, text: "Explains the purpose: fail fast and stop overloading a failing dependency", weight: 3, core: true }
+  - { id: r2, text: "Describes closed, open and half-open states and how transitions happen", weight: 3, core: true }
+  - { id: r3, text: "Defines a fallback for when the circuit is open", weight: 2, core: true }
+  - { id: r4, text: "Mentions bulkheads / concurrency limits to isolate dependencies", weight: 2 }
+  - { id: r5, text: "Mentions tuning: failure-rate thresholds, minimum calls, window, slow-call detection", weight: 1 }
+  - { id: r6, text: "Explains how breakers interact with retries and timeouts", weight: 1 }
+
+common_mistakes:
+  - "Opening the circuit on a single failure."
+  - "No fallback, so open just means a different error with no product thought."
+  - "Retrying against an open circuit."
+  - "One breaker for all endpoints of a dependency when only one endpoint is broken."
+
+follow_ups:
+  - "What does the user see when the circuit is open?"
+  - "How do you choose the thresholds?"
+  - "How is a bulkhead different from a circuit breaker?"
+
+questions:
+  - id: q1
+    prompt: "Explain how a circuit breaker works and when you'd add one."
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      A circuit breaker wraps calls to a dependency and tracks failures. While it's closed,
+      calls go through. If the failure rate over a recent window crosses a threshold, say half
+      of the last twenty calls, it opens, and calls fail immediately without touching the
+      dependency. That saves our threads and gives the dependency room to recover. After a
+      cool-down it goes half-open and lets a few trial calls through; if they succeed it closes,
+      if not it opens again. I'd add one around any remote dependency whose failure shouldn't
+      take us down, and I'd always pair it with a fallback, like cached data or hiding the
+      feature, so the user still gets a working page.
+
+  - id: q2
+    prompt: "The checkout page calls payments, recommendations and reviews. Recommendations is flaky. How do you stop it from affecting checkout?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r4, r6]
+    reference_answer: >
+      Recommendations is optional for checkout, so it must never block it. First a tight
+      timeout on that call. Then a bulkhead: give recommendations its own small concurrency
+      limit or thread pool, so even if every call hangs, payments still has capacity. Then a
+      circuit breaker, so when it's failing we stop calling it and fail fast. The fallback is to
+      render checkout without recommendations, or with a cached list. I'd make sure retries for
+      recommendations are minimal and don't fire while the circuit is open. Payments gets the
+      opposite treatment: it's essential, so I'd retry carefully with idempotency keys.
+
+sources:
+  - "Martin Fowler: CircuitBreaker — https://martinfowler.com/bliki/CircuitBreaker.html"
+  - "Resilience4j documentation: CircuitBreaker and Bulkhead — https://resilience4j.readme.io/docs/circuitbreaker"
+  - "Michael Nygard, Release It!, 2nd edition, chapter 5 (Stability Patterns)"

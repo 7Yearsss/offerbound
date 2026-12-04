@@ -1,0 +1,71 @@
+id: resilience-timeouts-deadlines
+title: Timeouts and deadlines
+domain: resilience
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: Every remote call needs a timeout, and in a chain of calls the remaining time budget (a deadline) should travel with the request so downstream work stops when nobody is waiting.
+  key_points:
+    - "Without a timeout, a slow dependency ties up threads or connections until the whole service stalls."
+    - "Set separate connect and read (request) timeouts; most client libraries default to none or to very long values."
+    - "Base timeouts on the dependency's measured latency (e.g. a bit above p99), not on round numbers."
+    - "Deadline propagation: the caller passes an absolute deadline or remaining budget (gRPC deadlines do this) so each hop uses what's left."
+    - "Inner timeouts must be shorter than outer ones, or the caller gives up while the callee keeps working."
+    - "Retries must fit inside the overall deadline."
+    - "A timeout doesn't mean the operation failed on the other side; non-idempotent calls need care when retried."
+  example: "The API gateway gives a request 2 seconds. It calls the order service with 1.8 seconds remaining, which calls pricing with what's left minus a margin. When pricing sees the deadline has passed, it stops instead of computing a result nobody will read."
+
+rubric:
+  - { id: r1, text: "States that every remote call needs a timeout and explains what goes wrong without one (resource exhaustion, cascading stall)", weight: 3, core: true }
+  - { id: r2, text: "Chooses timeout values from measured latency (percentiles), with connect and read timeouts considered", weight: 2, core: true }
+  - { id: r3, text: "Explains deadline propagation or nested timeout budgets across a call chain", weight: 3, core: true }
+  - { id: r4, text: "Notes a timeout leaves the outcome unknown, so retrying requires idempotency", weight: 2 }
+  - { id: r5, text: "Fits retries within the overall deadline", weight: 1 }
+
+common_mistakes:
+  - "Relying on library defaults, which are often infinite."
+  - "Giving inner services longer timeouts than their callers."
+  - "Assuming a timed-out write didn't happen."
+  - "Using the same 30 second timeout everywhere."
+
+follow_ups:
+  - "How would you pick the timeout for a call whose p50 is 40 ms and p99 is 300 ms?"
+  - "How does gRPC pass deadlines between services?"
+  - "A payment call timed out. Did the payment happen? What do you do?"
+
+questions:
+  - id: q1
+    prompt: "One downstream service got slow and our whole API went down, even endpoints that don't use it. What happened, and how do timeouts help?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      Requests to the slow service were waiting with no timeout, or a very long one, so they
+      held threads and connections. The pool filled up, and then every request, even ones not
+      touching that service, had nothing to run on. That's a cascading failure. I'd put explicit
+      connect and read timeouts on every outbound call, set from the dependency's real latency,
+      say a bit above its p99. I'd also give the slow dependency its own bounded pool, a
+      bulkhead, so it can't starve everything else. And across a chain of services I'd pass a
+      deadline along so downstream work stops once the original caller has given up.
+
+  - id: q2
+    prompt: "Service A calls B, which calls C. A's client waits up to 1 second. How should timeouts be set along the chain?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r3, r5, r4]
+    reference_answer: >
+      Each inner call has to finish within what's left of the outer budget, otherwise B keeps
+      calling C after A has already returned an error. So A passes its deadline down, either an
+      absolute time or the remaining milliseconds in a header, like gRPC does. B checks how much
+      is left, subtracts a small margin for its own work, and uses that as the timeout for C. If
+      B wants to retry C, the retry only happens if there's still enough budget. And every
+      service checks the deadline before doing expensive work, so nothing computes answers no
+      one will read.
+
+sources:
+  - "gRPC documentation: Deadlines — https://grpc.io/docs/guides/deadlines/"
+  - "AWS Builders' Library: Timeouts, retries, and backoff with jitter — https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+  - "Google SRE book, chapter 22: Addressing Cascading Failures — https://sre.google/sre-book/addressing-cascading-failures/"

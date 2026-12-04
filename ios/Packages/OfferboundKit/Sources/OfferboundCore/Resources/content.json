@@ -121,17 +121,17 @@
       {
        "id": "resilience-timeouts-deadlines",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "resilience-circuit-breakers",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "resilience-rate-limiting",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "resilience-backpressure-load-shedding",
@@ -1537,6 +1537,213 @@
    ]
   },
   {
+   "id": "resilience-circuit-breakers",
+   "track": "backend",
+   "title": "Circuit breakers and bulkheads",
+   "domain": "resilience",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "resilience-timeouts-deadlines"
+   ],
+   "card": {
+    "summary": "A circuit breaker stops calling a dependency that keeps failing, so you fail fast instead of piling up slow requests, and probes it before resuming; bulkheads cap how much of your capacity one dependency can use.",
+    "keyPoints": [
+     "Closed: calls go through and failures are counted. Open: calls fail immediately. Half-open: a few trial calls decide whether to close again.",
+     "Trip on a failure rate or slow-call rate over a window, with a minimum number of calls so a handful of errors doesn't trip it.",
+     "Open state gives the dependency time to recover and frees your threads.",
+     "Decide the fallback when open: cached data, a default, a degraded feature, or a clear error.",
+     "Bulkheads: separate thread pools or concurrency limits per dependency, so one slow dependency can't use every thread.",
+     "Breakers complement timeouts and retries: retries should not hammer an open circuit.",
+     "Libraries: Resilience4j (Java), Polly (.NET); service meshes like Envoy offer outlier detection."
+    ],
+    "example": "The recommendations service starts timing out. After 50% of the last 20 calls fail, the breaker opens and the product page shows bestsellers from cache instead. Every 30 seconds it lets 3 calls through; when they succeed, it closes."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains the purpose: fail fast and stop overloading a failing dependency",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Describes closed, open and half-open states and how transitions happen",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Defines a fallback for when the circuit is open",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Mentions bulkheads / concurrency limits to isolate dependencies",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Mentions tuning: failure-rate thresholds, minimum calls, window, slow-call detection",
+     "weight": 1,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Explains how breakers interact with retries and timeouts",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Opening the circuit on a single failure.",
+    "No fallback, so open just means a different error with no product thought.",
+    "Retrying against an open circuit.",
+    "One breaker for all endpoints of a dependency when only one endpoint is broken."
+   ],
+   "followUps": [
+    "What does the user see when the circuit is open?",
+    "How do you choose the thresholds?",
+    "How is a bulkhead different from a circuit breaker?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Explain how a circuit breaker works and when you'd add one.",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "A circuit breaker wraps calls to a dependency and tracks failures. While it's closed, calls go through. If the failure rate over a recent window crosses a threshold, say half of the last twenty calls, it opens, and calls fail immediately without touching the dependency. That saves our threads and gives the dependency room to recover. After a cool-down it goes half-open and lets a few trial calls through; if they succeed it closes, if not it opens again. I'd add one around any remote dependency whose failure shouldn't take us down, and I'd always pair it with a fallback, like cached data or hiding the feature, so the user still gets a working page."
+    },
+    {
+     "id": "q2",
+     "prompt": "The checkout page calls payments, recommendations and reviews. Recommendations is flaky. How do you stop it from affecting checkout?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4",
+      "r6"
+     ],
+     "referenceAnswer": "Recommendations is optional for checkout, so it must never block it. First a tight timeout on that call. Then a bulkhead: give recommendations its own small concurrency limit or thread pool, so even if every call hangs, payments still has capacity. Then a circuit breaker, so when it's failing we stop calling it and fail fast. The fallback is to render checkout without recommendations, or with a cached list. I'd make sure retries for recommendations are minimal and don't fire while the circuit is open. Payments gets the opposite treatment: it's essential, so I'd retry carefully with idempotency keys."
+    }
+   ]
+  },
+  {
+   "id": "resilience-rate-limiting",
+   "track": "backend",
+   "title": "Rate limiting",
+   "domain": "resilience",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Rate limiting caps how many requests a client can make in a period, protecting the service from overload and abuse; the algorithm decides how bursts are treated.",
+    "keyPoints": [
+     "Token bucket: tokens refill at a steady rate up to a capacity; each request takes one. Allows bursts up to the capacity.",
+     "Leaky bucket: requests drain at a fixed rate, smoothing bursts into a steady flow.",
+     "Fixed window counters are simple but allow double the limit at window boundaries; sliding window log or sliding window counter fix that.",
+     "Across many servers the counters must be shared, commonly in Redis with an atomic script, or approximated per node.",
+     "Limit by the right key: API key, user ID, IP, or endpoint; different tiers get different limits.",
+     "Respond with HTTP 429 and a Retry-After header so clients back off.",
+     "Decide fail-open or fail-closed if the rate limiter's store is down."
+    ],
+    "example": "Free API keys get 100 requests per minute with bursts of 20, using a token bucket in Redis updated by a Lua script. Over the limit, clients get 429 with Retry-After: 12."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains a concrete algorithm correctly (token bucket, leaky bucket, fixed or sliding window)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Discusses how bursts and window boundaries are handled by the chosen algorithm",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Addresses distributed enforcement (shared counter in Redis, atomic updates, or per-node approximation)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Chooses the limiting key and tiers sensibly",
+     "weight": 1,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Describes the client-facing behaviour (429, Retry-After, headers showing remaining quota)",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Considers failure of the limiter itself (fail open vs closed) and its latency cost",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Keeping counters in each server's memory and assuming the global limit holds.",
+    "Read-then-increment in Redis without atomicity, letting concurrent requests slip through.",
+    "Returning 500 or 503 instead of 429.",
+    "Not explaining what happens at fixed window boundaries."
+   ],
+   "followUps": [
+    "Token bucket or sliding window for a public API, and why?",
+    "Redis is down. Do you let traffic through or block it?",
+    "How would you rate limit by user across three regions?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Design a rate limiter for a public API: 100 requests per minute per API key, running on 20 servers.",
+     "difficulty": 2,
+     "timeSec": 180,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "I'd use a token bucket per API key: capacity of, say, 100, refilling at 100 per minute, so clients can burst a bit but average out to the limit. Since requests land on any of twenty servers, the state has to be shared, so I'd keep each bucket in Redis, the token count and last refill time, and update it in one Lua script so the refill, check and decrement are atomic. If the request is allowed we continue, otherwise we return 429 with Retry-After and headers showing the remaining quota. The Redis call adds a millisecond or so; if that's too much I could keep small local allowances per server and sync. If Redis is down I'd fail open for normal endpoints so an outage of the limiter doesn't become an outage of the API, but fail closed for expensive ones like login."
+    },
+    {
+     "id": "q2",
+     "prompt": "What's the problem with a fixed-window rate limiter, and how do you fix it?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "A fixed window counts requests per calendar minute and resets at the boundary. A client can send the full limit in the last second of one minute and the full limit again in the first second of the next, so it gets double the limit in two seconds. A sliding window fixes it: either keep a log of timestamps and count the last sixty seconds, which is exact but uses memory, or a sliding window counter that weights the previous window by how much of it overlaps, which is cheap and close enough. A token bucket avoids the problem too."
+    }
+   ]
+  },
+  {
    "id": "resilience-retries-backoff",
    "track": "backend",
    "title": "Retries, backoff and jitter",
@@ -1639,6 +1846,101 @@
       "r5"
      ],
      "referenceAnswer": "This is a retry storm. The database slows, requests time out, and every client retries. If the API gateway, the service and the data layer each retry three times, one user request can become up to 27 database calls, exactly when the database has the least capacity. Without jitter the retries also arrive in synchronised waves, so it never gets a quiet moment to recover. The fix is to retry in one layer only, use capped exponential backoff with jitter, and add a retry budget, for example retries can be at most 10 percent of requests, plus a circuit breaker that fails fast once error rates spike. Load shedding at the database side helps too."
+    }
+   ]
+  },
+  {
+   "id": "resilience-timeouts-deadlines",
+   "track": "backend",
+   "title": "Timeouts and deadlines",
+   "domain": "resilience",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Every remote call needs a timeout, and in a chain of calls the remaining time budget (a deadline) should travel with the request so downstream work stops when nobody is waiting.",
+    "keyPoints": [
+     "Without a timeout, a slow dependency ties up threads or connections until the whole service stalls.",
+     "Set separate connect and read (request) timeouts; most client libraries default to none or to very long values.",
+     "Base timeouts on the dependency's measured latency (e.g. a bit above p99), not on round numbers.",
+     "Deadline propagation: the caller passes an absolute deadline or remaining budget (gRPC deadlines do this) so each hop uses what's left.",
+     "Inner timeouts must be shorter than outer ones, or the caller gives up while the callee keeps working.",
+     "Retries must fit inside the overall deadline.",
+     "A timeout doesn't mean the operation failed on the other side; non-idempotent calls need care when retried."
+    ],
+    "example": "The API gateway gives a request 2 seconds. It calls the order service with 1.8 seconds remaining, which calls pricing with what's left minus a margin. When pricing sees the deadline has passed, it stops instead of computing a result nobody will read."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "States that every remote call needs a timeout and explains what goes wrong without one (resource exhaustion, cascading stall)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Chooses timeout values from measured latency (percentiles), with connect and read timeouts considered",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Explains deadline propagation or nested timeout budgets across a call chain",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Notes a timeout leaves the outcome unknown, so retrying requires idempotency",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Fits retries within the overall deadline",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Relying on library defaults, which are often infinite.",
+    "Giving inner services longer timeouts than their callers.",
+    "Assuming a timed-out write didn't happen.",
+    "Using the same 30 second timeout everywhere."
+   ],
+   "followUps": [
+    "How would you pick the timeout for a call whose p50 is 40 ms and p99 is 300 ms?",
+    "How does gRPC pass deadlines between services?",
+    "A payment call timed out. Did the payment happen? What do you do?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "One downstream service got slow and our whole API went down, even endpoints that don't use it. What happened, and how do timeouts help?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Requests to the slow service were waiting with no timeout, or a very long one, so they held threads and connections. The pool filled up, and then every request, even ones not touching that service, had nothing to run on. That's a cascading failure. I'd put explicit connect and read timeouts on every outbound call, set from the dependency's real latency, say a bit above its p99. I'd also give the slow dependency its own bounded pool, a bulkhead, so it can't starve everything else. And across a chain of services I'd pass a deadline along so downstream work stops once the original caller has given up."
+    },
+    {
+     "id": "q2",
+     "prompt": "Service A calls B, which calls C. A's client waits up to 1 second. How should timeouts be set along the chain?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5",
+      "r4"
+     ],
+     "referenceAnswer": "Each inner call has to finish within what's left of the outer budget, otherwise B keeps calling C after A has already returned an error. So A passes its deadline down, either an absolute time or the remaining milliseconds in a header, like gRPC does. B checks how much is left, subtracts a small margin for its own work, and uses that as the timeout for C. If B wants to retry C, the retry only happens if there's still enough budget. And every service checks the deadline before doing expensive work, so nothing computes answers no one will read."
     }
    ]
   }
