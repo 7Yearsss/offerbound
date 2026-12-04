@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import OfferboundCore
 
 @main
@@ -18,6 +19,7 @@ struct OfferboundApp: App {
             }
             .animation(Motion.smooth, value: model.profile == nil)
             .environment(model)
+            .modelContainer(model.container)
         }
     }
 }

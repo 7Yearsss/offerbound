@@ -297,7 +297,7 @@ struct PracticeFlowView: View {
     private func showFeedback() {
         let result = OfflineFeedbackEngine.evaluate(transcript: answer, rubric: rubric, duration: duration > 0 ? duration : nil)
         feedback = result
-        model.record(pointID: point.id, feedback: result)
+        model.record(pointID: point.id, questionID: question.id, feedback: result, duration: duration, transcript: answer)
         phase = .feedback
         if result.coverage >= 0.8 && result.missedCore.isEmpty { Haptics.success() } else { Haptics.soft() }
     }

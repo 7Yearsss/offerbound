@@ -185,3 +185,44 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(UserProfile.self, from: data), profile)
     }
 }
+
+final class PracticeLogTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+    private let now = Date(timeIntervalSince1970: 1_780_000_000) // mid-day UTC
+
+    private func attempt(daysAgo: Int, point: String = "p", coverage: Double = 0.9, missed: Int = 0, duration: TimeInterval = 120) -> AttemptRecord {
+        AttemptRecord(pointID: point, questionID: "\(point)-q\(daysAgo)", date: now.addingTimeInterval(Double(-daysAgo) * 86_400), coverage: coverage, missedCore: missed, duration: duration, wordCount: 100)
+    }
+
+    func testStreakCountsConsecutiveDays() {
+        let log = PracticeLog(attempts: [attempt(daysAgo: 0), attempt(daysAgo: 1), attempt(daysAgo: 2), attempt(daysAgo: 4)], calendar: calendar)
+        XCTAssertEqual(log.streak(now: now), 3)
+        XCTAssertTrue(log.practisedToday(now: now))
+    }
+
+    func testStreakSurvivesUntilDayEnds() {
+        let log = PracticeLog(attempts: [attempt(daysAgo: 1), attempt(daysAgo: 2)], calendar: calendar)
+        XCTAssertEqual(log.streak(now: now), 2)
+        XCTAssertFalse(log.practisedToday(now: now))
+        XCTAssertEqual(PracticeLog(attempts: [attempt(daysAgo: 2)], calendar: calendar).streak(now: now), 0)
+    }
+
+    func testActivityAndMinutes() {
+        let log = PracticeLog(attempts: [attempt(daysAgo: 0), attempt(daysAgo: 0), attempt(daysAgo: 6), attempt(daysAgo: 9)], calendar: calendar)
+        let activity = log.activity(days: 7, now: now)
+        XCTAssertEqual(activity.count, 7)
+        XCTAssertEqual(activity.last?.answers, 2)
+        XCTAssertEqual(activity.first?.answers, 1)
+        XCTAssertEqual(log.minutesThisWeek(now: now), 6)
+    }
+
+    func testReplayMatchesMasteryRule() {
+        let log = PracticeLog(attempts: [attempt(daysAgo: 3), attempt(daysAgo: 2), attempt(daysAgo: 1, missed: 1)], calendar: calendar)
+        XCTAssertEqual(log.replayedStates()["p"], .weak)
+        XCTAssertEqual(PracticeLog(attempts: [attempt(daysAgo: 2), attempt(daysAgo: 1)], calendar: calendar).replayedStates()["p"], .solid)
+    }
+}

@@ -5,6 +5,7 @@ import OfferboundCore
 struct KnowledgePointView: View {
     let point: ContentBundle.Point
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     @State private var practising: ContentBundle.Question?
     @State private var showMistakes = false
 
@@ -30,8 +31,8 @@ struct KnowledgePointView: View {
             }
             .scrollIndicators(.hidden)
 
-            if let first = point.questions.first {
-                PrimaryButton(title: "Practice", systemImage: "mic.fill") { practising = first }
+            if let next = nextQuestion {
+                PrimaryButton(title: best.isEmpty ? "Practice" : "Continue", systemImage: "mic.fill") { practising = next }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 12)
                     .background(alignment: .bottom) {
@@ -47,6 +48,15 @@ struct KnowledgePointView: View {
         .fullScreenCover(item: $practising) { question in
             PracticeFlowView(point: point, question: question)
         }
+    }
+
+    private var best: [String: Double] { model.log.bestCoverage(byQuestionIn: point.id) }
+
+    /// The first question not yet answered well, else the weakest one.
+    private var nextQuestion: ContentBundle.Question? {
+        let best = best
+        return point.questions.first { (best[$0.id] ?? 0) < 0.8 }
+            ?? point.questions.min { (best[$0.id] ?? 0) < (best[$1.id] ?? 0) }
     }
 
     private var header: some View {
@@ -160,10 +170,8 @@ struct KnowledgePointView: View {
                                 .foregroundStyle(Palette.sub)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "mic.fill")
-                            .font(.footnote)
-                            .foregroundStyle(Palette.sub)
-                            .padding(.top, 4)
+                        QuestionBadge(best: best[question.id])
+                            .padding(.top, 2)
                     }
                     .padding(16)
                     .cardSurface(radius: 20, sheen: false)
@@ -175,6 +183,37 @@ struct KnowledgePointView: View {
 }
 
 /// One to three filled dots.
+/// Best coverage so far as a small ring, a check once it's strong, or a mic when not tried.
+private struct QuestionBadge: View {
+    let best: Double?
+
+    var body: some View {
+        Group {
+            if let best, best >= 0.8 {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Palette.green)
+                    .transition(.scale.combined(with: .opacity))
+            } else if let best {
+                ZStack {
+                    Circle().stroke(Palette.mute, lineWidth: 3)
+                    Circle()
+                        .trim(from: 0, to: best)
+                        .stroke(Palette.coral, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 20, height: 20)
+            } else {
+                Image(systemName: "mic.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.sub)
+                    .padding(.top, 2)
+            }
+        }
+        .accessibilityLabel(best.map { "Best \(Int($0 * 100)) percent" } ?? "Not tried")
+    }
+}
+
 struct DifficultyDots: View {
     let level: Int
 

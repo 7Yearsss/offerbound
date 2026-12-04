@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import SwiftData
 import OfferboundCore
 
 /// App-wide state: the bundled question bank, the active track, and what the user knows.
@@ -9,22 +10,34 @@ import OfferboundCore
 final class AppModel {
     let library: ContentLibrary
     var trackID: String
-    /// Knowledge-point mastery. Filled by practice results (C6/C7); empty means everything is new.
-    var states: [String: KnowledgePoint.State] = [:]
+    /// Knowledge-point mastery, replayed from saved attempts; empty means everything is new.
+    private(set) var states: [String: KnowledgePoint.State] = [:]
+    /// Every answer so far, oldest first.
+    private(set) var log = PracticeLog(attempts: [])
+    let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
     /// Set once onboarding finishes; nil shows onboarding.
     private(set) var profile: UserProfile?
     private let defaults: UserDefaults
     private static let profileKey = "profile.v1"
 
-    init(library: ContentLibrary, trackID: String = "backend", defaults: UserDefaults = .standard) {
+    init(library: ContentLibrary, trackID: String = "backend", defaults: UserDefaults = .standard, container: ModelContainer) {
         self.library = library
         self.trackID = trackID
         self.defaults = defaults
+        self.container = container
         if let data = defaults.data(forKey: Self.profileKey),
            let saved = try? JSONDecoder().decode(UserProfile.self, from: data) {
             profile = saved
             self.trackID = saved.trackID
         }
+        reload()
+    }
+
+    private func reload() {
+        let saved = (try? context.fetch(FetchDescriptor<Attempt>(sortBy: [SortDescriptor(\.date)]))) ?? []
+        log = PracticeLog(attempts: saved.map(\.record))
+        states = log.replayedStates()
     }
 
     func completeOnboarding(_ profile: UserProfile) {
@@ -36,12 +49,15 @@ final class AppModel {
     func resetProfile() {
         profile = nil
         defaults.removeObject(forKey: Self.profileKey)
+        try? context.delete(model: Attempt.self)
+        try? context.save()
+        reload()
     }
 
     /// Loads the bundled bank. A failure here is a broken build, not a user-facing state.
     static func live() -> AppModel {
         do {
-            return AppModel(library: try ContentLibrary.bundled())
+            return AppModel(library: try ContentLibrary.bundled(), container: Store.makeContainer())
         } catch {
             preconditionFailure("Bundled content.json failed to load: \(error)")
         }
@@ -54,8 +70,12 @@ final class AppModel {
 
     func state(of pointID: String) -> KnowledgePoint.State { states[pointID] ?? .new }
 
-    /// Applies one practice result to the point's mastery.
-    func record(pointID: String, feedback: OfflineFeedback) {
+    /// Saves one answer and applies it to the point's mastery.
+    func record(pointID: String, questionID: String, feedback: OfflineFeedback, duration: TimeInterval, transcript: String) {
+        let attempt = Attempt(pointID: pointID, questionID: questionID, feedback: feedback, duration: duration, transcript: transcript)
+        context.insert(attempt)
+        try? context.save()
+        log = PracticeLog(attempts: log.attempts + [attempt.record])
         states[pointID] = MasteryRule.next(after: state(of: pointID), coverage: feedback.coverage, missedCore: feedback.missedCore.count)
     }
 }
