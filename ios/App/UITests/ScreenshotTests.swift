@@ -184,8 +184,7 @@ final class ScreenshotTests: XCTestCase {
     /// Every visible text on screen, kept as a text attachment for debugging flows on CI.
     private func note(_ name: String, _ app: XCUIApplication) {
         let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
-        let attachment = XCTAttachment(string: texts.joined(separator: "
-"))
+        let attachment = XCTAttachment(string: texts.joined(separator: " | "))
         attachment.name = "note-" + name.replacingOccurrences(of: " ", with: "-")
         attachment.lifetime = .keepAlways
         add(attachment)
