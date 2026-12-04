@@ -115,6 +115,7 @@ final class ScreenshotTests: XCTestCase {
             guard field.waitForExistence(timeout: 40) else { break }
             settle(0.5)
             if turn == 0 { snap("30-mock-question", app) }
+            note("turn \(turn)", app)
             field.tap()
             field.typeText("First I'd clarify the requirements and the trade-off, then measure latency and failure modes, and pick the simplest design that holds.")
             if turn == 0 { snap("31-mock-typing", app) }
@@ -124,6 +125,7 @@ final class ScreenshotTests: XCTestCase {
         if app.buttons["Done"].waitForExistence(timeout: 30) {
             settle(1.5)
             snap("32-mock-report", app)
+            note("report", app)
             app.swipeUp()
             settle()
             snap("33-mock-report-more", app)
@@ -177,6 +179,16 @@ final class ScreenshotTests: XCTestCase {
     /// Entrance animations run for under a second; wait them out so shots are stable.
     private func settle(_ seconds: TimeInterval = 1) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    /// Every visible text on screen, kept as a text attachment for debugging flows on CI.
+    private func note(_ name: String, _ app: XCUIApplication) {
+        let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
+        let attachment = XCTAttachment(string: texts.joined(separator: "
+"))
+        attachment.name = "note-" + name.replacingOccurrences(of: " ", with: "-")
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func snap(_ name: String, _ app: XCUIApplication) {

@@ -26,6 +26,7 @@ struct MockRoomView: View {
     /// Typed answers instead of speech; stays on for the rest of the call once chosen.
     @State private var typing = false
     @State private var typed = ""
+    @State private var typedThisTurn = false
     @State private var listenStart = Date.now
     @FocusState private var typingFocus: Bool
 
@@ -327,7 +328,7 @@ struct MockRoomView: View {
         guard phase == .listening, let slot else { return }
         let text = (typing ? typed : speech.transcript).trimmingCharacters(in: .whitespacesAndNewlines)
         answerTime += typing ? Date.now.timeIntervalSince(listenStart) : speech.elapsed
-        if typing { typed = "" } else { speech.finish() }
+        if typing { typed = ""; typedThisTurn = true } else { speech.finish() }
         Haptics.soft()
         phase = .thinking
         let rubric = model.library.rubric(for: slot.question, in: slot.point)
@@ -347,7 +348,8 @@ struct MockRoomView: View {
     }
 
     private func commit(slot: MockInterview.Slot, answer: String, followUp: String?, followUpAnswer: String, rubric: [ContentBundle.RubricItem]) {
-        let turn = MockInterview.Turn(slot: slot, answer: answer, followUp: followUp, followUpAnswer: followUpAnswer, duration: answerTime, rubric: rubric)
+        let turn = MockInterview.Turn(slot: slot, answer: answer, followUp: followUp, followUpAnswer: followUpAnswer, duration: answerTime, rubric: rubric, spoken: !typedThisTurn)
+        typedThisTurn = false
         turns.append(turn)
         if !answer.isEmpty {
             model.record(pointID: slot.point.id, questionID: slot.question.id, feedback: turn.feedback, duration: answerTime, transcript: [answer, followUpAnswer].joined(separator: " "))

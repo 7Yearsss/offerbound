@@ -114,14 +114,15 @@ public enum MockInterview {
         public let feedback: OfflineFeedback
         public var id: String { slot.id }
 
-        public init(slot: Slot, answer: String, followUp: String?, followUpAnswer: String, duration: TimeInterval, rubric: [ContentBundle.RubricItem]) {
+        /// `spoken` false for typed answers: their duration says nothing about speaking pace, so none is reported.
+        public init(slot: Slot, answer: String, followUp: String?, followUpAnswer: String, duration: TimeInterval, rubric: [ContentBundle.RubricItem], spoken: Bool = true) {
             self.slot = slot
             self.answer = answer
             self.followUp = followUp
             self.followUpAnswer = followUpAnswer
             self.duration = duration
             // The follow-up gets a second chance at the same rubric.
-            self.feedback = OfflineFeedbackEngine.evaluate(transcript: answer + " " + followUpAnswer, rubric: rubric, duration: duration > 0 ? duration : nil)
+            self.feedback = OfflineFeedbackEngine.evaluate(transcript: answer + " " + followUpAnswer, rubric: rubric, duration: spoken && duration > 0 ? duration : nil)
         }
     }
 
