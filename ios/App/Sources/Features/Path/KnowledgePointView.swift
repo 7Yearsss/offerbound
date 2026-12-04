@@ -52,12 +52,7 @@ struct KnowledgePointView: View {
 
     private var best: [String: Double] { model.log.bestCoverage(byQuestionIn: point.id) }
 
-    /// The first question not yet answered well, else the weakest one.
-    private var nextQuestion: ContentBundle.Question? {
-        let best = best
-        return point.questions.first { (best[$0.id] ?? 0) < 0.8 }
-            ?? point.questions.min { (best[$0.id] ?? 0) < (best[$1.id] ?? 0) }
-    }
+    private var nextQuestion: ContentBundle.Question? { model.nextQuestion(in: point) }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {

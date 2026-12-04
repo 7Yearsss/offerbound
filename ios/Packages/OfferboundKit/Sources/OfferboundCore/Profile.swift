@@ -107,7 +107,7 @@ public struct StarterPlan: Sendable, Hashable {
     /// what the answer showed.
     public static func make(profile: UserProfile, library: ContentLibrary, diagnosticCoverage: Double? = nil) -> StarterPlan {
         let track = library.track(profile.trackID)
-        let domains = track?.domains ?? []
+        let domains = (track?.domains ?? []).filter { $0.points.contains(where: \.available) }
         let weights = domains.map { profile.focus[$0.id] ?? 1 }
         let totalWeight = max(weights.reduce(0, +), 0.0001)
         let rated = zip(domains, weights).reduce(0.0) { sum, pair in

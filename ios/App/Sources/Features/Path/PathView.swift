@@ -42,7 +42,7 @@ struct PathView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showRoles) {
-            RoleSheet(roles: SampleData.roles, activeID: role.id).presentationDetents([.medium])
+            RoleSheet(roles: [role], activeID: role.id).presentationDetents([.medium])
         }
         .sensoryFeedback(.selection, trigger: expanded)
         .onAppear {

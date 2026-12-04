@@ -31,15 +31,16 @@ enum AppTab: Hashable {
 /// Today / Path / Progress, plus the microphone as a separate round button.
 /// On iOS 26 the system draws the tab bar in Liquid Glass and puts the `.search`-role tab in its own circle.
 struct RootView: View {
+    @Environment(AppModel.self) private var model
     @State private var tab: AppTab = .today
 
     var body: some View {
         TabView(selection: $tab) {
             Tab("Today", systemImage: "calendar", value: AppTab.today) {
-                TodayView(snapshot: SampleData.today)
+                TodayView()
             }
             Tab("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: AppTab.path) {
-                PathView(role: SampleData.today.role)
+                PathView(role: (model.today ?? SampleData.today).role)
             }
             Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) {
                 ProgressTabView()

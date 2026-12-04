@@ -70,6 +70,19 @@ final class AppModel {
 
     func state(of pointID: String) -> KnowledgePoint.State { states[pointID] ?? .new }
 
+    /// Today's readiness and plan; nil before onboarding.
+    var today: TodaySnapshot? {
+        guard let profile else { return nil }
+        return DailyPlanner(profile: profile, library: library, log: log).today()
+    }
+
+    /// The first question not yet answered well, else the weakest one.
+    func nextQuestion(in point: ContentBundle.Point) -> ContentBundle.Question? {
+        let best = log.bestCoverage(byQuestionIn: point.id)
+        return point.questions.first { (best[$0.id] ?? 0) < 0.8 }
+            ?? point.questions.min { (best[$0.id] ?? 0) < (best[$1.id] ?? 0) }
+    }
+
     /// Saves one answer and applies it to the point's mastery.
     func record(pointID: String, questionID: String, feedback: OfflineFeedback, duration: TimeInterval, transcript: String) {
         let attempt = Attempt(pointID: pointID, questionID: questionID, feedback: feedback, duration: duration, transcript: transcript)

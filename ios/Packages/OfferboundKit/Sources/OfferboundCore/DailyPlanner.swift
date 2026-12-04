@@ -1,0 +1,148 @@
+import Foundation
+
+/// Builds Today from the profile, the question bank and the practice log (docs/09 §6, on-device version).
+///
+/// - Readiness starts at the onboarding estimate and moves as points are answered.
+/// - The plan is chosen from what was known at the start of the day, so it stays put while it's worked
+///   through; points answered today are ticked off.
+/// - Order: weak points due for another go, reviews whose spacing interval has passed, then new points
+///   from the heaviest, least-confident domains. At most two per domain, so a day is never one topic.
+public struct DailyPlanner: Sendable {
+    public let profile: UserProfile
+    public let library: ContentLibrary
+    public let log: PracticeLog
+    let calendar: Calendar
+
+    public init(profile: UserProfile, library: ContentLibrary, log: PracticeLog, calendar: Calendar = .current) {
+        self.profile = profile
+        self.library = library
+        self.log = log
+        self.calendar = calendar
+    }
+
+    /// Days to wait before a point comes back, by its state.
+    public static func interval(for state: KnowledgePoint.State) -> Int {
+        switch state {
+        case .new: 0
+        case .weak: 1
+        case .familiar: 3
+        case .solid: 7
+        }
+    }
+
+    /// Points the profile can practise: written, and at the profile's level.
+    var points: [ContentBundle.Point] {
+        guard let track = library.track(profile.trackID) else { return [] }
+        return track.domains.flatMap { domain in
+            domain.points.filter(\.available).compactMap { library.point($0.id) }
+        }
+        .filter { $0.levels.contains(profile.level) }
+    }
+
+    // MARK: Readiness
+
+    static func score(_ state: KnowledgePoint.State) -> Double {
+        switch state {
+        case .new: 0
+        case .weak: 0.25
+        case .familiar: 0.6
+        case .solid: 1
+        }
+    }
+
+    /// Readiness from a set of states. A point not yet answered counts at the self-rated prior for its
+    /// domain, so practice moves the number from the onboarding estimate rather than from zero.
+    func readiness(states: [String: KnowledgePoint.State]) -> Int {
+        let points = points
+        guard !points.isEmpty else { return 0 }
+        let byDomain = Dictionary(grouping: points, by: \.domain)
+        var weighted = 0.0, totalWeight = 0.0
+        for (domain, list) in byDomain {
+            let weight = profile.focus[domain] ?? 1
+            let rating = Double(min(3, max(0, profile.selfRatings[domain] ?? 1)))
+            let prior = (10 + rating * 50 / 3) / 100
+            let importance = list.reduce(0.0) { $0 + Double($1.importance) }
+            let earned = list.reduce(0.0) { sum, point in
+                let state = states[point.id] ?? .new
+                return sum + Double(point.importance) * (state == .new ? prior : Self.score(state))
+            }
+            weighted += weight * (importance > 0 ? earned / importance : 0)
+            totalWeight += weight
+        }
+        return Int((totalWeight > 0 ? weighted / totalWeight * 100 : 0).rounded())
+    }
+
+    public func readiness(now: Date = .now) -> Readiness {
+        let current = readiness(states: log.replayedStates())
+        let weekAgo = calendar.date(byAdding: .day, value: -7, to: now) ?? now
+        let before = readiness(states: PracticeLog(attempts: log.attempts.filter { $0.date < weekAgo }, calendar: calendar).replayedStates())
+        return Readiness(current: current, target: profile.targetReadiness, weeklyChange: current - before, daysLeft: profile.daysLeft(from: now, calendar: calendar))
+    }
+
+    // MARK: Plan
+
+    /// How many points a day: more as the interview gets close.
+    func dailyCount(now: Date) -> Int {
+        switch profile.daysLeft(from: now, calendar: calendar) {
+        case .some(let d) where d <= 3: 7
+        case .some(let d) where d <= 10: 6
+        default: 5
+        }
+    }
+
+    public func plan(now: Date = .now) -> [PlanItem] {
+        let startOfDay = calendar.startOfDay(for: now)
+        let before = PracticeLog(attempts: log.attempts.filter { $0.date < startOfDay }, calendar: calendar)
+        let states = before.replayedStates()
+        let lastPractised = Dictionary(before.attempts.map { ($0.pointID, $0.date) }, uniquingKeysWith: max)
+        let doneToday = Set(log.attempts.filter { $0.date >= startOfDay }.map(\.pointID))
+        let titles = Dictionary(uniqueKeysWithValues: (library.track(profile.trackID)?.domains ?? []).map { ($0.id, $0.title) })
+
+        let scored: [(ContentBundle.Point, Double, Bool)] = points.compactMap { point in
+            let state = states[point.id] ?? .new
+            let focus = (profile.focus[point.domain] ?? 1) / 10
+            let rating = Double(profile.selfRatings[point.domain] ?? 1)
+            let prerequisitesMet = point.prerequisites.allSatisfy { (states[$0] ?? .new) != .new || library.point($0) == nil }
+            switch state {
+            case .new:
+                return (point, 30 + Double(point.importance) * 4 + focus * 3 + (3 - rating) * 2 - (prerequisitesMet ? 0 : 15), false)
+            default:
+                guard let last = lastPractised[point.id] else { return nil }
+                let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last), to: startOfDay).day ?? 0
+                let overdue = days - Self.interval(for: state)
+                guard overdue >= 0 || doneToday.contains(point.id) else { return nil }
+                let base: Double = state == .weak ? 100 : (state == .familiar ? 60 : 45)
+                return (point, base + Double(min(overdue, 7)) + Double(point.importance), state == .weak)
+            }
+        }
+
+        var perDomain: [String: Int] = [:]
+        var chosen: [PlanItem] = []
+        for (point, _, weak) in scored.sorted(by: { $0.1 > $1.1 }) {
+            guard perDomain[point.domain, default: 0] < 2 else { continue }
+            perDomain[point.domain, default: 0] += 1
+            let seconds = point.questions.first?.timeSec ?? 120
+            chosen.append(PlanItem(
+                id: point.id,
+                title: point.title,
+                domain: titles[point.domain] ?? point.domain,
+                minutes: max(2, Int((Double(seconds) * 1.6 / 60).rounded())),
+                isWeak: weak,
+                isDone: doneToday.contains(point.id)
+            ))
+            if chosen.count == dailyCount(now: now) { break }
+        }
+        return chosen
+    }
+
+    public func today(now: Date = .now) -> TodaySnapshot {
+        let readiness = readiness(now: now)
+        let title = library.track(profile.trackID)?.title ?? profile.trackID
+        let note = readiness.daysLeft.map { "Interview in \($0) days" } ?? "No date yet"
+        return TodaySnapshot(
+            role: Role(id: profile.roleID, name: title, level: profile.level, readiness: readiness.current, note: note),
+            readiness: readiness,
+            plan: plan(now: now)
+        )
+    }
+}

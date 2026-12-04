@@ -226,3 +226,66 @@ final class PracticeLogTests: XCTestCase {
         XCTAssertEqual(PracticeLog(attempts: [attempt(daysAgo: 2), attempt(daysAgo: 1)], calendar: calendar).replayedStates()["p"], .solid)
     }
 }
+
+final class DailyPlannerTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+    private let now = Date(timeIntervalSince1970: 1_780_000_000)
+
+    private func planner(_ attempts: [AttemptRecord], daysLeft: Int? = 20) throws -> DailyPlanner {
+        let library = try ContentLibrary.bundled()
+        let track = try XCTUnwrap(library.track("backend"))
+        var profile = UserProfile(roleID: "backend", trackID: "backend", interviewDate: daysLeft.map { now.addingTimeInterval(Double($0) * 86_400) })
+        profile.selfRatings = Dictionary(uniqueKeysWithValues: track.domains.map { ($0.id, 1) })
+        return DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: attempts, calendar: calendar), calendar: calendar)
+    }
+
+    private func attempt(_ point: String, daysAgo: Double, coverage: Double, missed: Int = 0) -> AttemptRecord {
+        AttemptRecord(pointID: point, questionID: "q", date: now.addingTimeInterval(-daysAgo * 86_400), coverage: coverage, missedCore: missed, duration: 90, wordCount: 120)
+    }
+
+    func testFreshPlanIsNewPointsAcrossDomains() throws {
+        let plan = try planner([]).plan(now: now)
+        XCTAssertEqual(plan.count, 5)
+        XCTAssertTrue(plan.allSatisfy { !$0.isDone && !$0.isWeak })
+        let domains = Dictionary(grouping: plan, by: \.domain)
+        XCTAssertTrue(domains.values.allSatisfy { $0.count <= 2 })
+    }
+
+    func testWeakPointComesFirstNextDay() throws {
+        let plan = try planner([attempt("db-transaction-isolation", daysAgo: 1, coverage: 0.2, missed: 1)]).plan(now: now)
+        XCTAssertEqual(plan.first?.id, "db-transaction-isolation")
+        XCTAssertTrue(plan.first?.isWeak ?? false)
+    }
+
+    func testSolidPointWaitsForInterval() throws {
+        let attempts = [attempt("db-transaction-isolation", daysAgo: 3, coverage: 1), attempt("db-transaction-isolation", daysAgo: 2, coverage: 1)]
+        XCTAssertFalse(try planner(attempts).plan(now: now).contains { $0.id == "db-transaction-isolation" })
+    }
+
+    func testTodaysAnswerTicksItemWithoutReshuffling() throws {
+        let fresh = try planner([]).plan(now: now)
+        let first = try XCTUnwrap(fresh.first)
+        let later = try planner([attempt(first.id, daysAgo: 0.01, coverage: 0.9)]).plan(now: now)
+        XCTAssertEqual(later.map(\.id), fresh.map(\.id))
+        XCTAssertTrue(later.first?.isDone ?? false)
+    }
+
+    func testCloseInterviewMeansMorePoints() throws {
+        XCTAssertEqual(try planner([], daysLeft: 2).plan(now: now).count, 7)
+    }
+
+    func testReadinessRisesWithGoodAnswers() throws {
+        let start = try planner([]).readiness(now: now)
+        XCTAssertNil(try planner([], daysLeft: nil).readiness(now: now).daysLeft)
+        let ids = ["db-transaction-isolation", "cache-patterns-aside-through", "mq-idempotent-consumers", "resilience-retries-backoff"]
+        let good = ids.flatMap { [attempt($0, daysAgo: 2, coverage: 1), attempt($0, daysAgo: 1, coverage: 1)] }
+        let after = try planner(good).readiness(now: now)
+        XCTAssertGreaterThan(after.current, 0)
+        XCTAssertGreaterThan(after.weeklyChange, 0)
+        XCTAssertEqual(start.weeklyChange, 0)
+    }
+}

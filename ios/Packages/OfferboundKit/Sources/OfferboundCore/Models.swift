@@ -27,9 +27,10 @@ public struct Readiness: Sendable, Hashable {
     public let current: Int
     public let target: Int
     public let weeklyChange: Int
-    public let daysLeft: Int
+    /// Nil when no interview date is set.
+    public let daysLeft: Int?
 
-    public init(current: Int, target: Int, weeklyChange: Int, daysLeft: Int) {
+    public init(current: Int, target: Int, weeklyChange: Int, daysLeft: Int?) {
         self.current = current
         self.target = target
         self.weeklyChange = weeklyChange
