@@ -4,6 +4,7 @@ import OfferboundCore
 
 @main
 struct OfferboundApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel.live()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -22,7 +23,10 @@ struct OfferboundApp: App {
             .environment(model)
             .modelContainer(model.container)
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { Task { await Reminders.reschedule(model: model) } }
+                if phase == .background {
+                    Router.updateQuickActions(model: model)
+                    Task { await Reminders.reschedule(model: model) }
+                }
             }
         }
     }
@@ -37,6 +41,20 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab: AppTab = .today
+    @State private var destination: Destination?
+    private let router = Router.shared
+
+    private enum Destination: Identifiable {
+        case mock
+        case practice(ContentBundle.Point, ContentBundle.Question)
+
+        var id: String {
+            switch self {
+            case .mock: "mock"
+            case .practice(_, let question): question.id
+            }
+        }
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -55,6 +73,25 @@ struct RootView: View {
         }
         .tint(Palette.ink)
         .modifier(MinimizeTabBarOnScroll())
+        .fullScreenCover(item: $destination) { destination in
+            switch destination {
+            case .mock: MockRoomView()
+            case .practice(let point, let question): PracticeFlowView(point: point, question: question)
+            }
+        }
+        .onChange(of: router.pending, initial: true) { _, route in
+            guard let route, destination == nil else { return }
+            router.pending = nil
+            tab = .today
+            switch route {
+            case .mock:
+                destination = .mock
+            case .upNext:
+                if let next = model.today?.upNext, let point = model.point(next.id), let question = model.nextQuestion(in: point) {
+                    destination = .practice(point, question)
+                }
+            }
+        }
     }
 }
 
