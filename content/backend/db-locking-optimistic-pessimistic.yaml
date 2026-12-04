@@ -1,0 +1,76 @@
+id: db-locking-optimistic-pessimistic
+title: Optimistic vs pessimistic locking
+domain: databases
+level: [junior, mid, senior]
+importance: 3
+prerequisites: [db-transaction-isolation]
+status: draft
+
+card:
+  summary: Pessimistic locking blocks others before you change a row; optimistic locking lets everyone proceed and rejects the write that loses, usually with a version check.
+  key_points:
+    - "Pessimistic: SELECT ... FOR UPDATE takes a row lock inside a transaction; other writers wait until you commit."
+    - "Optimistic: read a version (or timestamp), then UPDATE ... SET version = version + 1 WHERE id = ? AND version = ?. Zero rows updated means someone else won, so retry or report a conflict."
+    - "Optimistic fits low contention and long user think-time (editing a form); pessimistic fits high contention on a hot row where retries would keep failing."
+    - "Never hold a database lock while waiting on a user or a slow network call."
+    - "Pessimistic locks can deadlock when transactions lock rows in different orders; lock in a consistent order and keep transactions short."
+    - "Often neither is needed: an atomic UPDATE ... SET stock = stock - 1 WHERE stock > 0 does the check and the write in one statement."
+    - "ORMs support both: JPA @Version for optimistic, LockModeType.PESSIMISTIC_WRITE for pessimistic."
+  example: "Two editors open the same article (version 7). The first saves: UPDATE ... WHERE id = 1 AND version = 7 succeeds and sets version 8. The second save matches zero rows, so the app shows 'This article changed since you opened it' instead of silently overwriting."
+
+rubric:
+  - { id: r1, text: "Correctly describes pessimistic locking (lock up front, e.g. SELECT FOR UPDATE, others wait)", weight: 3, core: true }
+  - { id: r2, text: "Correctly describes optimistic locking (version or timestamp check at write time, detect zero rows updated)", weight: 3, core: true }
+  - { id: r3, text: "Chooses between them based on contention and how long the lock would be held", weight: 3, core: true }
+  - { id: r4, text: "Says what happens on conflict: retry with a limit, or surface the conflict to the user", weight: 2 }
+  - { id: r5, text: "Mentions deadlocks or lock duration risks with pessimistic locking", weight: 2 }
+  - { id: r6, text: "Mentions an atomic conditional UPDATE as a simpler alternative when it fits", weight: 1 }
+
+common_mistakes:
+  - "Doing the version check in application code with a separate SELECT, which races."
+  - "Holding a FOR UPDATE lock across a user interaction or an HTTP call."
+  - "Retrying optimistic conflicts forever under high contention."
+  - "Thinking optimistic locking takes a lock in the database."
+
+follow_ups:
+  - "A flash sale has 10,000 people buying the last 100 items. Which approach, and why?"
+  - "How do you avoid deadlocks when a transaction has to lock several rows?"
+  - "How would you implement optimistic locking without a version column?"
+  - "What does the user see when an optimistic conflict happens?"
+
+questions:
+  - id: q1
+    prompt: "What's the difference between optimistic and pessimistic locking, and when would you use each?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Pessimistic locking assumes conflicts will happen, so you lock first. In SQL that's
+      SELECT FOR UPDATE inside a transaction, and anyone else who wants that row waits until
+      I commit. Optimistic locking assumes conflicts are rare: I read a version number, and
+      when I write I say UPDATE where id matches and version is still the one I read, and bump
+      it. If zero rows changed, someone beat me, so I retry or tell the user. I'd use
+      optimistic for things like editing a profile or a document, where conflicts are rare and
+      the user might take minutes. I'd use pessimistic when the same row is hot and short
+      transactions keep colliding, because there optimistic would just retry over and over.
+
+  - id: q2
+    prompt: "An inventory service decrements stock when an order is placed. Under load you see overselling. How do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5, r6]
+    reference_answer: >
+      Overselling means two requests read the same stock, both think there's one left, and both
+      write. The simplest fix is to make it one atomic statement: UPDATE inventory SET
+      stock = stock - 1 WHERE sku = ? AND stock > 0, and check that one row was updated. That
+      needs no explicit locks. If the logic is more complex and I have to read first, I'd lock
+      the row with SELECT FOR UPDATE and keep the transaction tiny, or use a version column and
+      retry a few times. For a really hot SKU, like a flash sale, optimistic retries would
+      mostly fail, so I'd lock, or move the counter somewhere like Redis with an atomic
+      decrement and reconcile. If an order touches several SKUs, I'd lock them in a fixed
+      order, say sorted by SKU, to avoid deadlocks.
+
+sources:
+  - "PostgreSQL documentation: Explicit Locking — https://www.postgresql.org/docs/current/explicit-locking.html"
+  - "Jakarta Persistence specification: Optimistic and pessimistic locking (@Version, LockModeType)"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 7 (Preventing lost updates)"

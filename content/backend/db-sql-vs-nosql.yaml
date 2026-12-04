@@ -1,0 +1,73 @@
+id: db-sql-vs-nosql
+title: Choosing SQL or NoSQL
+domain: databases
+level: [junior, mid, senior]
+importance: 2
+prerequisites: []
+status: draft
+
+card:
+  summary: Pick a database by the access patterns, consistency needs and scale of the data, not by fashion; relational is the default until a specific need says otherwise.
+  key_points:
+    - "Relational databases give joins, constraints, transactions and flexible ad-hoc queries over a fixed schema."
+    - "Document stores (MongoDB) fit data read and written as whole aggregates, with varying shape."
+    - "Key-value stores (Redis, DynamoDB) give very fast lookups by key; queries you didn't design for are hard."
+    - "Wide-column stores (Cassandra) handle huge write volumes partitioned by key, with queries designed per table."
+    - "Search engines (Elasticsearch) and graph databases solve full-text search and deep relationship queries."
+    - "Many NoSQL stores scale horizontally by partition key, so you must design keys around the queries up front."
+    - "Modern relational databases also store JSON and scale far; many systems use Postgres plus a specialised store for one job."
+  example: "An order system needs transactions across orders, payments and inventory, so it stays in Postgres. Its product search moves to Elasticsearch, and a high-volume click stream goes to a wide-column store keyed by user and day."
+
+rubric:
+  - { id: r1, text: "Starts from the access patterns and requirements (queries, consistency, scale), not the technology", weight: 3, core: true }
+  - { id: r2, text: "Names concrete strengths of relational databases (transactions, joins, constraints, ad-hoc queries)", weight: 2, core: true }
+  - { id: r3, text: "Names a specific NoSQL type and when it fits better (document, key-value, wide-column, search, graph)", weight: 2, core: true }
+  - { id: r4, text: "Mentions the cost of NoSQL: designing keys around queries, weaker transactions or joins, denormalisation", weight: 2 }
+  - { id: r5, text: "Considers using more than one store for different jobs", weight: 1 }
+
+common_mistakes:
+  - "Saying NoSQL is always faster or always scales better."
+  - "Saying SQL databases can't scale."
+  - "Choosing a document store for highly relational data with many cross-entity transactions."
+  - "Ignoring how the data will be queried in a year."
+
+follow_ups:
+  - "How would you model the same data in DynamoDB? What changes?"
+  - "Postgres has JSONB. When would that be enough instead of MongoDB?"
+  - "How do you keep two stores in sync, like Postgres and Elasticsearch?"
+
+questions:
+  - id: q1
+    prompt: "You're building a marketplace with users, listings, orders and payments. Would you use SQL or NoSQL, and why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      I'd start with a relational database like Postgres. Orders and payments need
+      transactions: charging a payment, creating the order and reserving the listing have to
+      succeed or fail together, and constraints like foreign keys catch bugs. The data is also
+      relational and we'll want ad-hoc queries for support and reporting. Postgres scales a
+      long way with indexes, read replicas and partitioning. I'd add specialised stores only
+      for specific needs: a search engine for full-text listing search, synced from Postgres,
+      and maybe Redis for caching and sessions. If one part had huge write volume with simple
+      key access, like an activity feed, that's where a key-value or wide-column store would
+      make sense, designed around its queries.
+
+  - id: q2
+    prompt: "What do you give up when you move from a relational database to a key-value store like DynamoDB?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Mainly query flexibility. In a relational database I can add an index and write a new
+      join whenever product asks for a new screen. In a key-value store you design the keys
+      around the queries up front, often denormalising and duplicating data, and a query you
+      didn't plan for may need a new index or a full scan. You also give up joins, and
+      multi-item transactions are more limited and more expensive. What you get is predictable
+      single-digit millisecond reads at almost any scale, automatic partitioning and very
+      little operations work.
+
+sources:
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 2 (Data Models and Query Languages)"
+  - "AWS documentation: NoSQL design for DynamoDB — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html"
+  - "PostgreSQL documentation: JSON Types — https://www.postgresql.org/docs/current/datatype-json.html"

@@ -10,11 +10,11 @@ domains:
     title: Databases
     points:
       - { id: db-transaction-isolation, priority: p0, status: draft }
-      - { id: db-indexing-query-plans, priority: p0, status: todo }
-      - { id: db-locking-optimistic-pessimistic, priority: p0, status: todo }
-      - { id: db-replication-read-replicas, priority: p0, status: todo }
+      - { id: db-indexing-query-plans, priority: p0, status: draft }
+      - { id: db-locking-optimistic-pessimistic, priority: p0, status: draft }
+      - { id: db-replication-read-replicas, priority: p0, status: draft }
       - { id: db-sharding-partitioning, priority: p1, status: todo }
-      - { id: db-sql-vs-nosql, priority: p0, status: todo }
+      - { id: db-sql-vs-nosql, priority: p0, status: draft }
       - { id: db-schema-migrations, priority: p1, status: todo }
 
   - id: caching

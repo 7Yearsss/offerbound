@@ -1,0 +1,90 @@
+id: db-indexing-query-plans
+title: Indexes and query plans
+domain: databases
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: An index is a sorted copy of some columns that lets the database find rows without scanning the table; the query planner decides whether using it is actually cheaper.
+  key_points:
+    - "Most indexes are B-trees: good for equality, ranges, sorting and prefix matches. Hash indexes only help equality."
+    - "Composite index order matters: an index on (a, b) serves WHERE a = ? and WHERE a = ? AND b = ?, but not WHERE b = ? alone (the leftmost-prefix rule)."
+    - "A covering index contains every column the query needs, so the database can answer from the index without visiting the table (index-only scan)."
+    - "Selectivity matters: an index on a low-cardinality column (status with 3 values) rarely helps, and the planner may correctly choose a full scan."
+    - "Indexes cost writes and storage: every INSERT, UPDATE and DELETE must update each index."
+    - "Read the plan with EXPLAIN (EXPLAIN ANALYZE in PostgreSQL runs the query and shows real row counts and timings)."
+    - "Common reasons an index is ignored: a function or cast on the column, a leading wildcard LIKE '%x', implicit type conversion, or stale statistics."
+  example: "SELECT * FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20 is slow. An index on (customer_id, created_at) lets the database jump to customer 42 and read the newest 20 rows in order, with no sort step."
+
+rubric:
+  - { id: r1, text: "Explains what an index does (a sorted structure, usually a B-tree, that avoids a full table scan)", weight: 2, core: true }
+  - { id: r2, text: "Proposes a specific index for the query, with the right column order for composite indexes", weight: 3, core: true }
+  - { id: r3, text: "Uses EXPLAIN / EXPLAIN ANALYZE (or the database's plan tool) to verify instead of guessing", weight: 3, core: true }
+  - { id: r4, text: "Mentions the write and storage cost of indexes", weight: 2 }
+  - { id: r5, text: "Explains a reason an index might not be used (selectivity, function on column, leading wildcard, type mismatch, stale statistics)", weight: 2 }
+  - { id: r6, text: "Mentions covering / index-only scans or avoiding a sort with an index", weight: 1 }
+
+common_mistakes:
+  - "Adding an index on every column instead of designing for the actual queries."
+  - "Putting a range column first in a composite index, so the equality column after it can't be used efficiently."
+  - "Assuming the planner is wrong when it skips an index on a low-selectivity column."
+  - "Wrapping the indexed column in a function, e.g. WHERE LOWER(email) = ?, without an expression index."
+
+follow_ups:
+  - "Your index exists but EXPLAIN shows a sequential scan. What do you check?"
+  - "Why does column order matter in a composite index?"
+  - "This table gets 10,000 inserts a second. How does that change your indexing?"
+  - "What is a covering index and when is it worth it?"
+
+questions:
+  - id: q1
+    prompt: "This query is slow on a 50 million row orders table: SELECT * FROM orders WHERE customer_id = ? AND status = 'paid' ORDER BY created_at DESC LIMIT 20. How would you speed it up?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r5, r6]
+    reference_answer: >
+      First I'd run EXPLAIN ANALYZE to see what it's doing now. My guess is it's either scanning
+      or using a customer_id index and then sorting all of that customer's orders.
+      I'd add a composite index on customer_id, status, created_at, in that order: the two
+      equality columns first, then the sort column. Then the database can jump straight to
+      that customer's paid orders, already sorted newest first, and stop after twenty rows,
+      with no sort step. If the query only needed a few columns I could include them to make
+      it covering and skip the table lookups. After adding it I'd check the plan again and
+      watch write latency, since every insert now updates one more index.
+
+  - id: q2
+    prompt: "What is a database index, and what does it cost you?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      An index is a separate sorted structure, usually a B-tree, over one or more columns, with
+      pointers back to the rows. Instead of scanning the whole table, the database walks the
+      tree to find matching rows, which turns a linear search into a logarithmic one, and it
+      also helps with ranges and ORDER BY. The cost is on writes and storage: every insert,
+      update or delete has to maintain each index, and indexes take disk and memory. And an
+      index doesn't always help: if a column has very few distinct values, reading most of
+      the table anyway is cheaper, so the planner will skip it.
+
+  - id: q3
+    prompt: "You added an index on users(email), but a login query still does a full table scan. Walk me through how you'd find out why."
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r5]
+    reference_answer: >
+      I'd start with EXPLAIN on the exact query with real parameters. Then I'd check the usual
+      suspects. Is the query wrapping the column, like WHERE LOWER(email) = ?, so the plain
+      index can't be used? Then I need an expression index on LOWER(email), or store it
+      normalized. Is there a type mismatch, like comparing to a different type, forcing a
+      cast? Is it a LIKE with a leading wildcard? Then I'd check statistics: if they're
+      stale the planner might think the table is tiny, so I'd run ANALYZE. And I'd confirm
+      the index is actually valid, for example a concurrent index build that failed in
+      Postgres leaves an invalid index behind.
+
+sources:
+  - "PostgreSQL documentation: Indexes — https://www.postgresql.org/docs/current/indexes.html"
+  - "PostgreSQL documentation: Using EXPLAIN — https://www.postgresql.org/docs/current/using-explain.html"
+  - "MySQL 8.0 Reference Manual: Optimization and Indexes — https://dev.mysql.com/doc/refman/8.0/en/optimization-indexes.html"
+  - "Markus Winand, Use The Index, Luke — https://use-the-index-luke.com"

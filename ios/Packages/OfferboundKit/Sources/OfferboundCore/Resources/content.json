@@ -23,17 +23,17 @@
       {
        "id": "db-indexing-query-plans",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "db-locking-optimistic-pessimistic",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "db-replication-read-replicas",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "db-sharding-partitioning",
@@ -43,7 +43,7 @@
       {
        "id": "db-sql-vs-nosql",
        "priority": "p0",
-       "available": false
+       "available": true
       },
       {
        "id": "db-schema-migrations",
@@ -306,6 +306,425 @@
   }
  ],
  "points": [
+  {
+   "id": "db-indexing-query-plans",
+   "track": "backend",
+   "title": "Indexes and query plans",
+   "domain": "databases",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "An index is a sorted copy of some columns that lets the database find rows without scanning the table; the query planner decides whether using it is actually cheaper.",
+    "keyPoints": [
+     "Most indexes are B-trees: good for equality, ranges, sorting and prefix matches. Hash indexes only help equality.",
+     "Composite index order matters: an index on (a, b) serves WHERE a = ? and WHERE a = ? AND b = ?, but not WHERE b = ? alone (the leftmost-prefix rule).",
+     "A covering index contains every column the query needs, so the database can answer from the index without visiting the table (index-only scan).",
+     "Selectivity matters: an index on a low-cardinality column (status with 3 values) rarely helps, and the planner may correctly choose a full scan.",
+     "Indexes cost writes and storage: every INSERT, UPDATE and DELETE must update each index.",
+     "Read the plan with EXPLAIN (EXPLAIN ANALYZE in PostgreSQL runs the query and shows real row counts and timings).",
+     "Common reasons an index is ignored: a function or cast on the column, a leading wildcard LIKE '%x', implicit type conversion, or stale statistics."
+    ],
+    "example": "SELECT * FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20 is slow. An index on (customer_id, created_at) lets the database jump to customer 42 and read the newest 20 rows in order, with no sort step."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains what an index does (a sorted structure, usually a B-tree, that avoids a full table scan)",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Proposes a specific index for the query, with the right column order for composite indexes",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Uses EXPLAIN / EXPLAIN ANALYZE (or the database's plan tool) to verify instead of guessing",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Mentions the write and storage cost of indexes",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Explains a reason an index might not be used (selectivity, function on column, leading wildcard, type mismatch, stale statistics)",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Mentions covering / index-only scans or avoiding a sort with an index",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Adding an index on every column instead of designing for the actual queries.",
+    "Putting a range column first in a composite index, so the equality column after it can't be used efficiently.",
+    "Assuming the planner is wrong when it skips an index on a low-selectivity column.",
+    "Wrapping the indexed column in a function, e.g. WHERE LOWER(email) = ?, without an expression index."
+   ],
+   "followUps": [
+    "Your index exists but EXPLAIN shows a sequential scan. What do you check?",
+    "Why does column order matter in a composite index?",
+    "This table gets 10,000 inserts a second. How does that change your indexing?",
+    "What is a covering index and when is it worth it?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "This query is slow on a 50 million row orders table: SELECT * FROM orders WHERE customer_id = ? AND status = 'paid' ORDER BY created_at DESC LIMIT 20. How would you speed it up?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "First I'd run EXPLAIN ANALYZE to see what it's doing now. My guess is it's either scanning or using a customer_id index and then sorting all of that customer's orders. I'd add a composite index on customer_id, status, created_at, in that order: the two equality columns first, then the sort column. Then the database can jump straight to that customer's paid orders, already sorted newest first, and stop after twenty rows, with no sort step. If the query only needed a few columns I could include them to make it covering and skip the table lookups. After adding it I'd check the plan again and watch write latency, since every insert now updates one more index."
+    },
+    {
+     "id": "q2",
+     "prompt": "What is a database index, and what does it cost you?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "An index is a separate sorted structure, usually a B-tree, over one or more columns, with pointers back to the rows. Instead of scanning the whole table, the database walks the tree to find matching rows, which turns a linear search into a logarithmic one, and it also helps with ranges and ORDER BY. The cost is on writes and storage: every insert, update or delete has to maintain each index, and indexes take disk and memory. And an index doesn't always help: if a column has very few distinct values, reading most of the table anyway is cheaper, so the planner will skip it."
+    },
+    {
+     "id": "q3",
+     "prompt": "You added an index on users(email), but a login query still does a full table scan. Walk me through how you'd find out why.",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "I'd start with EXPLAIN on the exact query with real parameters. Then I'd check the usual suspects. Is the query wrapping the column, like WHERE LOWER(email) = ?, so the plain index can't be used? Then I need an expression index on LOWER(email), or store it normalized. Is there a type mismatch, like comparing to a different type, forcing a cast? Is it a LIKE with a leading wildcard? Then I'd check statistics: if they're stale the planner might think the table is tiny, so I'd run ANALYZE. And I'd confirm the index is actually valid, for example a concurrent index build that failed in Postgres leaves an invalid index behind."
+    }
+   ]
+  },
+  {
+   "id": "db-locking-optimistic-pessimistic",
+   "track": "backend",
+   "title": "Optimistic vs pessimistic locking",
+   "domain": "databases",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "db-transaction-isolation"
+   ],
+   "card": {
+    "summary": "Pessimistic locking blocks others before you change a row; optimistic locking lets everyone proceed and rejects the write that loses, usually with a version check.",
+    "keyPoints": [
+     "Pessimistic: SELECT ... FOR UPDATE takes a row lock inside a transaction; other writers wait until you commit.",
+     "Optimistic: read a version (or timestamp), then UPDATE ... SET version = version + 1 WHERE id = ? AND version = ?. Zero rows updated means someone else won, so retry or report a conflict.",
+     "Optimistic fits low contention and long user think-time (editing a form); pessimistic fits high contention on a hot row where retries would keep failing.",
+     "Never hold a database lock while waiting on a user or a slow network call.",
+     "Pessimistic locks can deadlock when transactions lock rows in different orders; lock in a consistent order and keep transactions short.",
+     "Often neither is needed: an atomic UPDATE ... SET stock = stock - 1 WHERE stock > 0 does the check and the write in one statement.",
+     "ORMs support both: JPA @Version for optimistic, LockModeType.PESSIMISTIC_WRITE for pessimistic."
+    ],
+    "example": "Two editors open the same article (version 7). The first saves: UPDATE ... WHERE id = 1 AND version = 7 succeeds and sets version 8. The second save matches zero rows, so the app shows 'This article changed since you opened it' instead of silently overwriting."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Correctly describes pessimistic locking (lock up front, e.g. SELECT FOR UPDATE, others wait)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Correctly describes optimistic locking (version or timestamp check at write time, detect zero rows updated)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Chooses between them based on contention and how long the lock would be held",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Says what happens on conflict: retry with a limit, or surface the conflict to the user",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Mentions deadlocks or lock duration risks with pessimistic locking",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Mentions an atomic conditional UPDATE as a simpler alternative when it fits",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Doing the version check in application code with a separate SELECT, which races.",
+    "Holding a FOR UPDATE lock across a user interaction or an HTTP call.",
+    "Retrying optimistic conflicts forever under high contention.",
+    "Thinking optimistic locking takes a lock in the database."
+   ],
+   "followUps": [
+    "A flash sale has 10,000 people buying the last 100 items. Which approach, and why?",
+    "How do you avoid deadlocks when a transaction has to lock several rows?",
+    "How would you implement optimistic locking without a version column?",
+    "What does the user see when an optimistic conflict happens?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "What's the difference between optimistic and pessimistic locking, and when would you use each?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Pessimistic locking assumes conflicts will happen, so you lock first. In SQL that's SELECT FOR UPDATE inside a transaction, and anyone else who wants that row waits until I commit. Optimistic locking assumes conflicts are rare: I read a version number, and when I write I say UPDATE where id matches and version is still the one I read, and bump it. If zero rows changed, someone beat me, so I retry or tell the user. I'd use optimistic for things like editing a profile or a document, where conflicts are rare and the user might take minutes. I'd use pessimistic when the same row is hot and short transactions keep colliding, because there optimistic would just retry over and over."
+    },
+    {
+     "id": "q2",
+     "prompt": "An inventory service decrements stock when an order is placed. Under load you see overselling. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "Overselling means two requests read the same stock, both think there's one left, and both write. The simplest fix is to make it one atomic statement: UPDATE inventory SET stock = stock - 1 WHERE sku = ? AND stock > 0, and check that one row was updated. That needs no explicit locks. If the logic is more complex and I have to read first, I'd lock the row with SELECT FOR UPDATE and keep the transaction tiny, or use a version column and retry a few times. For a really hot SKU, like a flash sale, optimistic retries would mostly fail, so I'd lock, or move the counter somewhere like Redis with an atomic decrement and reconcile. If an order touches several SKUs, I'd lock them in a fixed order, say sorted by SKU, to avoid deadlocks."
+    }
+   ]
+  },
+  {
+   "id": "db-replication-read-replicas",
+   "track": "backend",
+   "title": "Replication and read replicas",
+   "domain": "databases",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Replication copies the primary's writes to other nodes; read replicas scale reads and give a failover target, at the cost of replication lag.",
+    "keyPoints": [
+     "Single-leader replication: one primary takes writes, replicas apply its log (WAL in PostgreSQL, binlog in MySQL).",
+     "Asynchronous replication is fast but replicas lag; a failover can lose the last writes that hadn't shipped yet.",
+     "Synchronous (or semi-synchronous) replication waits for a replica to confirm, trading write latency for durability.",
+     "Replication lag breaks read-your-writes: a user saves, then reads from a replica and doesn't see the change.",
+     "Fixes for lag: read from the primary for a short window after a write, route a user's reads to the primary, or wait until the replica has caught up to the write's position (LSN / GTID).",
+     "Replicas scale reads, not writes. Write scaling needs sharding or a different design.",
+     "Failover needs detection, promotion and clients moving to the new primary, and must avoid two primaries (split brain)."
+    ],
+    "example": "A user updates their display name and the profile page still shows the old one, because the page read from a replica 2 seconds behind. Routing that user's reads to the primary for a few seconds after a write fixes it."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains primary/replica replication: writes go to the primary, replicas apply its log",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Identifies replication lag and the read-your-writes problem",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Gives a concrete fix for stale reads (read from primary after writes, sticky routing, wait for LSN/GTID)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Distinguishes synchronous and asynchronous replication and the trade-off (latency vs data loss on failover)",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Notes that replicas scale reads but not writes",
+     "weight": 1,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Mentions failover risks: lost writes, split brain, clients reconnecting",
+     "weight": 2,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Assuming replicas are always up to date.",
+    "Sending all reads to replicas, including reads right after the user's own write.",
+    "Expecting read replicas to fix a write bottleneck.",
+    "Ignoring what happens to unreplicated writes during failover."
+   ],
+   "followUps": [
+    "How would you measure replication lag and alert on it?",
+    "Your primary dies. What could be lost with async replication, and how do you limit it?",
+    "When would you choose synchronous replication?",
+    "How do you route reads in the application or the driver?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "We added read replicas, and now users sometimes don't see a comment they just posted. Why, and how would you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "Writes go to the primary and replicas copy them asynchronously, so a replica can be a second or two behind. The user posts, the page reloads, the read hits a replica that hasn't got the comment yet. That's a read-your-writes problem. The usual fix is to send that user's reads to the primary for a short window after they write, say a few seconds, tracked in their session. A more precise version is to record the primary's log position after the write and only read from a replica once it has replayed past that point, otherwise fall back to the primary. For something like the comment itself, I could also just return the created comment from the write and render it directly."
+    },
+    {
+     "id": "q2",
+     "prompt": "Compare synchronous and asynchronous replication. What do you give up with each?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4",
+      "r6"
+     ],
+     "referenceAnswer": "With asynchronous replication the primary commits and returns right away, and replicas catch up afterwards. Writes are fast, but replicas lag, and if the primary dies, any writes that hadn't shipped are lost when you promote a replica. With synchronous replication the primary waits until at least one replica confirms before acknowledging, so a confirmed write survives losing the primary, but every write pays a network round trip, and if the synchronous replica is down, writes can stall. A common middle ground is one synchronous replica nearby for durability and the rest asynchronous for reads."
+    }
+   ]
+  },
+  {
+   "id": "db-sql-vs-nosql",
+   "track": "backend",
+   "title": "Choosing SQL or NoSQL",
+   "domain": "databases",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 2,
+   "prerequisites": [],
+   "card": {
+    "summary": "Pick a database by the access patterns, consistency needs and scale of the data, not by fashion; relational is the default until a specific need says otherwise.",
+    "keyPoints": [
+     "Relational databases give joins, constraints, transactions and flexible ad-hoc queries over a fixed schema.",
+     "Document stores (MongoDB) fit data read and written as whole aggregates, with varying shape.",
+     "Key-value stores (Redis, DynamoDB) give very fast lookups by key; queries you didn't design for are hard.",
+     "Wide-column stores (Cassandra) handle huge write volumes partitioned by key, with queries designed per table.",
+     "Search engines (Elasticsearch) and graph databases solve full-text search and deep relationship queries.",
+     "Many NoSQL stores scale horizontally by partition key, so you must design keys around the queries up front.",
+     "Modern relational databases also store JSON and scale far; many systems use Postgres plus a specialised store for one job."
+    ],
+    "example": "An order system needs transactions across orders, payments and inventory, so it stays in Postgres. Its product search moves to Elasticsearch, and a high-volume click stream goes to a wide-column store keyed by user and day."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Starts from the access patterns and requirements (queries, consistency, scale), not the technology",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Names concrete strengths of relational databases (transactions, joins, constraints, ad-hoc queries)",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Names a specific NoSQL type and when it fits better (document, key-value, wide-column, search, graph)",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Mentions the cost of NoSQL: designing keys around queries, weaker transactions or joins, denormalisation",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Considers using more than one store for different jobs",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Saying NoSQL is always faster or always scales better.",
+    "Saying SQL databases can't scale.",
+    "Choosing a document store for highly relational data with many cross-entity transactions.",
+    "Ignoring how the data will be queried in a year."
+   ],
+   "followUps": [
+    "How would you model the same data in DynamoDB? What changes?",
+    "Postgres has JSONB. When would that be enough instead of MongoDB?",
+    "How do you keep two stores in sync, like Postgres and Elasticsearch?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "You're building a marketplace with users, listings, orders and payments. Would you use SQL or NoSQL, and why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd start with a relational database like Postgres. Orders and payments need transactions: charging a payment, creating the order and reserving the listing have to succeed or fail together, and constraints like foreign keys catch bugs. The data is also relational and we'll want ad-hoc queries for support and reporting. Postgres scales a long way with indexes, read replicas and partitioning. I'd add specialised stores only for specific needs: a search engine for full-text listing search, synced from Postgres, and maybe Redis for caching and sessions. If one part had huge write volume with simple key access, like an activity feed, that's where a key-value or wide-column store would make sense, designed around its queries."
+    },
+    {
+     "id": "q2",
+     "prompt": "What do you give up when you move from a relational database to a key-value store like DynamoDB?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Mainly query flexibility. In a relational database I can add an index and write a new join whenever product asks for a new screen. In a key-value store you design the keys around the queries up front, often denormalising and duplicating data, and a query you didn't plan for may need a new index or a full scan. You also give up joins, and multi-item transactions are more limited and more expensive. What you get is predictable single-digit millisecond reads at almost any scale, automatic partitioning and very little operations work."
+    }
+   ]
+  },
   {
    "id": "db-transaction-isolation",
    "track": "backend",

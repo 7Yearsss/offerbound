@@ -1,0 +1,74 @@
+id: db-replication-read-replicas
+title: Replication and read replicas
+domain: databases
+level: [mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: Replication copies the primary's writes to other nodes; read replicas scale reads and give a failover target, at the cost of replication lag.
+  key_points:
+    - "Single-leader replication: one primary takes writes, replicas apply its log (WAL in PostgreSQL, binlog in MySQL)."
+    - "Asynchronous replication is fast but replicas lag; a failover can lose the last writes that hadn't shipped yet."
+    - "Synchronous (or semi-synchronous) replication waits for a replica to confirm, trading write latency for durability."
+    - "Replication lag breaks read-your-writes: a user saves, then reads from a replica and doesn't see the change."
+    - "Fixes for lag: read from the primary for a short window after a write, route a user's reads to the primary, or wait until the replica has caught up to the write's position (LSN / GTID)."
+    - "Replicas scale reads, not writes. Write scaling needs sharding or a different design."
+    - "Failover needs detection, promotion and clients moving to the new primary, and must avoid two primaries (split brain)."
+  example: "A user updates their display name and the profile page still shows the old one, because the page read from a replica 2 seconds behind. Routing that user's reads to the primary for a few seconds after a write fixes it."
+
+rubric:
+  - { id: r1, text: "Explains primary/replica replication: writes go to the primary, replicas apply its log", weight: 2, core: true }
+  - { id: r2, text: "Identifies replication lag and the read-your-writes problem", weight: 3, core: true }
+  - { id: r3, text: "Gives a concrete fix for stale reads (read from primary after writes, sticky routing, wait for LSN/GTID)", weight: 3, core: true }
+  - { id: r4, text: "Distinguishes synchronous and asynchronous replication and the trade-off (latency vs data loss on failover)", weight: 2 }
+  - { id: r5, text: "Notes that replicas scale reads but not writes", weight: 1 }
+  - { id: r6, text: "Mentions failover risks: lost writes, split brain, clients reconnecting", weight: 2 }
+
+common_mistakes:
+  - "Assuming replicas are always up to date."
+  - "Sending all reads to replicas, including reads right after the user's own write."
+  - "Expecting read replicas to fix a write bottleneck."
+  - "Ignoring what happens to unreplicated writes during failover."
+
+follow_ups:
+  - "How would you measure replication lag and alert on it?"
+  - "Your primary dies. What could be lost with async replication, and how do you limit it?"
+  - "When would you choose synchronous replication?"
+  - "How do you route reads in the application or the driver?"
+
+questions:
+  - id: q1
+    prompt: "We added read replicas, and now users sometimes don't see a comment they just posted. Why, and how would you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      Writes go to the primary and replicas copy them asynchronously, so a replica can be a
+      second or two behind. The user posts, the page reloads, the read hits a replica that
+      hasn't got the comment yet. That's a read-your-writes problem. The usual fix is to send
+      that user's reads to the primary for a short window after they write, say a few seconds,
+      tracked in their session. A more precise version is to record the primary's log position
+      after the write and only read from a replica once it has replayed past that point,
+      otherwise fall back to the primary. For something like the comment itself, I could also
+      just return the created comment from the write and render it directly.
+
+  - id: q2
+    prompt: "Compare synchronous and asynchronous replication. What do you give up with each?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4, r6]
+    reference_answer: >
+      With asynchronous replication the primary commits and returns right away, and replicas
+      catch up afterwards. Writes are fast, but replicas lag, and if the primary dies, any
+      writes that hadn't shipped are lost when you promote a replica. With synchronous
+      replication the primary waits until at least one replica confirms before acknowledging,
+      so a confirmed write survives losing the primary, but every write pays a network round
+      trip, and if the synchronous replica is down, writes can stall. A common middle ground
+      is one synchronous replica nearby for durability and the rest asynchronous for reads.
+
+sources:
+  - "PostgreSQL documentation: High Availability, Load Balancing, and Replication — https://www.postgresql.org/docs/current/high-availability.html"
+  - "MySQL 8.0 Reference Manual: Replication — https://dev.mysql.com/doc/refman/8.0/en/replication.html"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 5 (Replication)"
