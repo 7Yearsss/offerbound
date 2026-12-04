@@ -1,0 +1,96 @@
+# Backend track: skill domains and knowledge points.
+# priority: p0 = needed for MVP launch, p1 = soon after.
+# status: draft / todo. Only files with status: published in their own file are imported.
+id: backend
+title: Backend Engineer
+levels: [junior, mid, senior]
+
+domains:
+  - id: databases
+    title: Databases
+    points:
+      - { id: db-transaction-isolation, priority: p0, status: draft }
+      - { id: db-indexing-query-plans, priority: p0, status: todo }
+      - { id: db-locking-optimistic-pessimistic, priority: p0, status: todo }
+      - { id: db-replication-read-replicas, priority: p0, status: todo }
+      - { id: db-sharding-partitioning, priority: p1, status: todo }
+      - { id: db-sql-vs-nosql, priority: p0, status: todo }
+      - { id: db-schema-migrations, priority: p1, status: todo }
+
+  - id: caching
+    title: Caching
+    points:
+      - { id: cache-patterns-aside-through, priority: p0, status: todo }
+      - { id: cache-consistency-invalidation, priority: p0, status: todo }
+      - { id: cache-stampede-hot-keys, priority: p0, status: todo }
+      - { id: cache-eviction-ttl, priority: p1, status: todo }
+
+  - id: messaging
+    title: Messaging & async processing
+    points:
+      - { id: mq-delivery-semantics, priority: p0, status: todo }
+      - { id: mq-idempotent-consumers, priority: p0, status: draft }
+      - { id: mq-ordering-partitioning, priority: p0, status: todo }
+      - { id: mq-dead-letter-queues, priority: p1, status: todo }
+      - { id: mq-transactional-outbox, priority: p0, status: todo }
+
+  - id: resilience
+    title: Reliability & failure handling
+    points:
+      - { id: resilience-retries-backoff, priority: p0, status: draft }
+      - { id: resilience-timeouts-deadlines, priority: p0, status: todo }
+      - { id: resilience-circuit-breakers, priority: p0, status: todo }
+      - { id: resilience-rate-limiting, priority: p0, status: todo }
+      - { id: resilience-backpressure-load-shedding, priority: p1, status: todo }
+
+  - id: distributed
+    title: Distributed systems
+    points:
+      - { id: dist-cap-consistency-models, priority: p0, status: todo }
+      - { id: dist-distributed-transactions-saga, priority: p0, status: todo }
+      - { id: dist-consensus-leader-election, priority: p1, status: todo }
+      - { id: dist-distributed-locks, priority: p1, status: todo }
+
+  - id: api
+    title: API design
+    points:
+      - { id: api-rest-design, priority: p0, status: todo }
+      - { id: api-pagination, priority: p0, status: todo }
+      - { id: api-idempotency-keys, priority: p0, status: todo }
+      - { id: api-versioning, priority: p1, status: todo }
+
+  - id: concurrency
+    title: Concurrency
+    points:
+      - { id: conc-race-conditions-locks, priority: p0, status: todo }
+      - { id: conc-deadlocks, priority: p0, status: todo }
+      - { id: conc-thread-pools-async, priority: p1, status: todo }
+
+  - id: networking
+    title: Networking & the web
+    points:
+      - { id: net-http-lifecycle, priority: p0, status: todo }
+      - { id: net-load-balancing, priority: p0, status: todo }
+      - { id: net-tcp-tls-basics, priority: p1, status: todo }
+
+  - id: security
+    title: Security
+    points:
+      - { id: sec-authn-authz-sessions-jwt, priority: p0, status: todo }
+      - { id: sec-oauth-oidc, priority: p1, status: todo }
+      - { id: sec-common-vulnerabilities, priority: p1, status: todo }
+
+  - id: observability
+    title: Observability & debugging
+    points:
+      - { id: obs-logs-metrics-traces, priority: p0, status: todo }
+      - { id: obs-debugging-production-incident, priority: p0, status: todo }
+
+  - id: system-design
+    title: System design (voice only)
+    points:
+      - { id: sd-url-shortener, priority: p0, status: todo }
+      - { id: sd-rate-limiter, priority: p0, status: todo }
+      - { id: sd-notification-service, priority: p0, status: todo }
+      - { id: sd-job-scheduler, priority: p1, status: todo }
+      - { id: sd-news-feed, priority: p1, status: todo }

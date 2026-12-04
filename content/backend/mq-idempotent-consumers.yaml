@@ -1,0 +1,74 @@
+id: mq-idempotent-consumers
+title: Idempotent consumers
+domain: messaging
+level: [mid, senior]
+importance: 3
+prerequisites: [mq-delivery-semantics]
+status: draft
+
+card:
+  summary: Most brokers deliver at least once, so the consumer must make processing the same message twice have the same effect as processing it once.
+  key_points:
+    - "Duplicates are normal: a consumer can crash after doing the work but before acknowledging, and the broker redelivers."
+    - "Exactly-once end to end is built from at-least-once delivery plus deduplication or idempotent processing, not from the broker alone."
+    - "Deduplicate by a stable message ID: record it in a processed-messages table with a unique constraint, in the same database transaction as the side effect."
+    - "Or make the operation naturally idempotent: set a state or upsert instead of incrementing."
+    - "Kafka transactions give exactly-once only for read-process-write inside Kafka; external side effects (DB writes, emails, payments) still need idempotency."
+    - "Dedup records need a retention window at least as long as the redelivery window."
+  example: "A payment-captured event is redelivered. The consumer inserts the event ID into processed_events and credits the account in one transaction; the second attempt hits the unique constraint and is skipped."
+
+rubric:
+  - { id: r1, text: "Explains why duplicates happen (at-least-once delivery, crash before ack, retries)", weight: 3, core: true }
+  - { id: r2, text: "Describes a concrete dedup mechanism keyed on a stable message or business ID", weight: 3, core: true }
+  - { id: r3, text: "Puts the dedup record and the side effect in the same transaction (or explains why atomicity matters)", weight: 3, core: true }
+  - { id: r4, text: "Mentions naturally idempotent operations (upsert, set state) as an alternative", weight: 2 }
+  - { id: r5, text: "Handles side effects outside the database (emails, third-party APIs) with idempotency keys or the outbox pattern", weight: 2 }
+  - { id: r6, text: "Mentions dedup retention / cleanup or the cost of storing IDs", weight: 1 }
+
+common_mistakes:
+  - "Claiming the broker guarantees exactly-once, so the consumer doesn't need to care."
+  - "Checking 'already processed?' and then writing in a separate step, which races under concurrency."
+  - "Using a random ID generated at consume time instead of a stable ID from the producer."
+  - "Forgetting side effects outside the database, like sending an email twice."
+
+follow_ups:
+  - "Your consumer writes to the database and then calls an external email API. How do you avoid sending the email twice?"
+  - "Two instances of the consumer receive the same message at the same moment. What stops both from processing it?"
+  - "How long do you keep processed IDs, and what happens after you delete them?"
+  - "What does Kafka's exactly-once actually cover?"
+
+questions:
+  - id: q1
+    prompt: "Your order service consumes 'payment succeeded' events from a queue. Sometimes customers get charged correctly but their order is marked paid twice and loyalty points are added twice. What's going on, and how do you fix it?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      The queue delivers at least once, so the same event arrives twice, for example when the
+      consumer crashes after writing but before acknowledging. Marking paid is fine to repeat,
+      but adding points is an increment, so it doubles.
+      I'd make the consumer idempotent. Each event carries a stable event ID from the producer.
+      In the same database transaction as the order update and the points, I insert that ID
+      into a processed-events table with a unique constraint. A duplicate fails the insert,
+      the transaction rolls back, and I just acknowledge it.
+      Where I can, I'd also make the write itself idempotent, like setting status to paid
+      instead of toggling it. And I'd keep the processed IDs for longer than the broker's
+      redelivery window, then clean them up.
+
+  - id: q2
+    prompt: "What does 'exactly-once' processing really mean in a message-driven system?"
+    difficulty: 2
+    time_sec: 90
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      Over a network you can't guarantee a message is delivered exactly once; you get at-most-once
+      or at-least-once. What people call exactly-once is really exactly-once effect: deliver at
+      least once, and make processing idempotent so duplicates do nothing.
+      Kafka transactions give you that within Kafka, for consume-transform-produce. As soon as
+      you touch a database or an external API, you need your own dedup, like a processed-IDs
+      table in the same transaction, or idempotency keys on the external call.
+
+sources:
+  - "Chris Richardson, microservices.io: Idempotent Consumer pattern — https://microservices.io/patterns/communication-style/idempotent-consumer.html"
+  - "Apache Kafka documentation: Message Delivery Semantics — https://kafka.apache.org/documentation/#semantics"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 11 (Stream Processing)"

@@ -1,0 +1,87 @@
+id: db-transaction-isolation
+title: Transaction isolation levels
+domain: databases
+level: [junior, mid, senior]
+importance: 3
+prerequisites: []
+status: draft
+
+card:
+  summary: Isolation levels decide which anomalies concurrent transactions can see; stronger levels prevent more anomalies but cost throughput or cause more aborts.
+  key_points:
+    - "The anomalies: dirty read, non-repeatable read, phantom read, lost update, write skew."
+    - "SQL standard levels: Read Uncommitted, Read Committed, Repeatable Read, Serializable. Real databases implement them differently."
+    - "PostgreSQL default is Read Committed. Its Repeatable Read is snapshot isolation: a concurrent update to the same row aborts with a serialization failure, so lost updates are prevented."
+    - "MySQL InnoDB default is Repeatable Read, but a plain SELECT reads a snapshot, so read-then-write can still lose an update unless you use SELECT ... FOR UPDATE."
+    - "Write skew (two transactions read overlapping data and update different rows) is only prevented by Serializable, or by explicit locking."
+    - "Higher isolation means more aborts or more blocking, so the application must be ready to retry."
+  example: "Two requests read balance = 100 and each subtract 30. Under Read Committed both write 70, so one withdrawal is lost. Fix with an atomic UPDATE ... SET balance = balance - 30, a row lock (SELECT ... FOR UPDATE), or a stronger level plus retry."
+
+rubric:
+  - { id: r1, text: "Names the correct anomaly for the scenario (e.g. lost update, write skew)", weight: 3, core: true }
+  - { id: r2, text: "Explains what the chosen isolation level does and does not prevent", weight: 3, core: true }
+  - { id: r3, text: "Gives at least one concrete fix: atomic update, SELECT FOR UPDATE, optimistic version check, or a stronger isolation level", weight: 3, core: true }
+  - { id: r4, text: "Mentions that behaviour differs by database (e.g. PostgreSQL vs MySQL Repeatable Read)", weight: 1 }
+  - { id: r5, text: "States the trade-off: blocking/locks vs aborts and retries vs throughput", weight: 2 }
+  - { id: r6, text: "Mentions the application must retry on serialization failures or deadlocks", weight: 2 }
+
+common_mistakes:
+  - "Saying Repeatable Read always prevents lost updates, regardless of database."
+  - "Picking Serializable for everything without mentioning the throughput and retry cost."
+  - "Confusing phantom reads with non-repeatable reads."
+  - "Fixing a lost update with a transaction alone, without a lock, atomic update or version check."
+
+follow_ups:
+  - "What happens to the transaction that loses under Repeatable Read in PostgreSQL? What does your code do then?"
+  - "How would optimistic locking with a version column solve this instead?"
+  - "Give an example of write skew. Why doesn't Repeatable Read stop it?"
+  - "When would you accept Read Committed in production?"
+
+questions:
+  - id: q1
+    prompt: "Two transactions read and update the same account balance at the same time. Which isolation level would you pick, and why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r5, r6]
+    reference_answer: >
+      This is a lost update. Both transactions read the same balance, both write, and one write
+      overwrites the other. Read Committed, the Postgres default, doesn't stop that.
+      The simplest fix is not to read-then-write at all: do an atomic UPDATE that sets
+      balance = balance - amount with a check that it stays non-negative.
+      If I need the read, I'd lock the row with SELECT FOR UPDATE, or use Repeatable Read in
+      Postgres, where the second writer gets a serialization error and I retry it.
+      Worth noting that MySQL's Repeatable Read doesn't abort here, so there I'd rely on
+      FOR UPDATE. Serializable also works but costs more throughput and more retries,
+      so I'd only reach for it when the invariant spans several rows.
+
+  - id: q2
+    prompt: "Explain the difference between a non-repeatable read and a phantom read, with an example."
+    difficulty: 1
+    time_sec: 90
+    rubric: [r1, r2]
+    reference_answer: >
+      A non-repeatable read is when I read the same row twice in one transaction and get
+      different values, because another transaction updated and committed it in between.
+      A phantom is about a set of rows: I run the same query twice, say all orders over 100
+      dollars, and the second time there's a new row, because someone inserted it.
+      Repeatable Read in the SQL standard stops the first but may allow the second;
+      in practice Postgres's snapshot-based Repeatable Read stops both.
+
+  - id: q3
+    prompt: "Two doctors are on call. Each can go off call as long as at least one stays on. Both click 'go off call' at the same time. What can go wrong, and how do you prevent it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      This is write skew. Each transaction checks that two doctors are on call, sees two,
+      and then updates its own row. They update different rows, so there's no write conflict,
+      and snapshot isolation or Repeatable Read lets both commit. Now nobody is on call.
+      To prevent it I'd use Serializable, which detects the dependency and aborts one,
+      and then retry. Or I'd make the conflict explicit: lock all the on-call rows for that
+      shift with SELECT FOR UPDATE before checking. The lock is simpler to reason about
+      but blocks; Serializable scales better but needs retry handling.
+
+sources:
+  - "PostgreSQL documentation: Transaction Isolation — https://www.postgresql.org/docs/current/transaction-iso.html"
+  - "MySQL 8.0 Reference Manual: Transaction Isolation Levels — https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html"
+  - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 7 (Transactions)"

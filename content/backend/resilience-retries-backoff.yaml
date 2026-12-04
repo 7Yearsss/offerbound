@@ -1,0 +1,76 @@
+id: resilience-retries-backoff
+title: Retries, backoff and jitter
+domain: resilience
+level: [mid, senior]
+importance: 3
+prerequisites: [resilience-timeouts-deadlines]
+status: draft
+
+card:
+  summary: Retries fix transient failures but can turn a slowdown into an outage, so they must be bounded, spaced out with jittered backoff, and only used on safe operations.
+  key_points:
+    - "Retry only transient errors (timeouts, 503, serialization failures), never validation errors or 4xx that won't change."
+    - "Only retry operations that are idempotent, or make them so with an idempotency key."
+    - "Exponential backoff spaces attempts out; jitter (randomising the delay) stops many clients retrying in lockstep."
+    - "Cap attempts and respect an overall deadline, so a request doesn't retry past the caller's timeout."
+    - "Retries multiply across layers: 3 retries at each of 3 layers is up to 27x load on the bottom service. Retry at one layer."
+    - "Under heavy load, use a retry budget or a circuit breaker so retries stop instead of piling on; honour Retry-After."
+    - "When retries run out, fail clearly: return an error the caller can act on, or move the message to a dead-letter queue."
+  example: "A payment call times out under load. The client retries with full jitter (random delay between 0 and min(cap, base * 2^attempt)), at most 3 times within a 2-second deadline, reusing the same idempotency key, then returns a 'try again later' error."
+
+rubric:
+  - { id: r1, text: "Limits retries: max attempts and/or overall deadline", weight: 3, core: true }
+  - { id: r2, text: "Uses exponential backoff with jitter and explains why jitter matters", weight: 3, core: true }
+  - { id: r3, text: "Only retries transient errors and idempotent operations (or uses idempotency keys)", weight: 3, core: true }
+  - { id: r4, text: "Recognises retry amplification / retry storms under load", weight: 2 }
+  - { id: r5, text: "Adds a load-protection mechanism: circuit breaker, retry budget, or honouring Retry-After", weight: 2 }
+  - { id: r6, text: "Says what happens when retries are exhausted (clear error to user, DLQ, alert)", weight: 2 }
+
+common_mistakes:
+  - "Retrying immediately in a tight loop."
+  - "Retrying non-idempotent writes without an idempotency key, causing double charges."
+  - "Retrying at every layer of the call chain."
+  - "No end state: retrying forever or silently dropping the request."
+
+follow_ups:
+  - "What happens if the retry also fails under heavy load?"
+  - "Why add jitter? What happens without it?"
+  - "Which errors would you not retry?"
+  - "Your service calls another service that calls a database. Where should the retries live?"
+
+questions:
+  - id: q1
+    prompt: "A downstream service sometimes times out. How would you design retries for calls to it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r5, r6]
+    reference_answer: >
+      First I'd check the call is safe to retry: a read, or a write that carries an idempotency
+      key so the server can dedupe. I'd only retry on transient errors like timeouts and 503s.
+      Then exponential backoff with jitter, say a random delay up to 100, 200, 400 milliseconds,
+      so clients don't all retry at the same instant. At most three attempts, and never past the
+      overall deadline the caller gave me.
+      If the downstream is really down, retries just add load, so I'd put a circuit breaker or a
+      retry budget in front, and honour Retry-After if they send it.
+      When retries run out I return a clear error, or for async work I send the message to a
+      dead-letter queue and alert.
+
+  - id: q2
+    prompt: "During an incident, a database slows down and the whole system falls over even though the database never fully fails. Retries are suspected. Explain how that happens."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      This is a retry storm. The database slows, requests time out, and every client retries.
+      If the API gateway, the service and the data layer each retry three times, one user request
+      can become up to 27 database calls, exactly when the database has the least capacity.
+      Without jitter the retries also arrive in synchronised waves, so it never gets a quiet
+      moment to recover.
+      The fix is to retry in one layer only, use capped exponential backoff with jitter, and add
+      a retry budget, for example retries can be at most 10 percent of requests, plus a circuit
+      breaker that fails fast once error rates spike. Load shedding at the database side helps too.
+
+sources:
+  - "AWS Builders' Library: Timeouts, retries, and backoff with jitter — https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+  - "AWS Architecture Blog: Exponential Backoff And Jitter — https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+  - "Google SRE Book, chapter 22: Addressing Cascading Failures — https://sre.google/sre-book/addressing-cascading-failures/"
