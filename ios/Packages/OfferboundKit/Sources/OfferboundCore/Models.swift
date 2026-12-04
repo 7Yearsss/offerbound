@@ -2,7 +2,7 @@ import Foundation
 
 /// The job someone is preparing for. One is active at a time; each keeps its own plan and progress.
 public struct Role: Sendable, Hashable, Identifiable {
-    public enum Level: String, Sendable, CaseIterable {
+    public enum Level: String, Codable, Sendable, CaseIterable {
         case junior, mid, senior
         public var title: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
     }

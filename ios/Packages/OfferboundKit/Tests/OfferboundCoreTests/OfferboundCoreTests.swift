@@ -47,3 +47,24 @@ final class TodaySnapshotTests: XCTestCase {
         XCTAssertEqual(Readiness(current: 80, target: 75, weeklyChange: 0, daysLeft: 1).gap, 0)
     }
 }
+
+final class ContentLibraryTests: XCTestCase {
+    func testBundledBankDecodesAndLinksUp() throws {
+        let library = try ContentLibrary.bundled()
+        XCTAssertFalse(library.tracks.isEmpty)
+        for point in library.bundle.points {
+            XCTAssertNotNil(library.track(point.track), "\(point.id) names an unknown track")
+            XCTAssertGreaterThanOrEqual(point.questions.count, 2, point.id)
+            for question in point.questions {
+                XCTAssertEqual(library.rubric(for: question, in: point).count, question.rubric.count, "\(point.id)/\(question.id)")
+            }
+        }
+    }
+
+    func testPathOrderFollowsTheTrack() throws {
+        let library = try ContentLibrary.bundled()
+        let ids = library.points(in: "backend").map(\.id)
+        XCTAssertEqual(ids.first, "db-transaction-isolation")
+        XCTAssertTrue(ids.contains("mq-idempotent-consumers"))
+    }
+}

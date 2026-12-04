@@ -1,0 +1,27 @@
+# Question bank (content/README.md): validate every file, and make sure the JSON the app ships with is up to date.
+name: content
+
+on:
+  push:
+    paths: ["content/**", "tools/content/**", ".github/workflows/content.yml"]
+  pull_request:
+    paths: ["content/**", "tools/content/**", ".github/workflows/content.yml"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tools/content/package-lock.json }
+      - run: npm ci
+        working-directory: tools/content
+      - run: node validate.mjs
+        working-directory: tools/content
+      - name: App bundle is up to date
+        working-directory: tools/content
+        run: |
+          node build.mjs
+          git diff --exit-code -- ../../ios/Packages/OfferboundKit/Sources/OfferboundCore/Resources/content.json \
+            || { echo "::error::Run 'node tools/content/build.mjs' and commit content.json"; exit 1; }

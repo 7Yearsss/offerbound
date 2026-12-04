@@ -1,0 +1,634 @@
+{
+ "version": 1,
+ "tracks": [
+  {
+   "id": "backend",
+   "title": "Backend Engineer",
+   "kind": "technical",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "domains": [
+    {
+     "id": "databases",
+     "title": "Databases",
+     "points": [
+      {
+       "id": "db-transaction-isolation",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "db-indexing-query-plans",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "db-locking-optimistic-pessimistic",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "db-replication-read-replicas",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "db-sharding-partitioning",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "db-sql-vs-nosql",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "db-schema-migrations",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "caching",
+     "title": "Caching",
+     "points": [
+      {
+       "id": "cache-patterns-aside-through",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "cache-consistency-invalidation",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "cache-stampede-hot-keys",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "cache-eviction-ttl",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "messaging",
+     "title": "Messaging & async processing",
+     "points": [
+      {
+       "id": "mq-delivery-semantics",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "mq-idempotent-consumers",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "mq-ordering-partitioning",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "mq-dead-letter-queues",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "mq-transactional-outbox",
+       "priority": "p0",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "resilience",
+     "title": "Reliability & failure handling",
+     "points": [
+      {
+       "id": "resilience-retries-backoff",
+       "priority": "p0",
+       "available": true
+      },
+      {
+       "id": "resilience-timeouts-deadlines",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "resilience-circuit-breakers",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "resilience-rate-limiting",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "resilience-backpressure-load-shedding",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "distributed",
+     "title": "Distributed systems",
+     "points": [
+      {
+       "id": "dist-cap-consistency-models",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "dist-distributed-transactions-saga",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "dist-consensus-leader-election",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "dist-distributed-locks",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API design",
+     "points": [
+      {
+       "id": "api-rest-design",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "api-pagination",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "api-idempotency-keys",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "api-versioning",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "concurrency",
+     "title": "Concurrency",
+     "points": [
+      {
+       "id": "conc-race-conditions-locks",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "conc-deadlocks",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "conc-thread-pools-async",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "networking",
+     "title": "Networking & the web",
+     "points": [
+      {
+       "id": "net-http-lifecycle",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "net-load-balancing",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "net-tcp-tls-basics",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "security",
+     "title": "Security",
+     "points": [
+      {
+       "id": "sec-authn-authz-sessions-jwt",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "sec-oauth-oidc",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "sec-common-vulnerabilities",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "observability",
+     "title": "Observability & debugging",
+     "points": [
+      {
+       "id": "obs-logs-metrics-traces",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "obs-debugging-production-incident",
+       "priority": "p0",
+       "available": false
+      }
+     ]
+    },
+    {
+     "id": "system-design",
+     "title": "System design (voice only)",
+     "points": [
+      {
+       "id": "sd-url-shortener",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "sd-rate-limiter",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "sd-notification-service",
+       "priority": "p0",
+       "available": false
+      },
+      {
+       "id": "sd-job-scheduler",
+       "priority": "p1",
+       "available": false
+      },
+      {
+       "id": "sd-news-feed",
+       "priority": "p1",
+       "available": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "points": [
+  {
+   "id": "db-transaction-isolation",
+   "track": "backend",
+   "title": "Transaction isolation levels",
+   "domain": "databases",
+   "levels": [
+    "junior",
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [],
+   "card": {
+    "summary": "Isolation levels decide which anomalies concurrent transactions can see; stronger levels prevent more anomalies but cost throughput or cause more aborts.",
+    "keyPoints": [
+     "The anomalies: dirty read, non-repeatable read, phantom read, lost update, write skew.",
+     "SQL standard levels: Read Uncommitted, Read Committed, Repeatable Read, Serializable. Real databases implement them differently.",
+     "PostgreSQL default is Read Committed. Its Repeatable Read is snapshot isolation: a concurrent update to the same row aborts with a serialization failure, so lost updates are prevented.",
+     "MySQL InnoDB default is Repeatable Read, but a plain SELECT reads a snapshot, so read-then-write can still lose an update unless you use SELECT ... FOR UPDATE.",
+     "Write skew (two transactions read overlapping data and update different rows) is only prevented by Serializable, or by explicit locking.",
+     "Higher isolation means more aborts or more blocking, so the application must be ready to retry."
+    ],
+    "example": "Two requests read balance = 100 and each subtract 30. Under Read Committed both write 70, so one withdrawal is lost. Fix with an atomic UPDATE ... SET balance = balance - 30, a row lock (SELECT ... FOR UPDATE), or a stronger level plus retry."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Names the correct anomaly for the scenario (e.g. lost update, write skew)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Explains what the chosen isolation level does and does not prevent",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Gives at least one concrete fix: atomic update, SELECT FOR UPDATE, optimistic version check, or a stronger isolation level",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Mentions that behaviour differs by database (e.g. PostgreSQL vs MySQL Repeatable Read)",
+     "weight": 1,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "States the trade-off: blocking/locks vs aborts and retries vs throughput",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Mentions the application must retry on serialization failures or deadlocks",
+     "weight": 2,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Saying Repeatable Read always prevents lost updates, regardless of database.",
+    "Picking Serializable for everything without mentioning the throughput and retry cost.",
+    "Confusing phantom reads with non-repeatable reads.",
+    "Fixing a lost update with a transaction alone, without a lock, atomic update or version check."
+   ],
+   "followUps": [
+    "What happens to the transaction that loses under Repeatable Read in PostgreSQL? What does your code do then?",
+    "How would optimistic locking with a version column solve this instead?",
+    "Give an example of write skew. Why doesn't Repeatable Read stop it?",
+    "When would you accept Read Committed in production?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Two transactions read and update the same account balance at the same time. Which isolation level would you pick, and why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "This is a lost update. Both transactions read the same balance, both write, and one write overwrites the other. Read Committed, the Postgres default, doesn't stop that. The simplest fix is not to read-then-write at all: do an atomic UPDATE that sets balance = balance - amount with a check that it stays non-negative. If I need the read, I'd lock the row with SELECT FOR UPDATE, or use Repeatable Read in Postgres, where the second writer gets a serialization error and I retry it. Worth noting that MySQL's Repeatable Read doesn't abort here, so there I'd rely on FOR UPDATE. Serializable also works but costs more throughput and more retries, so I'd only reach for it when the invariant spans several rows."
+    },
+    {
+     "id": "q2",
+     "prompt": "Explain the difference between a non-repeatable read and a phantom read, with an example.",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "A non-repeatable read is when I read the same row twice in one transaction and get different values, because another transaction updated and committed it in between. A phantom is about a set of rows: I run the same query twice, say all orders over 100 dollars, and the second time there's a new row, because someone inserted it. Repeatable Read in the SQL standard stops the first but may allow the second; in practice Postgres's snapshot-based Repeatable Read stops both."
+    },
+    {
+     "id": "q3",
+     "prompt": "Two doctors are on call. Each can go off call as long as at least one stays on. Both click 'go off call' at the same time. What can go wrong, and how do you prevent it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "This is write skew. Each transaction checks that two doctors are on call, sees two, and then updates its own row. They update different rows, so there's no write conflict, and snapshot isolation or Repeatable Read lets both commit. Now nobody is on call. To prevent it I'd use Serializable, which detects the dependency and aborts one, and then retry. Or I'd make the conflict explicit: lock all the on-call rows for that shift with SELECT FOR UPDATE before checking. The lock is simpler to reason about but blocks; Serializable scales better but needs retry handling."
+    }
+   ]
+  },
+  {
+   "id": "mq-idempotent-consumers",
+   "track": "backend",
+   "title": "Idempotent consumers",
+   "domain": "messaging",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "mq-delivery-semantics"
+   ],
+   "card": {
+    "summary": "Most brokers deliver at least once, so the consumer must make processing the same message twice have the same effect as processing it once.",
+    "keyPoints": [
+     "Duplicates are normal: a consumer can crash after doing the work but before acknowledging, and the broker redelivers.",
+     "Exactly-once end to end is built from at-least-once delivery plus deduplication or idempotent processing, not from the broker alone.",
+     "Deduplicate by a stable message ID: record it in a processed-messages table with a unique constraint, in the same database transaction as the side effect.",
+     "Or make the operation naturally idempotent: set a state or upsert instead of incrementing.",
+     "Kafka transactions give exactly-once only for read-process-write inside Kafka; external side effects (DB writes, emails, payments) still need idempotency.",
+     "Dedup records need a retention window at least as long as the redelivery window."
+    ],
+    "example": "A payment-captured event is redelivered. The consumer inserts the event ID into processed_events and credits the account in one transaction; the second attempt hits the unique constraint and is skipped."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Explains why duplicates happen (at-least-once delivery, crash before ack, retries)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Describes a concrete dedup mechanism keyed on a stable message or business ID",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Puts the dedup record and the side effect in the same transaction (or explains why atomicity matters)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Mentions naturally idempotent operations (upsert, set state) as an alternative",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Handles side effects outside the database (emails, third-party APIs) with idempotency keys or the outbox pattern",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Mentions dedup retention / cleanup or the cost of storing IDs",
+     "weight": 1,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Claiming the broker guarantees exactly-once, so the consumer doesn't need to care.",
+    "Checking 'already processed?' and then writing in a separate step, which races under concurrency.",
+    "Using a random ID generated at consume time instead of a stable ID from the producer.",
+    "Forgetting side effects outside the database, like sending an email twice."
+   ],
+   "followUps": [
+    "Your consumer writes to the database and then calls an external email API. How do you avoid sending the email twice?",
+    "Two instances of the consumer receive the same message at the same moment. What stops both from processing it?",
+    "How long do you keep processed IDs, and what happens after you delete them?",
+    "What does Kafka's exactly-once actually cover?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "Your order service consumes 'payment succeeded' events from a queue. Sometimes customers get charged correctly but their order is marked paid twice and loyalty points are added twice. What's going on, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "The queue delivers at least once, so the same event arrives twice, for example when the consumer crashes after writing but before acknowledging. Marking paid is fine to repeat, but adding points is an increment, so it doubles. I'd make the consumer idempotent. Each event carries a stable event ID from the producer. In the same database transaction as the order update and the points, I insert that ID into a processed-events table with a unique constraint. A duplicate fails the insert, the transaction rolls back, and I just acknowledge it. Where I can, I'd also make the write itself idempotent, like setting status to paid instead of toggling it. And I'd keep the processed IDs for longer than the broker's redelivery window, then clean them up."
+    },
+    {
+     "id": "q2",
+     "prompt": "What does 'exactly-once' processing really mean in a message-driven system?",
+     "difficulty": 2,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Over a network you can't guarantee a message is delivered exactly once; you get at-most-once or at-least-once. What people call exactly-once is really exactly-once effect: deliver at least once, and make processing idempotent so duplicates do nothing. Kafka transactions give you that within Kafka, for consume-transform-produce. As soon as you touch a database or an external API, you need your own dedup, like a processed-IDs table in the same transaction, or idempotency keys on the external call."
+    }
+   ]
+  },
+  {
+   "id": "resilience-retries-backoff",
+   "track": "backend",
+   "title": "Retries, backoff and jitter",
+   "domain": "resilience",
+   "levels": [
+    "mid",
+    "senior"
+   ],
+   "importance": 3,
+   "prerequisites": [
+    "resilience-timeouts-deadlines"
+   ],
+   "card": {
+    "summary": "Retries fix transient failures but can turn a slowdown into an outage, so they must be bounded, spaced out with jittered backoff, and only used on safe operations.",
+    "keyPoints": [
+     "Retry only transient errors (timeouts, 503, serialization failures), never validation errors or 4xx that won't change.",
+     "Only retry operations that are idempotent, or make them so with an idempotency key.",
+     "Exponential backoff spaces attempts out; jitter (randomising the delay) stops many clients retrying in lockstep.",
+     "Cap attempts and respect an overall deadline, so a request doesn't retry past the caller's timeout.",
+     "Retries multiply across layers: 3 retries at each of 3 layers is up to 27x load on the bottom service. Retry at one layer.",
+     "Under heavy load, use a retry budget or a circuit breaker so retries stop instead of piling on; honour Retry-After.",
+     "When retries run out, fail clearly: return an error the caller can act on, or move the message to a dead-letter queue."
+    ],
+    "example": "A payment call times out under load. The client retries with full jitter (random delay between 0 and min(cap, base * 2^attempt)), at most 3 times within a 2-second deadline, reusing the same idempotency key, then returns a 'try again later' error."
+   },
+   "rubric": [
+    {
+     "id": "r1",
+     "text": "Limits retries: max attempts and/or overall deadline",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r2",
+     "text": "Uses exponential backoff with jitter and explains why jitter matters",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r3",
+     "text": "Only retries transient errors and idempotent operations (or uses idempotency keys)",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "id": "r4",
+     "text": "Recognises retry amplification / retry storms under load",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r5",
+     "text": "Adds a load-protection mechanism: circuit breaker, retry budget, or honouring Retry-After",
+     "weight": 2,
+     "core": false
+    },
+    {
+     "id": "r6",
+     "text": "Says what happens when retries are exhausted (clear error to user, DLQ, alert)",
+     "weight": 2,
+     "core": false
+    }
+   ],
+   "commonMistakes": [
+    "Retrying immediately in a tight loop.",
+    "Retrying non-idempotent writes without an idempotency key, causing double charges.",
+    "Retrying at every layer of the call chain.",
+    "No end state: retrying forever or silently dropping the request."
+   ],
+   "followUps": [
+    "What happens if the retry also fails under heavy load?",
+    "Why add jitter? What happens without it?",
+    "Which errors would you not retry?",
+    "Your service calls another service that calls a database. Where should the retries live?"
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "prompt": "A downstream service sometimes times out. How would you design retries for calls to it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "First I'd check the call is safe to retry: a read, or a write that carries an idempotency key so the server can dedupe. I'd only retry on transient errors like timeouts and 503s. Then exponential backoff with jitter, say a random delay up to 100, 200, 400 milliseconds, so clients don't all retry at the same instant. At most three attempts, and never past the overall deadline the caller gave me. If the downstream is really down, retries just add load, so I'd put a circuit breaker or a retry budget in front, and honour Retry-After if they send it. When retries run out I return a clear error, or for async work I send the message to a dead-letter queue and alert."
+    },
+    {
+     "id": "q2",
+     "prompt": "During an incident, a database slows down and the whole system falls over even though the database never fully fails. Retries are suspected. Explain how that happens.",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "This is a retry storm. The database slows, requests time out, and every client retries. If the API gateway, the service and the data layer each retry three times, one user request can become up to 27 database calls, exactly when the database has the least capacity. Without jitter the retries also arrive in synchronised waves, so it never gets a quiet moment to recover. The fix is to retry in one layer only, use capped exponential backoff with jitter, and add a retry budget, for example retries can be at most 10 percent of requests, plus a circuit breaker that fails fast once error rates spike. Load shedding at the database side helps too."
+    }
+   ]
+  }
+ ]
+}

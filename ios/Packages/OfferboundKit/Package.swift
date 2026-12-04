@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "OfferboundCore", targets: ["OfferboundCore"]),
     ],
     targets: [
-        .target(name: "OfferboundCore"),
+        .target(name: "OfferboundCore", resources: [.copy("Resources/content.json")]),
         .testTarget(name: "OfferboundCoreTests", dependencies: ["OfferboundCore"]),
     ]
 )
