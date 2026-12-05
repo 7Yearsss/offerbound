@@ -67,6 +67,20 @@ questions:
       affinity, like a local cache, consistent hashing on a key spreads it more evenly than
       session cookies.
 
+  - id: q3
+    prompt: "During a deploy, users see a burst of 502 errors from the load balancer. Why, and how do you make deploys seamless?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      The balancer is still sending requests to instances that are shutting down, or to new ones that
+      aren't ready yet. Each instance needs a real readiness endpoint, and the balancer should only
+      send traffic to healthy instances and take unhealthy ones out of rotation.
+      On shutdown we use connection draining: take the instance out of the pool first, let in-flight
+      requests finish for some seconds, then stop the process. Roll instances a few at a time so
+      capacity stays up. It also helps if servers are stateless with sessions in Redis, so a user who
+      lands on a different server stays logged in.
+
 sources:
   - "NGINX: HTTP load balancing — https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/"
   - "AWS: Elastic Load Balancing features — https://aws.amazon.com/elasticloadbalancing/features/"

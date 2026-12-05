@@ -67,6 +67,20 @@ questions:
       admin in the same organisation. I'd enforce it in one place, in the data access layer or a
       policy check, return 404 or 403 when it fails, and add tests that try other users' IDs.
 
+  - id: q3
+    prompt: "A user's laptop is stolen. With JWT auth, how do you log them out everywhere right now?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3]
+    reference_answer: >
+      That's the weak spot of a stateless JWT: the server can't revoke it, it stays valid until it
+      expires. So keep access tokens short-lived, five to fifteen minutes, and pair them with a refresh
+      token stored server-side.
+      To log out everywhere, revoke all of the user's refresh tokens, so no new access token can be
+      issued. For the minutes left on existing access tokens, either accept the gap or check a token
+      version or denylist on each request, which brings back a lookup like a session. Changing the
+      password should do the same.
+
 sources:
   - "OWASP Session Management Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
   - "OWASP Password Storage Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"

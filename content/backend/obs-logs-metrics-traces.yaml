@@ -64,6 +64,19 @@ questions:
       which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs
       usually explain why.
 
+  - id: q3
+    prompt: "A request passes through five services and one call in the chain is slow. How do you find which one?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3]
+    reference_answer: >
+      Metrics tell me that latency went up, but not where. Distributed tracing shows where: each
+      service creates a span, and a trace id is passed along in headers so every span of the request
+      joins one trace. The waterfall view shows which span takes the time.
+      The same trace id goes into structured logs as a correlation field, so from the slow span I can
+      jump to that service's logs and see why. OpenTelemetry instruments most frameworks for this.
+      I'd sample traces, keep all the slow and failed ones, to control cost.
+
 sources:
   - "Google SRE book, chapter 6: Monitoring Distributed Systems — https://sre.google/sre-book/monitoring-distributed-systems/"
   - "OpenTelemetry: Observability primer — https://opentelemetry.io/docs/concepts/observability-primer/"

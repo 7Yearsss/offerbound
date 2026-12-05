@@ -14352,6 +14352,18 @@
       "r1"
      ],
      "referenceAnswer": "Sticky sessions pin each user to the server they first hit, so the load follows users, not requests. If a few heavy users or a big customer's traffic landed on one server, it stays there, and new servers added later get almost nothing. Health checks also don't help, because the hot server is still healthy. The real fix is to make servers stateless: move session data into a shared store like Redis or put it in a signed token, then turn stickiness off and use least connections or round robin. If something really needs affinity, like a local cache, consistent hashing on a key spreads it more evenly than session cookies."
+    },
+    {
+     "id": "q3",
+     "prompt": "During a deploy, users see a burst of 502 errors from the load balancer. Why, and how do you make deploys seamless?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The balancer is still sending requests to instances that are shutting down, or to new ones that aren't ready yet. Each instance needs a real readiness endpoint, and the balancer should only send traffic to healthy instances and take unhealthy ones out of rotation. On shutdown we use connection draining: take the instance out of the pool first, let in-flight requests finish for some seconds, then stop the process. Roll instances a few at a time so capacity stays up. It also helps if servers are stateless with sessions in Redis, so a user who lands on a different server stays logged in."
     }
    ]
   },
@@ -14618,6 +14630,17 @@
       "r2"
      ],
      "referenceAnswer": "No deploy doesn't mean nothing changed, so I'd look for slow-moving changes: data growth, traffic growth, a dependency getting slower, or resources leaking. On the dashboards I'd check whether latency correlates with traffic or just with time. Growing data often means a query that was fine on a small table now scans a large one, so I'd look at slow query logs and query plans. Steady growth with restarts fixing it points to a memory or connection leak, so I'd check heap, GC pauses and pool usage. Traces of slow requests show which span grew. Then I'd test the hypothesis, for example by adding the missing index in staging with production-size data."
+    },
+    {
+     "id": "q3",
+     "prompt": "The incident is over. What goes into a good postmortem?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "A postmortem is blameless: it looks at how the system and process let the mistake happen, not who made it, otherwise people stop being honest. It has a summary of user impact and duration, a timeline of detection, communication and mitigation, and the root cause with contributing factors. Then action items to prevent it or catch it sooner, each with an owner and a date, like a missing alert, a safer deploy check or a runbook. Then we share it with stakeholders and actually track the actions."
     }
    ]
   },
@@ -14755,6 +14778,17 @@
       "r1"
      ],
      "referenceAnswer": "The average hides the tail. If most requests take 50 ms and a few percent take two seconds, the average still looks fine, but those slow requests are what people notice, and a page making many calls almost always hits one. I'd look at p95 and p99 latency, and split by endpoint and region. Then pick some slow requests and look at their traces to see which span is slow: a database query, a downstream call, a lock. Logs for those trace IDs usually explain why."
+    },
+    {
+     "id": "q3",
+     "prompt": "A request passes through five services and one call in the chain is slow. How do you find which one?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "Metrics tell me that latency went up, but not where. Distributed tracing shows where: each service creates a span, and a trace id is passed along in headers so every span of the request joins one trace. The waterfall view shows which span takes the time. The same trace id goes into structured logs as a correlation field, so from the slow span I can jump to that service's logs and see why. OpenTelemetry instruments most frameworks for this. I'd sample traces, keep all the slow and failed ones, to control cost."
     }
    ]
   },
@@ -18783,6 +18817,17 @@
       "r1"
      ],
      "referenceAnswer": "The classic bug is checking that the user is authenticated but not that this invoice belongs to them. Then anyone logged in can change the ID in the URL and edit someone else's invoice, an insecure direct object reference. Authentication says who you are; authorization has to check, on every request, that this user may act on this specific resource: the invoice's owner or account matches, or their role allows it, for example an admin in the same organisation. I'd enforce it in one place, in the data access layer or a policy check, return 404 or 403 when it fails, and add tests that try other users' IDs."
+    },
+    {
+     "id": "q3",
+     "prompt": "A user's laptop is stolen. With JWT auth, how do you log them out everywhere right now?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "That's the weak spot of a stateless JWT: the server can't revoke it, it stays valid until it expires. So keep access tokens short-lived, five to fifteen minutes, and pair them with a refresh token stored server-side. To log out everywhere, revoke all of the user's refresh tokens, so no new access token can be issued. For the minutes left on existing access tokens, either accept the gap or check a token version or denylist on each request, which brings back a lookup like a session. Changing the password should do the same."
     }
    ]
   },

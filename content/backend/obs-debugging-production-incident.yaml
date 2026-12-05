@@ -65,6 +65,19 @@ questions:
       which span grew. Then I'd test the hypothesis, for example by adding the missing index in
       staging with production-size data.
 
+  - id: q3
+    prompt: "The incident is over. What goes into a good postmortem?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r4, r5]
+    reference_answer: >
+      A postmortem is blameless: it looks at how the system and process let the mistake happen, not
+      who made it, otherwise people stop being honest.
+      It has a summary of user impact and duration, a timeline of detection, communication and
+      mitigation, and the root cause with contributing factors. Then action items to prevent it or
+      catch it sooner, each with an owner and a date, like a missing alert, a safer deploy check or a
+      runbook. Then we share it with stakeholders and actually track the actions.
+
 sources:
   - "Google SRE book, chapter 14: Managing Incidents — https://sre.google/sre-book/managing-incidents/"
   - "Google SRE book, chapter 15: Postmortem Culture — https://sre.google/sre-book/postmortem-culture/"
