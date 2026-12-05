@@ -167,6 +167,11 @@ final class ScreenshotTests: XCTestCase {
 
     private func tab(_ name: String, _ app: XCUIApplication) {
         let button = app.tabBars.buttons[name]
+        // A scrolled page shrinks the tab bar to one button (iOS 26); scrolling back up restores it.
+        for _ in 0..<3 where !(button.exists && button.isHittable) {
+            app.swipeDown()
+            settle(0.5)
+        }
         if button.waitForExistence(timeout: 3) {
             button.tap()
         } else {
