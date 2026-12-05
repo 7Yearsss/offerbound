@@ -161,3 +161,11 @@ async def test_a_stream_fails_over_before_any_text():
         httpx.Response(200, content=sse_chunks("ok"), headers={"content-type": "text/event-stream"}),
     )
     assert [p async for p in gateway(Calls(), server).stream(request())] == ["ok"]
+
+
+def test_long_generations_get_a_longer_timeout() -> None:
+    gateway = Gateway(Settings(ai_gateway_url="http://gateway", ai_gateway_key="k", ai_request_timeout=30))
+    short = ChatRequest(Tier.FAST, "p", None, (Message.user("hi"),), max_tokens=800)
+    long = ChatRequest(Tier.STRONG, "p", None, (Message.user("hi"),), max_tokens=4000)
+    assert gateway._timeout_for(short).read == 30
+    assert gateway._timeout_for(long).read == 80

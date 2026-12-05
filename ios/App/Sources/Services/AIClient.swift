@@ -107,7 +107,8 @@ actor AIClient {
     private func send<T: Decodable>(_ make: () async throws -> URLRequest) async throws -> T {
         for attempt in 0..<2 {
             var request = try await make()
-            request.timeoutInterval = 60
+            // Writing a set of personal questions can take the server over a minute when a model fails over.
+            request.timeoutInterval = 150
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if (200..<300).contains(status) || status == 503, let value = try? JSONDecoder().decode(T.self, from: data) {

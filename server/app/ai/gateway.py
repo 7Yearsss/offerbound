@@ -110,6 +110,8 @@ class Gateway:
         """`transport` replaces the HTTP transport (tests pass a mock one)."""
         self._models = {Tier.FAST: list(settings.ai_models_fast), Tier.STRONG: list(settings.ai_models_strong)}
         self._recorder = recorder or DbUsageRecorder()
+        self._timeout = settings.ai_request_timeout
+        self._connect_timeout = settings.ai_connect_timeout
         self._client: AsyncOpenAI | None = None
         if settings.ai_gateway_url and settings.ai_gateway_key:
             self._client = AsyncOpenAI(
@@ -129,12 +131,18 @@ class Gateway:
             raise AiError(AiErrorKind.DISABLED, f"AI is not configured for tier {request.tier}")
         return models
 
+    def _timeout_for(self, request: ChatRequest) -> openai.Timeout:
+        """Long generations (a set of personal questions is a few thousand tokens) need longer than a grade does;
+        budget about 50 output tokens a second, never less than the configured timeout."""
+        return openai.Timeout(max(self._timeout, request.max_tokens / 50), connect=self._connect_timeout)
+
     def _payload(self, request: ChatRequest, model: str) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": model,
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
+            "timeout": self._timeout_for(request),
         }
         if request.json_schema is not None:
             payload["response_format"] = {
