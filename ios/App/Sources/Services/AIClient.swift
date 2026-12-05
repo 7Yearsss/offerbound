@@ -67,6 +67,56 @@ actor AIClient {
         return request
     }
 
+    // MARK: Materials
+
+    func materials() async throws -> MaterialsState {
+        try await send { try await self.authorized(path: "api/v1/profile") }
+    }
+
+    func addDocument(kind: MaterialsState.Kind, title: String, text: String) async throws -> MaterialsState {
+        let body = try JSONEncoder().encode(["kind": kind.rawValue, "title": title, "text": text])
+        var state: MaterialsState = try await send { try await self.signedPost("api/v1/profile/documents", body: body) }
+        state.documents.sort { $0.createdAt < $1.createdAt }
+        return state
+    }
+
+    func deleteDocument(id: String) async throws -> MaterialsState {
+        try await send {
+            var request = try await self.signedPost("api/v1/profile/documents/\(id)", body: Data())
+            request.httpMethod = "DELETE"
+            request.httpBody = nil
+            return request
+        }
+    }
+
+    func forgetMaterials() async throws {
+        var request = try await authorized(path: "api/v1/profile")
+        request.httpMethod = "DELETE"
+        let (_, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 204 else { throw Failure.server(status) }
+    }
+
+    /// Sends a request, retrying once with a new token if the server has forgotten this device. A 503 that still
+    /// carries the state (the document was saved, the profile couldn't be rebuilt) counts as an answer.
+    private func send<T: Decodable>(_ make: () async throws -> URLRequest) async throws -> T {
+        for attempt in 0..<2 {
+            var request = try await make()
+            request.timeoutInterval = 60
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if (200..<300).contains(status) || status == 503, let value = try? JSONDecoder().decode(T.self, from: data) {
+                return value
+            }
+            if status == 401 && attempt == 0 {
+                Keychain.delete(Keys.token)
+                continue
+            }
+            throw Self.failure(status: status, body: data)
+        }
+        throw Failure.unauthorized
+    }
+
     // MARK: Interviewer
 
     /// The interviewer's follow-up after an answer, or nil to move on. Throws when the AI can't decide, so the

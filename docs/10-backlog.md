@@ -52,7 +52,7 @@
 - [ ] D3 实时面试 WebSocket：流式 STT、轮次判断、Speaker 流式 TTS、打断
 - [ ] D4 面试官大脑：Planner / Listener / Conductor / Speaker
 - [ ] D5 报告与 Coach：分阶段推送
-- [ ] D6 个人资料库：简历 / JD / 项目文档上传 → 档案 → 个性化出题与路线（见 docs/13）
+- [ ] D6 个人资料库（P1 服务端档案、P3 App 资料页已完成）：简历 / JD / 项目文档上传 → 档案 → 个性化出题与路线（见 docs/13）
 - [ ] D7 评测：校准集、模拟候选人、CI 回归
 - [ ] D8 iOS 接入后端（登录、同步、实时面试）— 已完成：设备注册（App Attest）+ 单题 AI 点评流式接入
 

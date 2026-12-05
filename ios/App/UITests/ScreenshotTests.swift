@@ -138,6 +138,19 @@ final class ScreenshotTests: XCTestCase {
         settle()
         snap("29-ai-tips", app)
         XCTAssertEqual(app.state, .runningForeground)
+
+        dismissCover(app)
+        tab("Today", app)
+        guard app.buttons["Account"].waitForExistence(timeout: 3) else { return }
+        app.buttons["Account"].tap()
+        let materials = app.buttons["materials"]
+        guard materials.waitForExistence(timeout: 3) else { return }
+        materials.tap()
+        settle(1.5)
+        snap("30-materials", app)
+        app.swipeUp()
+        settle()
+        snap("31-materials-more", app)
     }
 
     /// Start answering asks for speech and microphone access; the answers arrive on background queues.

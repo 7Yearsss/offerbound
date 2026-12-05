@@ -21,6 +21,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if AIGrading.available {
+                    Section {
+                        NavigationLink {
+                            MaterialsView()
+                        } label: {
+                            Label("Materials", systemImage: "person.text.rectangle")
+                        }
+                        .accessibilityIdentifier("materials")
+                    }
+                }
                 if let profile = draft { interview(profile) }
                 practice
                 reminderSection
