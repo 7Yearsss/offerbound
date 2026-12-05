@@ -83,11 +83,12 @@ public enum MockInterview {
         let dives = personal.filter { $0.kind == .deepDive }
         guard !dives.isEmpty else { return slots }
         var rng = SplitMix64(seed: seed ^ 0x9E37_79B9)
-        let wanted: Int = wanted ?? switch length {
+        let byLength: Int = switch length {
         case .short: 1
         case .standard: 2
         case .long: 3
         }
+        let wanted = wanted ?? byLength
         let hasOpener = slots.first?.point.id == "beh-tell-me-about-yourself"
         let count = min(dives.count, wanted, length.questionCount - (hasOpener ? 1 : 0))
         let point = ContentBundle.Point.personal(personal)
@@ -124,7 +125,7 @@ public enum MockInterview {
         }
 
         func weight(_ p: ContentBundle.Point) -> Double {
-            let focus = planner.focus(p.domain)
+            let domainFocus = planner.focus(p.domain)
             let state: Double = switch (states[p.id] ?? .new, focus == .weakSpots) {
             case (.weak, false): 1.6
             case (.new, false): 1.2
@@ -135,7 +136,7 @@ public enum MockInterview {
             case (.familiar, true): 1.5
             case (.solid, true): 0.1
             }
-            return max(focus, 1) * state * Double(p.importance)
+            return max(domainFocus, 1) * state * Double(p.importance)
         }
 
         // Real interviews open with "tell me about yourself"; so do the full-round focuses, when the bank has it.
