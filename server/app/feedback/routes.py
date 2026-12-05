@@ -1,11 +1,13 @@
 """POST /api/v1/feedback: grades one answer and streams the result as server-sent events, so the app can turn its
 offline checklist into AI grades item by item (docs/12-ai-integration.md §2.1).
 
-Events, in order: one `item` per rubric item, then `overall`, then `done`. If grading fails, an `error` event with a
-`code` ends the stream and the app keeps its offline result. Before streaming: 404 `unknown_question`, 503
-`ai_disabled` when no model is configured.
+Events, in order: one `item` per rubric item, then `overall`; then the Coach: `rewrite` text deltas, `tips`; then
+`done`. If grading fails, an `error` event with a `code` ends the stream and the app keeps its offline result. If only
+the Coach fails, `coach_error` with a `code` replaces its events and the grades stand. Before streaming: 404
+`unknown_question`, 503 `ai_disabled` when no model is configured.
 """
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -18,7 +20,8 @@ from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from app.ai import AiError, ChatModel
 from app.catalog import questions
-from app.feedback.judge import Judge
+from app.feedback.coach import Coach, Tip
+from app.feedback.judge import TOO_SHORT, Judge
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/feedback", tags=["feedback"])
@@ -60,6 +63,22 @@ async def feedback(body: FeedbackRequest, chat: Annotated[ChatModel, Depends(cha
         for item in verdict.items:
             yield _event("item", item.to_json())
         yield _event("overall", {"overall": verdict.overall, "samples": verdict.samples})
+
+        if not all(i.reason == TOO_SHORT for i in verdict.items):
+            coach = Coach(chat)
+            tips: asyncio.Task[list[Tip]] = asyncio.create_task(coach.tips(spec, body.answer, verdict.items))
+            try:
+                async for delta in coach.rewrite(spec, body.answer, verdict.items):
+                    yield _event("rewrite", {"delta": delta})
+                yield _event("tips", {"tips": [t.to_json() for t in await tips]})
+            except AiError as error:
+                tips.cancel()
+                log.warning("Coach for %s/%s failed: %s", body.point_id, body.question_id, error)
+                yield _event("coach_error", {"code": error.kind.value})
+            except Exception:
+                tips.cancel()
+                log.exception("Coach for %s/%s crashed", body.point_id, body.question_id)
+                yield _event("coach_error", {"code": "internal"})
         yield _event("done", {})
 
     return EventSourceResponse(events(), ping=15)

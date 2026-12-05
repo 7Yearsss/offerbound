@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 
 from app import db
-from app.ai import Gateway
+from app.ai import AiError, AiErrorKind, Gateway
 from app.catalog import importer
 from app.main import create_app
 from app.settings import Settings
@@ -68,9 +68,11 @@ async def test_feedback_streams_graded_items(config: Settings):
         ids = question["rubric"]
         answer = question["referenceAnswer"]
         quote = " ".join(answer.split()[:6])
-        model.texts.append(
-            json.dumps({"items": [{"id": i, "reason": "covered", "evidence": quote, "score": 2} for i in ids]})
-        )
+        judged = json.dumps({"items": [{"id": i, "reason": "covered", "evidence": quote, "score": 2} for i in ids]})
+        model.by_prompt["feedback/judge"] = [judged]
+        model.by_prompt["feedback/coach-rewrite"] = ["A sharper answer"]
+        tips = [{"rubricId": None, "title": f"Tip {n}", "detail": "Do it."} for n in range(3)]
+        model.by_prompt["feedback/coach-tips"] = [json.dumps({"tips": tips})]
 
         response = await client.post(
             "/api/v1/feedback", json={"pointId": point_id, "questionId": question["id"], "answer": answer}
@@ -78,14 +80,24 @@ async def test_feedback_streams_graded_items(config: Settings):
         assert response.status_code == 200
         events = sse(response.text)
         names = [e[0] for e in events]
-        assert names == ["item"] * len(ids) + ["overall", "done"]
+        assert names == ["item"] * len(ids) + ["overall"] + ["rewrite"] * 3 + ["tips", "done"]
+        assert "".join(e[1]["delta"] for e in events if e[0] == "rewrite").strip() == "A sharper answer"
+        assert [t["title"] for t in events[-2][1]["tips"]] == ["Tip 0", "Tip 1", "Tip 2"]
         assert all(e[1]["score"] == 2 and not e[1]["evidenceRejected"] for e in events if e[0] == "item")
-        assert events[-2][1] == {"overall": 5.0, "samples": 1}
+        assert events[len(ids)][1] == {"overall": 5.0, "samples": 1}
 
         missing = await client.post(
             "/api/v1/feedback", json={"pointId": point_id, "questionId": "q99", "answer": answer}
         )
         assert missing.status_code == 404 and missing.json() == {"code": "unknown_question"}
+        # A Coach failure keeps the grades.
+        model.by_prompt["feedback/judge"] = [judged]
+        model.by_prompt["feedback/coach-rewrite"] = [AiError(AiErrorKind.UNAVAILABLE, "down")]
+        model.by_prompt["feedback/coach-tips"] = [json.dumps({"tips": tips})]
+        body = {"pointId": point_id, "questionId": question["id"], "answer": answer}
+        degraded = sse((await client.post("/api/v1/feedback", json=body)).text)
+        assert [e[0] for e in degraded][-2:] == ["coach_error", "done"]
+        assert degraded[-2][1] == {"code": "unavailable"}
         holder["ok"] = True
     assert holder
 
