@@ -2,6 +2,7 @@
 Features take the rubric from here, never from the client."""
 
 import json
+import uuid
 from dataclasses import dataclass, field
 
 from sqlalchemy import text
@@ -31,7 +32,10 @@ class GradingSpec:
     follow_ups: tuple[str, ...] = ()
 
 
-async def grading_spec(point_id: str, question_id: str) -> GradingSpec | None:
+async def grading_spec(point_id: str, question_id: str, device_id: uuid.UUID | None = None) -> GradingSpec | None:
+    """A catalog question, or one written for `device_id` when `point_id` is `PERSONAL_POINT`."""
+    if point_id == PERSONAL_POINT:
+        return await _personal_spec(device_id, question_id) if device_id else None
     async with db.connect() as conn:
         row = (
             (
@@ -94,3 +98,97 @@ def spec_from(
         rubric=used,
         follow_ups=tuple(follow_ups or ()),
     )
+
+
+# Questions written for one candidate (docs/13-personalization.md, P2). They're graded like catalog questions, under
+# this point id, and only for the device they were written for.
+PERSONAL_POINT = "personal"
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalQuestion:
+    id: str
+    kind: str
+    project: str | None
+    prompt: str
+    reference_answer: str
+    rubric: tuple[RubricItem, ...]
+
+    def to_json(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "kind": self.kind,
+            "project": self.project,
+            "prompt": self.prompt,
+            "referenceAnswer": self.reference_answer,
+            "rubric": [{"id": r.id, "text": r.text, "weight": r.weight, "core": r.core} for r in self.rubric],
+        }
+
+    def spec(self) -> GradingSpec:
+        return GradingSpec(
+            point_id=PERSONAL_POINT,
+            point_title=self.project or "Your experience",
+            question_id=self.id,
+            prompt=self.prompt,
+            reference_answer=self.reference_answer,
+            behavioral=self.kind == "behavioral",
+            rubric=self.rubric,
+        )
+
+
+def _personal(row) -> PersonalQuestion:
+    rubric = tuple(
+        RubricItem(id=str(i["id"]), text=str(i["text"]), weight=int(i.get("weight", 1)), core=bool(i.get("core")))
+        for i in _json(row.rubric)
+    )
+    return PersonalQuestion(row.id, row.kind, row.project, row.prompt, row.reference_answer, rubric)
+
+
+async def personal_questions(device_id: uuid.UUID) -> list[PersonalQuestion]:
+    async with db.connect() as conn:
+        rows = (
+            await conn.execute(
+                text("""
+            select id, kind, project, prompt, reference_answer, rubric from personal_question
+            where device_id = :d order by position"""),
+                {"d": device_id},
+            )
+        ).all()
+    return [_personal(r) for r in rows]
+
+
+async def replace_personal_questions(device_id: uuid.UUID, items: list[PersonalQuestion]) -> None:
+    async with db.transaction() as conn:
+        await conn.execute(text("delete from personal_question where device_id = :d"), {"d": device_id})
+        if items:
+            await conn.execute(
+                text("""
+                insert into personal_question (device_id, id, position, kind, project, prompt, reference_answer, rubric)
+                values (:d, :id, :position, :kind, :project, :prompt, :reference, cast(:rubric as jsonb))"""),
+                [
+                    {
+                        "d": device_id,
+                        "id": q.id,
+                        "position": n,
+                        "kind": q.kind,
+                        "project": q.project,
+                        "prompt": q.prompt,
+                        "reference": q.reference_answer,
+                        "rubric": json.dumps(q.to_json()["rubric"], ensure_ascii=False),
+                    }
+                    for n, q in enumerate(items)
+                ],
+            )
+
+
+async def _personal_spec(device_id: uuid.UUID, question_id: str) -> GradingSpec | None:
+    async with db.connect() as conn:
+        row = (
+            await conn.execute(
+                text("""
+            select id, kind, project, prompt, reference_answer, rubric from personal_question
+            where device_id = :d and id = :id"""),
+                {"d": device_id, "id": question_id},
+            )
+        ).first()
+    return _personal(row).spec() if row else None

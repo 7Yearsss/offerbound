@@ -18,6 +18,8 @@ when its checksum is unchanged.
 - `GET /api/v1/me`: the device and today's AI quota
 - `GET/DELETE /api/v1/profile`, `POST /api/v1/profile/documents`, `DELETE /api/v1/profile/documents/{id}`: the
   candidate's documents (text extracted on the phone) and the profile drawn from them
+- `POST /api/v1/profile/questions`: deep-dive and behavioral questions about the candidate's own work, each with
+  a rubric; graded through feedback and mock with `pointId: "personal"`
 - `POST /api/v1/mock/follow-up`: the AI interviewer's follow-up after an answer, or null to move on
 - `POST /api/v1/feedback` (bearer token + `X-App-Assertion` over the body): grades one answer, streamed as server-sent events (`item`… `overall`, `done`, or `error`)
 - `GET /health`

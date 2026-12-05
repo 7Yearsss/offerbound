@@ -4,6 +4,7 @@ import pytest
 
 from app.main import create_app
 from app.profile.extract import Profile, document_block, extract
+from app.profile.questions import write_questions
 from app.settings import Settings
 from tests.conftest import client_for
 from tests.fakes import ScriptedModel
@@ -46,7 +47,7 @@ def test_profile_round_trips_with_camel_case():
 async def test_documents_build_and_forget_the_profile(config: Settings):
     model = ScriptedModel()
     async for client in client_for(create_app(config, model)):
-        assert (await client.get("/api/v1/profile")).json() == {"documents": [], "profile": None}
+        assert (await client.get("/api/v1/profile")).json() == {"documents": [], "profile": None, "questions": []}
 
         model.by_prompt["profile/extract"] = [json.dumps(PROFILE)]
         added = await client.post(
@@ -62,10 +63,92 @@ async def test_documents_build_and_forget_the_profile(config: Settings):
 
         document_id = state["documents"][0]["id"]
         emptied = await client.delete(f"/api/v1/profile/documents/{document_id}")
-        assert emptied.json() == {"documents": [], "profile": None}
+        assert emptied.json() == {"documents": [], "profile": None, "questions": []}
         assert (await client.delete(f"/api/v1/profile/documents/{document_id}")).status_code == 404
 
         model.by_prompt["profile/extract"] = [json.dumps(PROFILE)]
         await client.post("/api/v1/profile/documents", json={"kind": "notes", "title": "Notes", "text": RESUME})
         assert (await client.delete("/api/v1/profile")).status_code == 204
-        assert (await client.get("/api/v1/profile")).json() == {"documents": [], "profile": None}
+        assert (await client.get("/api/v1/profile")).json() == {"documents": [], "profile": None, "questions": []}
+
+
+QUESTIONS = {
+    "questions": [
+        {
+            "kind": "deep_dive",
+            "project": "Ledger rewrite",
+            "prompt": "Why event sourcing for the ledger rather than a classic double-entry table?",
+            "referenceAnswer": "A strong answer names the audit and replay needs, and the cost it accepted.",
+            "rubric": [
+                {"text": "Names the problem the old design had", "weight": 2, "core": False},
+                {"text": "Weighs an alternative", "weight": 1, "core": False},
+            ],
+        },
+        {
+            "kind": "behavioral",
+            "project": "  ",
+            "prompt": "Tell me about a call you got wrong.",
+            "referenceAnswer": "A strong answer owns the mistake and says what changed after.",
+            "rubric": [
+                {"text": "Owns the mistake", "weight": 3, "core": True},
+                {"text": "Says what changed", "weight": 2, "core": False},
+            ],
+        },
+        {
+            "kind": "deep_dive",
+            "project": "Ledger rewrite",
+            "prompt": "How did you measure the 80% cut in reconciliation time?",
+            "referenceAnswer": "A strong answer gives the baseline, the method and the caveats.",
+            "rubric": [
+                {"text": "Gives a baseline", "weight": 2, "core": True},
+                {"text": "Explains the method", "weight": 2, "core": False},
+            ],
+        },
+    ]
+}
+
+
+async def test_written_questions_get_ids_and_a_core_item():
+    model = ScriptedModel(by_prompt={"profile/questions": [json.dumps(QUESTIONS)]})
+    written = await write_questions(model, PROFILE)
+    assert len(written) == 3 and all(q.id.startswith("pq-") for q in written)
+    first = written[0]
+    assert [r.id for r in first.rubric] == ["r1", "r2"] and first.rubric[0].core
+    assert written[1].project is None and written[1].spec().behavioral
+    assert first.spec().point_id == "personal"
+    request = model.requests[0]
+    assert request.tier == "strong" and "Senior backend engineer" in request.messages[0].content
+
+
+@pytest.mark.integration
+async def test_personal_questions_are_graded_for_their_device_only(config: Settings):
+    model = ScriptedModel()
+    app = create_app(config, model)
+    async for client in client_for(app):
+        assert (await client.post("/api/v1/profile/questions")).json() == {"code": "no_profile"}
+        model.by_prompt["profile/extract"] = [json.dumps(PROFILE)]
+        await client.post("/api/v1/profile/documents", json={"kind": "resume", "title": "Resume", "text": RESUME})
+
+        model.by_prompt["profile/questions"] = [json.dumps(QUESTIONS)]
+        state = (await client.post("/api/v1/profile/questions")).json()
+        assert [q["kind"] for q in state["questions"]] == ["deep_dive", "behavioral", "deep_dive"]
+        question = state["questions"][0]
+        assert question["rubric"][0] == {
+            "id": "r1",
+            "text": "Names the problem the old design had",
+            "weight": 2,
+            "core": True,
+        }
+        assert (await client.get("/api/v1/profile")).json()["questions"] == state["questions"]
+
+        model.by_prompt["mock/follow-up"] = [json.dumps({"followUp": "Why not CDC?", "targets": "r2"})]
+        turn = await client.post(
+            "/api/v1/mock/follow-up", json={"pointId": "personal", "questionId": question["id"], "answer": "Audit."}
+        )
+        assert turn.json() == {"followUp": "Why not CDC?", "targets": "r2"}
+
+    async for other in client_for(app):
+        missing = await other.post(
+            "/api/v1/mock/follow-up", json={"pointId": "personal", "questionId": question["id"], "answer": "Audit."}
+        )
+        assert missing.status_code == 404

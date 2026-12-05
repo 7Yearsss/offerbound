@@ -51,7 +51,7 @@ async def feedback(
     chat: Annotated[ChatModel, Depends(chat_model)],
     caller: Annotated[Caller, Depends(attested_device)],
 ):
-    spec = await questions.grading_spec(body.point_id, body.question_id)
+    spec = await questions.grading_spec(body.point_id, body.question_id, caller.device.id)
     if spec is None:
         return JSONResponse({"code": "unknown_question"}, status_code=404)
     if not chat.available():

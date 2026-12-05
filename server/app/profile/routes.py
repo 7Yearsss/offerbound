@@ -3,6 +3,9 @@
 GET    /api/v1/profile                      {documents: [...], profile: {...} | null}
 POST   /api/v1/profile/documents            {kind, title, text} -> 201, same shape, profile rebuilt
 DELETE /api/v1/profile/documents/{id}       same shape, profile rebuilt from what's left
+POST   /api/v1/profile/questions            same shape, with questions written for this profile (P2); counts as one
+                                            AI feedback against the daily quota (429 `quota_exhausted`), 409
+                                            `no_profile` before there is one
 DELETE /api/v1/profile                      204, everything gone
 Text is extracted on the phone; the server never sees the files. 503 `ai_unavailable` leaves the document saved
 and the previous profile in place.
@@ -16,10 +19,13 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.account.auth import Caller, attested_device, current_device
+from app.account import store as accounts
+from app.account.auth import Caller, attested_device, config_of, current_device
 from app.ai import AiError, ChatModel
+from app.catalog import questions
 from app.profile import store
 from app.profile.extract import extract
+from app.profile.questions import write_questions
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/profile", tags=["profile"])
@@ -41,6 +47,7 @@ async def _state(device_id: uuid.UUID) -> dict[str, object]:
     return {
         "documents": [d.summary() for d in await store.documents(device_id)],
         "profile": await store.profile(device_id),
+        "questions": [q.to_json() for q in await questions.personal_questions(device_id)],
     }
 
 
@@ -48,6 +55,7 @@ async def _rebuild(chat: ChatModel, device_id: uuid.UUID) -> JSONResponse | None
     documents = await store.documents(device_id)
     if not documents:
         await store.save_profile(device_id, None)
+        await questions.replace_personal_questions(device_id, [])
         return None
     if not chat.available():
         return JSONResponse({"code": "ai_disabled", **await _state(device_id)}, status_code=503)
@@ -89,7 +97,34 @@ async def delete_document(
     return await _rebuild(chat, caller.device.id) or await _state(caller.device.id)
 
 
+@router.post("/questions")
+async def generate_questions(
+    request: Request,
+    chat: Annotated[ChatModel, Depends(chat_model)],
+    caller: Annotated[Caller, Depends(attested_device)],
+):
+    device_id = caller.device.id
+    profile = await store.profile(device_id)
+    if profile is None:
+        return JSONResponse({"code": "no_profile"}, status_code=409)
+    if not chat.available():
+        return JSONResponse({"code": "ai_disabled"}, status_code=503)
+    limit = config_of(request).free_feedbacks_per_day
+    if await accounts.consume(device_id, limit) is None:
+        usage = await accounts.quota(device_id, limit)
+        return JSONResponse({"code": "quota_exhausted", "quota": usage.to_json()}, status_code=429)
+    try:
+        written = await write_questions(chat, profile)
+    except AiError as error:
+        log.warning("Writing personal questions failed: %s", error)
+        await accounts.refund(device_id)
+        return JSONResponse({"code": "ai_unavailable", **await _state(device_id)}, status_code=503)
+    await questions.replace_personal_questions(device_id, written)
+    return await _state(device_id)
+
+
 @router.delete("", status_code=204)
 async def forget(caller: Annotated[Caller, Depends(current_device)]) -> Response:
     await store.forget(caller.device.id)
+    await questions.replace_personal_questions(caller.device.id, [])
     return Response(status_code=204)
