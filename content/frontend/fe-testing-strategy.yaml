@@ -61,6 +61,19 @@ questions:
       Testing Library, querying by role, label and visible text, and asserting what the user sees,
       so the tests only fail when behavior breaks.
 
+  - id: q3
+    prompt: "Your end-to-end tests fail randomly about one run in ten. How do you fix the flakiness?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      Flaky tests usually come from timing or shared state. Replace fixed sleeps with waiting for
+      what the user sees, like Playwright's auto-waiting for a button to be visible.
+      Give each test its own data, and don't depend on test order. Stub third-party services at the
+      boundary, with MSW or a fake API, so outages don't fail the build. Keep end-to-end tests for
+      critical flows like sign-up and checkout. In CI, record traces on failure and quarantine a flaky
+      test with an owner instead of retrying silently.
+
 sources:
   - "Kent C. Dodds: The Testing Trophy and Testing Classifications — https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications"
   - "Testing Library: Guiding principles — https://testing-library.com/docs/guiding-principles"

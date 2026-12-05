@@ -62,6 +62,18 @@ questions:
       and pagination in the URL, and remove values that can be derived. What remains in the store
       is the genuinely shared client state, which is usually small.
 
+  - id: q3
+    prompt: "A product list's filters and sort order are lost when users refresh or share the page. Where should that state live?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r5]
+    reference_answer: >
+      Filters and sort order belong in the URL as query params, not in component state or a store.
+      Then refresh, back and forward, and shared links all work for free.
+      Read them from the URL and derive everything else, rather than keeping a duplicate copy in state
+      that can drift. The products themselves are server state: fetch them with TanStack Query keyed
+      by the filter values, so each filter combination is cached.
+
 sources:
   - "React docs: Choosing the state structure — https://react.dev/learn/choosing-the-state-structure"
   - "TanStack Query: Does this replace client state? — https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state"

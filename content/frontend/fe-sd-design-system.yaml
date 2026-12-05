@@ -61,6 +61,18 @@ questions:
       common needs, slots for icons and content, and a way to pass through props, instead of
       piling on booleans. Tracking adoption shows whether the forks go away.
 
+  - id: q3
+    prompt: "You need to change the primary brand color across 12 apps that use your design system. How do you roll it out?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      If components use design tokens instead of hard-coded hex values, the brand color lives in one
+      theme variable. Change the token, check contrast, and publish a new version.
+      Ship it as a minor or major release under semantic versioning with a changelog and screenshots
+      in Storybook. Visual regression tests in CI show every component that changed. Then track
+      adoption across the 12 apps, and use a codemod to replace any hard-coded colors teams added.
+
 sources:
   - "Brad Frost, Atomic Design — https://atomicdesign.bradfrost.com/"
   - "W3C Design Tokens Community Group: Format — https://design-tokens.github.io/community-group/format/"

@@ -60,6 +60,18 @@ questions:
       tab and cleared when it closes. IndexedDB is asynchronous and stores large structured data,
       the right choice for offline apps, together with the Cache API in a service worker.
 
+  - id: q3
+    prompt: "Your app stores a large product catalog in localStorage and the page stutters on load. Why, and what would you use instead?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r5]
+    reference_answer: >
+      localStorage is synchronous: reading or writing a big JSON string blocks the main thread, and
+      it's limited to about 5 MB of strings.
+      IndexedDB is asynchronous, stores structured data and much more of it, and can be queried by
+      index, so it suits a catalog. For caching API responses and making the app work offline, use the
+      Cache API from a service worker. localStorage is fine for tiny things like a theme preference.
+
 sources:
   - "MDN: Using HTTP cookies — https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies"
   - "MDN: Web Storage API — https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API"

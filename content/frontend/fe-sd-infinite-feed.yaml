@@ -61,6 +61,19 @@ questions:
       buffer, removing or recycling DOM nodes that scroll off. Also check images: full-size images
       without dimensions cause layout shift and decode cost, so use sized, lazy-loaded thumbnails.
 
+  - id: q3
+    prompt: "Users tap a post in an infinite feed, go back, and land at the top again. How do you keep their place?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4]
+    reference_answer: >
+      The feed was rebuilt from scratch on return, so the loaded pages and scroll position were lost.
+      Keep the loaded pages in a cache keyed by the feed, with the cursor for the next page, so going
+      back renders the same items instantly.
+      Then restore the scroll position, saved on leave, once those items are rendered. Images need
+      fixed dimensions or lazy placeholders so there's no layout shift that throws the position off.
+      Or open the post in a modal over the feed so the list never unmounts.
+
 sources:
   - "MDN: Intersection Observer API — https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
   - "web.dev: Virtualize large lists with react-window — https://web.dev/articles/virtualize-long-lists-react-window"

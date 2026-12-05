@@ -61,6 +61,19 @@ questions:
       narrow it, with typeof, instanceof, or a validation function, so the compiler makes you
       check first. I use unknown for data from outside, like parsed JSON or caught errors.
 
+  - id: q3
+    prompt: "A component takes isLoading, error and data props, and sometimes renders a spinner and an error at once. How would you type it better?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r5]
+    reference_answer: >
+      Three independent props allow impossible states, like loading with an error. Model it as a
+      discriminated union instead: status loading, status error with an error, or status success with
+      data.
+      Then TypeScript narrows on status in a switch, so data is only accessible in the success branch,
+      and adding a new state makes the compiler point at every place that needs to handle it. Utility
+      types like Pick or Omit help reuse the shape across components.
+
 sources:
   - "TypeScript Handbook: Narrowing — https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
   - "TypeScript Handbook: Generics — https://www.typescriptlang.org/docs/handbook/2/generics.html"

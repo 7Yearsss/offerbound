@@ -9593,6 +9593,17 @@
       "r1"
      ],
      "referenceAnswer": "It's a race condition: requests for \"re\" and \"rea\" are in flight, and the response for the older query arrives last and overwrites the newer one. The fix is to cancel the previous request with an AbortController when a new one starts, or track the latest query and ignore stale responses. Debouncing the input also reduces how many requests overlap."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your autocomplete suggestion list has 1,000 results and feels laggy as you arrow through it. How do you make it fast and still accessible?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Rendering a thousand rows is wasteful when only ten fit on screen. Virtualize the list so only the visible rows are in the DOM, or cap the suggestions at a useful number like 10 with a \"see all results\" row. Keep keyboard support working with virtualization: arrow keys move the active option, the input keeps focus, and aria-activedescendant points at the active row in the combobox pattern, so the screen reader announces it. Show loading, empty and error states, and highlight the matched part of each result."
     }
    ]
   },
@@ -9723,6 +9734,18 @@
       "r5"
      ],
      "referenceAnswer": "The API probably doesn't fit what they need, so forking is easier than asking. I'd collect feedback on why each fork exists, then make the component more composable: variants for common needs, slots for icons and content, and a way to pass through props, instead of piling on booleans. Tracking adoption shows whether the forks go away."
+    },
+    {
+     "id": "q3",
+     "prompt": "You need to change the primary brand color across 12 apps that use your design system. How do you roll it out?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "If components use design tokens instead of hard-coded hex values, the brand color lives in one theme variable. Change the token, check contrast, and publish a new version. Ship it as a minor or major release under semantic versioning with a changelog and screenshots in Storybook. Visual regression tests in CI show every component that changed. Then track adoption across the 12 apps, and use a codemod to replace any hard-coded colors teams added."
     }
    ]
   },
@@ -9852,6 +9875,17 @@
       "r4"
      ],
      "referenceAnswer": "Every loaded post stays in the DOM, so after a few hundred posts layout, style recalculation and memory all grow. The fix is virtualization: render only the visible items and a small buffer, removing or recycling DOM nodes that scroll off. Also check images: full-size images without dimensions cause layout shift and decode cost, so use sized, lazy-loaded thumbnails."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users tap a post in an infinite feed, go back, and land at the top again. How do you keep their place?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "The feed was rebuilt from scratch on return, so the loaded pages and scroll position were lost. Keep the loaded pages in a cache keyed by the feed, with the cursor for the next page, so going back renders the same items instantly. Then restore the scroll position, saved on leave, once those items are rendered. Images need fixed dimensions or lazy placeholders so there's no layout shift that throws the position off. Or open the post in a modal over the feed so the list never unmounts."
     }
    ]
   },
@@ -9979,6 +10013,17 @@
       "r1"
      ],
      "referenceAnswer": "Ideally store a safe format like Markdown and render it with a renderer that escapes HTML. If we must accept HTML, sanitize it with DOMPurify against an allowlist of tags before using dangerouslySetInnerHTML, never raw, because otherwise a script tag or onerror attribute is stored XSS. A Content Security Policy then limits damage if something slips through."
+    },
+    {
+     "id": "q3",
+     "prompt": "You want to add a Content Security Policy to an existing app with inline scripts. How do you roll it out without breaking things?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "A CSP limits where scripts can load from, so even if an attacker injects a script tag, the browser won't run it. That's a strong second layer against XSS. Start with Content-Security-Policy-Report-Only and a report endpoint, so you see what would be blocked without breaking users. Move inline scripts into files, or allow them with a nonce generated per request. Use strict-dynamic with nonces rather than long host allowlists. When reports are clean, switch to enforcing."
     }
    ]
   },
@@ -10109,6 +10154,17 @@
       "r2"
      ],
      "referenceAnswer": "The server HTML and the first client render differ, so hydration can't attach cleanly. Common causes: rendering the current date or time, which differs by time zone; random IDs; checking window or localStorage during render; or invalid HTML nesting. Fixes: render the same thing on both sides and move client-only values into an effect, use stable IDs like useId, or render that part only on the client."
+    },
+    {
+     "id": "q3",
+     "prompt": "A server-rendered page looks ready, but buttons don't respond for two seconds on phones. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "SSR sends HTML that looks finished, but it isn't interactive until JavaScript loads and hydration attaches event handlers to every component. On a slow phone, downloading and running a large bundle to hydrate the whole page takes seconds. Ship less JavaScript: with server components, parts that never change stay as HTML and need no hydration. Streaming and partial or selective hydration let the important parts, like the buy button, become interactive first."
     }
    ]
   },
@@ -10240,6 +10296,17 @@
       "r5"
      ],
      "referenceAnswer": "I'd look at what's in it. Usually most of it is server data with loading and error flags, which a query cache like TanStack Query or SWR handles better, with caching and refetching built in. Then I'd move state that only one component uses back to local state, put filters and pagination in the URL, and remove values that can be derived. What remains in the store is the genuinely shared client state, which is usually small."
+    },
+    {
+     "id": "q3",
+     "prompt": "A product list's filters and sort order are lost when users refresh or share the page. Where should that state live?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "Filters and sort order belong in the URL as query params, not in component state or a store. Then refresh, back and forward, and shared links all work for free. Read them from the URL and derive everything else, rather than keeping a duplicate copy in state that can drift. The products themselves are server state: fetch them with TanStack Query keyed by the filter values, so each filter combination is cached."
     }
    ]
   },
@@ -10364,6 +10431,17 @@
       "r2"
      ],
      "referenceAnswer": "Cookies are small, around 4 KB, and sent to the server with every request, so they suit session identifiers, with HttpOnly, Secure and SameSite flags. localStorage holds about 5 MB, persists, but is synchronous and readable by any script. sessionStorage is the same but per tab and cleared when it closes. IndexedDB is asynchronous and stores large structured data, the right choice for offline apps, together with the Cache API in a service worker."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your app stores a large product catalog in localStorage and the page stutters on load. Why, and what would you use instead?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "localStorage is synchronous: reading or writing a big JSON string blocks the main thread, and it's limited to about 5 MB of strings. IndexedDB is asynchronous, stores structured data and much more of it, and can be queried by index, so it suits a catalog. For caching API responses and making the app work offline, use the Cache API from a service worker. localStorage is fine for tiny things like a theme preference."
     }
    ]
   },
@@ -10493,6 +10571,18 @@
       "r2"
      ],
      "referenceAnswer": "They're testing implementation details: internal state, component instance methods, or CSS class names. A refactor changes those without changing behavior. I'd rewrite them with Testing Library, querying by role, label and visible text, and asserting what the user sees, so the tests only fail when behavior breaks."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your end-to-end tests fail randomly about one run in ten. How do you fix the flakiness?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Flaky tests usually come from timing or shared state. Replace fixed sleeps with waiting for what the user sees, like Playwright's auto-waiting for a button to be visible. Give each test its own data, and don't depend on test order. Stub third-party services at the boundary, with MSW or a fake API, so outages don't fail the build. Keep end-to-end tests for critical flows like sign-up and checkout. In CI, record traces on failure and quarantine a flaky test with an owner instead of retrying silently."
     }
    ]
   },
@@ -10621,6 +10711,17 @@
       "r2"
      ],
      "referenceAnswer": "Both accept any value, but any turns off type checking, so you can call anything on it and errors only show at runtime. unknown is the safe version: you can't use the value until you narrow it, with typeof, instanceof, or a validation function, so the compiler makes you check first. I use unknown for data from outside, like parsed JSON or caught errors."
+    },
+    {
+     "id": "q3",
+     "prompt": "A component takes isLoading, error and data props, and sometimes renders a spinner and an error at once. How would you type it better?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Three independent props allow impossible states, like loading with an error. Model it as a discriminated union instead: status loading, status error with an error, or status success with data. Then TypeScript narrows on status in a switch, so data is only accessible in the success branch, and adding a new state makes the compiler point at every place that needs to handle it. Utility types like Pick or Omit help reuse the shape across components."
     }
    ]
   },

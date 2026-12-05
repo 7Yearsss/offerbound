@@ -61,6 +61,19 @@ questions:
       dangerouslySetInnerHTML, never raw, because otherwise a script tag or onerror attribute is
       stored XSS. A Content Security Policy then limits damage if something slips through.
 
+  - id: q3
+    prompt: "You want to add a Content Security Policy to an existing app with inline scripts. How do you roll it out without breaking things?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3]
+    reference_answer: >
+      A CSP limits where scripts can load from, so even if an attacker injects a script tag, the
+      browser won't run it. That's a strong second layer against XSS.
+      Start with Content-Security-Policy-Report-Only and a report endpoint, so you see what would be
+      blocked without breaking users. Move inline scripts into files, or allow them with a nonce
+      generated per request. Use strict-dynamic with nonces rather than long host allowlists. When
+      reports are clean, switch to enforcing.
+
 sources:
   - "OWASP: Cross Site Scripting Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
   - "OWASP: Cross-Site Request Forgery Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"

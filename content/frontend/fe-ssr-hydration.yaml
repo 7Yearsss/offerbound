@@ -62,6 +62,19 @@ questions:
       same thing on both sides and move client-only values into an effect, use stable IDs like
       useId, or render that part only on the client.
 
+  - id: q3
+    prompt: "A server-rendered page looks ready, but buttons don't respond for two seconds on phones. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r5]
+    reference_answer: >
+      SSR sends HTML that looks finished, but it isn't interactive until JavaScript loads and hydration
+      attaches event handlers to every component. On a slow phone, downloading and running a large
+      bundle to hydrate the whole page takes seconds.
+      Ship less JavaScript: with server components, parts that never change stay as HTML and need no
+      hydration. Streaming and partial or selective hydration let the important parts, like the buy
+      button, become interactive first.
+
 sources:
   - "web.dev: Rendering on the Web — https://web.dev/articles/rendering-on-the-web"
   - "React docs: hydrateRoot — https://react.dev/reference/react-dom/client/hydrateRoot"

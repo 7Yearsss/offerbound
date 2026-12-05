@@ -61,6 +61,20 @@ questions:
       request with an AbortController when a new one starts, or track the latest query and ignore
       stale responses. Debouncing the input also reduces how many requests overlap.
 
+  - id: q3
+    prompt: "Your autocomplete suggestion list has 1,000 results and feels laggy as you arrow through it. How do you make it fast and still accessible?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r4, r5]
+    reference_answer: >
+      Rendering a thousand rows is wasteful when only ten fit on screen. Virtualize the list so only
+      the visible rows are in the DOM, or cap the suggestions at a useful number like 10 with a
+      "see all results" row.
+      Keep keyboard support working with virtualization: arrow keys move the active option, the input
+      keeps focus, and aria-activedescendant points at the active row in the combobox pattern, so the
+      screen reader announces it. Show loading, empty and error states, and highlight the matched part
+      of each result.
+
 sources:
   - "W3C WAI-ARIA Authoring Practices: Combobox pattern — https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
   - "MDN: AbortController — https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
