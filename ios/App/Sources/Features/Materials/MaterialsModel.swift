@@ -19,7 +19,11 @@ final class MaterialsModel {
     }
 
     private(set) var state = MaterialsState.empty {
-        didSet { if state.questions != oldValue.questions && !DemoAI.isOn { PersonalCache.save(state.questions) } }
+        didSet {
+            guard !DemoAI.isOn, phase != .loading || state != .empty else { return }
+            if state.questions != oldValue.questions { PersonalCache.save(state.questions) }
+            if state.profile?.focus != oldValue.profile?.focus { PersonalCache.saveFocus(state.profile?.focus ?? []) }
+        }
     }
     private(set) var phase: Phase = .loading
 

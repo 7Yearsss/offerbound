@@ -100,7 +100,7 @@ final class AppModel {
 
     var planner: DailyPlanner? {
         guard let profile else { return nil }
-        return DailyPlanner(profile: profile, library: library, log: log)
+        return DailyPlanner(profile: profile, library: library, log: log, jobFocus: PersonalCache.focus)
     }
 
     /// The first question not yet answered well, else the weakest one.

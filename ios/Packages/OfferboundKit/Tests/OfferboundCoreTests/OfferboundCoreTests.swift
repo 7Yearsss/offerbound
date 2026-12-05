@@ -528,4 +528,16 @@ final class PersonalQuestionTests: XCTestCase {
         XCTAssertEqual(slots.map(\.question.id), ["pq-a", "b0", "b1", "b2", "b3"])
         XCTAssertEqual(MockInterview.withPersonal(bank, personal: [], length: .standard, seed: 1), bank)
     }
+
+    func testJobFocusPutsTheJobsPointsInTodaysPlan() throws {
+        let library = try ContentLibrary.bundled()
+        let profile = UserProfile(roleID: "backend", trackID: "backend")
+        let plain = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: [])).plan().map(\.id)
+        let points = library.practiceDomains(for: "backend").flatMap(\.points).filter(\.available)
+            .compactMap { library.point($0.id) }
+            .filter { $0.prerequisites.isEmpty && $0.levels.contains(profile.level) && !$0.questions.isEmpty }
+        let wanted = try XCTUnwrap(points.last { !plain.contains($0.id) }).id
+        let focused = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: []), jobFocus: [wanted])
+        XCTAssertTrue(focused.plan().map(\.id).contains(wanted))
+    }
 }

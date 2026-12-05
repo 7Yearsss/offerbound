@@ -12,12 +12,22 @@ public struct DailyPlanner: Sendable {
     public let library: ContentLibrary
     public let log: PracticeLog
     let calendar: Calendar
+    /// Points the candidate's target job is likely to be interviewed on, most important first (docs/13, P4).
+    public let jobFocus: [String]
 
-    public init(profile: UserProfile, library: ContentLibrary, log: PracticeLog, calendar: Calendar = .current) {
+    public init(profile: UserProfile, library: ContentLibrary, log: PracticeLog, calendar: Calendar = .current,
+                jobFocus: [String] = []) {
         self.profile = profile
         self.library = library
         self.log = log
         self.calendar = calendar
+        self.jobFocus = jobFocus
+    }
+
+    /// A boost for new points the job asks about, larger for the ones near the top of the list.
+    func jobBoost(_ pointID: String) -> Double {
+        guard let rank = jobFocus.firstIndex(of: pointID) else { return 0 }
+        return 25 - Double(min(rank, 10))
     }
 
     /// Days to wait before a point comes back, by its state.
@@ -129,7 +139,8 @@ public struct DailyPlanner: Sendable {
             let prerequisitesMet = point.prerequisites.allSatisfy { (states[$0] ?? .new) != .new || library.point($0) == nil }
             switch state {
             case .new:
-                return (point, 30 + Double(point.importance) * 4 + focus * 3 + (3 - rating) * 2 - (prerequisitesMet ? 0 : 15), false)
+                return (point, 30 + Double(point.importance) * 4 + focus * 3 + (3 - rating) * 2 - (prerequisitesMet ? 0 : 15)
+                    + jobBoost(point.id), false)
             default:
                 guard let last = lastPractised[point.id] else { return nil }
                 let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last), to: startOfDay).day ?? 0

@@ -56,6 +56,32 @@ struct MaterialsState: Codable, Sendable, Equatable {
         let projects: [Project]
         let experiences: [Experience]
         let requirements: [String]
+        /// Bank points the target job is likely to be interviewed on, most important first.
+        var focus: [String] = []
+
+        init(headline: String, targetRole: String, seniority: String?, skills: [String], projects: [Project],
+             experiences: [Experience], requirements: [String], focus: [String] = []) {
+            self.headline = headline
+            self.targetRole = targetRole
+            self.seniority = seniority
+            self.skills = skills
+            self.projects = projects
+            self.experiences = experiences
+            self.requirements = requirements
+            self.focus = focus
+        }
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            headline = try c.decode(String.self, forKey: .headline)
+            targetRole = try c.decode(String.self, forKey: .targetRole)
+            seniority = try c.decodeIfPresent(String.self, forKey: .seniority)
+            skills = try c.decode([String].self, forKey: .skills)
+            projects = try c.decode([Project].self, forKey: .projects)
+            experiences = try c.decode([Experience].self, forKey: .experiences)
+            requirements = try c.decode([String].self, forKey: .requirements)
+            focus = try c.decodeIfPresent([String].self, forKey: .focus) ?? []
+        }
     }
 
     var documents: [Document]
@@ -121,6 +147,15 @@ enum TextExtraction {
 /// The last personal questions seen, kept on the phone so a mock interview can use them offline.
 enum PersonalCache {
     private static let key = "personalQuestions"
+    private static let focusKey = "jobFocus"
+
+    static var focus: [String] {
+        DemoAI.isOn ? [] : UserDefaults.standard.stringArray(forKey: focusKey) ?? []
+    }
+
+    static func saveFocus(_ focus: [String]) {
+        UserDefaults.standard.set(focus, forKey: focusKey)
+    }
 
     static var questions: [PersonalQuestion] {
         if DemoAI.isOn { return [] }
