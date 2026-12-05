@@ -117,14 +117,14 @@ final class ScreenshotTests: XCTestCase {
         mic.tap()
         settle(1.5)
         let type = app.buttons["Type instead"]
-        guard type.waitForExistence(timeout: 3) else { return }
+        guard type.waitForExistence(timeout: 3) else { return stuck("no Type instead", app) }
         type.tap()
         settle()
         app.typeText("I would put a cache in front of the database with a TTL and invalidate it on every write.")
         app.buttons["Done"].tap()
         settle()
         let feedback = app.buttons["Get feedback"]
-        guard feedback.waitForExistence(timeout: 3) else { return }
+        guard feedback.waitForExistence(timeout: 3) else { return stuck("no Get feedback", app) }
         feedback.tap()
         settle(1.2)
         snap("26-ai-grading", app)
@@ -144,7 +144,7 @@ final class ScreenshotTests: XCTestCase {
         guard app.buttons["Account"].waitForExistence(timeout: 3) else { return }
         app.buttons["Account"].tap()
         let materials = app.buttons["materials"]
-        guard materials.waitForExistence(timeout: 3) else { return }
+        guard materials.waitForExistence(timeout: 3) else { return stuck("no Materials row", app) }
         materials.tap()
         settle(1.5)
         snap("30-materials", app)
@@ -291,6 +291,13 @@ final class ScreenshotTests: XCTestCase {
         attachment.name = "note-" + name.replacingOccurrences(of: " ", with: "-")
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// A flow that can't go on: the screen and its texts are kept, and the test fails with the reason.
+    private func stuck(_ reason: String, _ app: XCUIApplication) {
+        snap("stuck-" + reason.replacingOccurrences(of: " ", with: "-"), app)
+        note("stuck", app)
+        XCTFail(reason)
     }
 
     private func snap(_ name: String, _ app: XCUIApplication) {
