@@ -64,6 +64,20 @@ questions:
       need global order, just order per entity, like per account or per order, so you key by
       that and get both ordering where it matters and parallelism across entities.
 
+  - id: q3
+    prompt: "We added partitions to a Kafka topic for more throughput, and suddenly some customers' events were processed out of order. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      Kafka only orders within a partition. One customer's events stay ordered because we key by
+      customer ID: the partition key is hashed modulo the partition count. When we add partitions
+      that mapping changes, so new events for a customer can land on a different partition than older
+      ones still in flight, and two consumers handle them in parallel, so they reorder.
+      I'd plan partition counts up front. When we must repartition, drain the topic first, or create a
+      new topic and switch over. And consumers should carry a sequence number or version per customer
+      and ignore any event older than the last one applied.
+
 sources:
   - "Apache Kafka documentation: Topics and partitions — https://kafka.apache.org/documentation/#intro_concepts_and_terms"
   - "Apache Kafka documentation: Producer configs (enable.idempotence, max.in.flight.requests.per.connection) — https://kafka.apache.org/documentation/#producerconfigs"

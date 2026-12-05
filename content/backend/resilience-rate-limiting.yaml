@@ -67,6 +67,21 @@ questions:
       but uses memory, or a sliding window counter that weights the previous window by how much
       of it overlaps, which is cheap and close enough. A token bucket avoids the problem too.
 
+  - id: q3
+    prompt: "Your rate limiter keeps its counters in Redis, and Redis goes down. What should the API do?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r3, r5, r6]
+    reference_answer: >
+      It's a choice between fail open and fail closed. For most public endpoints I'd fail open: when
+      Redis is down, letting requests through beats rejecting everything and turning a limiter outage
+      into a full outage. To keep some protection, every server falls back to a local in-memory limit,
+      the global limit divided by the number of servers, so nobody can flood us while the shared counter
+      is gone. For endpoints where abuse is expensive, like login or sending SMS, I'd fail closed and
+      return 429 with Retry-After.
+      I'd also give the Redis call a timeout of a few milliseconds so the limiter never adds much latency,
+      and alert while it's degraded.
+
 sources:
   - "Cloudflare blog: How we built rate limiting capable of scaling to millions of domains — https://blog.cloudflare.com/counting-things-a-lot-of-different-things/"
   - "Stripe engineering: Scaling your API with rate limiters — https://stripe.com/blog/rate-limiters"

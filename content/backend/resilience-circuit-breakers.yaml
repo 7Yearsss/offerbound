@@ -67,6 +67,20 @@ questions:
       recommendations are minimal and don't fire while the circuit is open. Payments gets the
       opposite treatment: it's essential, so I'd retry carefully with idempotency keys.
 
+  - id: q3
+    prompt: "Your circuit breaker trips open on every short blip in the downstream service, and stays open long enough that users see errors. How would you tune it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      It's tripping on too little evidence. I'd open on a failure rate over a sliding window, say 50
+      percent of the last twenty calls, with a minimum number of calls so three errors at low traffic
+      don't trip it.
+      The wait before half-open should be short, a few seconds. Half-open lets a few trial calls
+      through, and if they succeed the breaker is closed again, so a blip costs seconds, not minutes.
+      And while it's open, users shouldn't see errors at all: serve a fallback, like a cached value or a
+      sensible default.
+
 sources:
   - "Martin Fowler: CircuitBreaker — https://martinfowler.com/bliki/CircuitBreaker.html"
   - "Resilience4j documentation: CircuitBreaker and Bulkhead — https://resilience4j.readme.io/docs/circuitbreaker"

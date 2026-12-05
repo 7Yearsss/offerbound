@@ -13834,6 +13834,19 @@
       "r3"
      ],
      "referenceAnswer": "You can, but you lose almost all scaling. A partition is read by only one consumer in a group at a time, so a single partition means a single consumer, and your throughput is whatever one machine can do. It's also one broker's disk and network. Usually you don't need global order, just order per entity, like per account or per order, so you key by that and get both ordering where it matters and parallelism across entities."
+    },
+    {
+     "id": "q3",
+     "prompt": "We added partitions to a Kafka topic for more throughput, and suddenly some customers' events were processed out of order. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Kafka only orders within a partition. One customer's events stay ordered because we key by customer ID: the partition key is hashed modulo the partition count. When we add partitions that mapping changes, so new events for a customer can land on a different partition than older ones still in flight, and two consumers handle them in parallel, so they reorder. I'd plan partition counts up front. When we must repartition, drain the topic first, or create a new topic and switch over. And consumers should carry a sequence number or version per customer and ignore any event older than the last one applied."
     }
    ]
   },
@@ -13964,6 +13977,18 @@
       "r5"
      ],
      "referenceAnswer": "A polling relay is a job that selects unpublished outbox rows in order, publishes them and marks them sent. It's simple and needs no extra infrastructure, but it adds load on the database, latency equal to the poll interval, and you have to be careful with multiple relay instances, using row locks or SKIP LOCKED. CDC reads the database's replication log and turns each outbox insert into a message. It's low latency, adds almost no query load and preserves commit order, but you now run and monitor something like Debezium and Kafka Connect. I'd start with polling for a small system and move to CDC as volume grows."
+    },
+    {
+     "id": "q3",
+     "prompt": "Instead of an outbox, a teammate suggests publishing to Kafka first and then writing to the database. Does that fix the problem?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "No, it just flips the failure. It's still a dual write to two separate systems with no shared transaction. If we publish and then crash, or the database write fails, consumers see an OrderPlaced event for an order that doesn't exist, and retrying the publish can send it twice. The fix is the outbox: write the order and the event row in the same transaction, so either both exist or neither does, and a relay publishes outbox rows afterwards. That relay is at-least-once, so consumers still dedupe on the event ID."
     }
    ]
   },
@@ -17289,6 +17314,18 @@
       "r6"
      ],
      "referenceAnswer": "Recommendations is optional for checkout, so it must never block it. First a tight timeout on that call. Then a bulkhead: give recommendations its own small concurrency limit or thread pool, so even if every call hangs, payments still has capacity. Then a circuit breaker, so when it's failing we stop calling it and fail fast. The fallback is to render checkout without recommendations, or with a cached list. I'd make sure retries for recommendations are minimal and don't fire while the circuit is open. Payments gets the opposite treatment: it's essential, so I'd retry carefully with idempotency keys."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your circuit breaker trips open on every short blip in the downstream service, and stays open long enough that users see errors. How would you tune it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "It's tripping on too little evidence. I'd open on a failure rate over a sliding window, say 50 percent of the last twenty calls, with a minimum number of calls so three errors at low traffic don't trip it. The wait before half-open should be short, a few seconds. Half-open lets a few trial calls through, and if they succeed the breaker is closed again, so a blip costs seconds, not minutes. And while it's open, users shouldn't see errors at all: serve a fallback, like a cached value or a sensible default."
     }
    ]
   },
@@ -17433,6 +17470,18 @@
       "r2"
      ],
      "referenceAnswer": "A fixed window counts requests per calendar minute and resets at the boundary. A client can send the full limit in the last second of one minute and the full limit again in the first second of the next, so it gets double the limit in two seconds. A sliding window fixes it: either keep a log of timestamps and count the last sixty seconds, which is exact but uses memory, or a sliding window counter that weights the previous window by how much of it overlaps, which is cheap and close enough. A token bucket avoids the problem too."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your rate limiter keeps its counters in Redis, and Redis goes down. What should the API do?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "It's a choice between fail open and fail closed. For most public endpoints I'd fail open: when Redis is down, letting requests through beats rejecting everything and turning a limiter outage into a full outage. To keep some protection, every server falls back to a local in-memory limit, the global limit divided by the number of servers, so nobody can flood us while the shared counter is gone. For endpoints where abuse is expensive, like login or sending SMS, I'd fail closed and return 429 with Retry-After. I'd also give the Redis call a timeout of a few milliseconds so the limiter never adds much latency, and alert while it's degraded."
     }
    ]
   },

@@ -65,6 +65,19 @@ questions:
       and preserves commit order, but you now run and monitor something like Debezium and Kafka
       Connect. I'd start with polling for a small system and move to CDC as volume grows.
 
+  - id: q3
+    prompt: "Instead of an outbox, a teammate suggests publishing to Kafka first and then writing to the database. Does that fix the problem?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      No, it just flips the failure. It's still a dual write to two separate systems with no shared
+      transaction. If we publish and then crash, or the database write fails, consumers see an
+      OrderPlaced event for an order that doesn't exist, and retrying the publish can send it twice.
+      The fix is the outbox: write the order and the event row in the same transaction, so either both
+      exist or neither does, and a relay publishes outbox rows afterwards.
+      That relay is at-least-once, so consumers still dedupe on the event ID.
+
 sources:
   - "Chris Richardson, microservices.io: Transactional outbox — https://microservices.io/patterns/data/transactional-outbox.html"
   - "Debezium documentation: Outbox Event Router — https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html"
