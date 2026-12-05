@@ -38,10 +38,10 @@ struct OfferboundApp: App {
 }
 
 enum AppTab: Hashable {
-    case today, path, progress, practice
+    case today, path, progress, interview
 }
 
-/// Today / Path / Progress, plus the microphone as a separate round button.
+/// Today / Path / Progress, plus Interview as a separate round button.
 /// On iOS 26 the system draws the tab bar in Liquid Glass and puts the `.search`-role tab in its own circle.
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -72,8 +72,8 @@ struct RootView: View {
             Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) {
                 ProgressTabView()
             }
-            Tab("Practice", systemImage: "mic.fill", value: AppTab.practice, role: .search) {
-                QuickPracticeView()
+            Tab("Interview", systemImage: "waveform", value: AppTab.interview, role: .search) {
+                InterviewView()
             }
         }
         .tint(Palette.ink)
@@ -92,11 +92,12 @@ struct RootView: View {
         .onChange(of: router.pending, initial: true) { _, route in
             guard let route, destination == nil else { return }
             router.pending = nil
-            tab = .today
             switch route {
             case .mock:
+                tab = .interview
                 destination = .mock
             case .upNext:
+                tab = .today
                 if let next = model.today?.upNext, let point = model.point(next.id), let question = model.nextQuestion(in: point) {
                     destination = .practice(point, question)
                 }

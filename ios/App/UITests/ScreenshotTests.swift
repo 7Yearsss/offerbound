@@ -42,20 +42,20 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         settle()
         snap("06-progress-more", app)
+
+        tab("Interview", app)
+        snap("07-interview", app)
         let pastMock = app.buttons["past-mock"].firstMatch
         for _ in 0..<3 where !pastMock.isHittable { app.swipeUp(); settle(0.5) }
         if pastMock.isHittable {
             pastMock.tap()
             settle(1.5)
-            snap("06b-past-mock-report", app)
+            snap("07b-past-mock-report", app)
             app.buttons["Done"].tap()
             settle()
         }
-
-        tab("Practice", app)
-        snap("07-practice", app)
-
-        tab("Today", app)
+        app.swipeDown()
+        settle()
         if app.buttons["start-mock"].waitForExistence(timeout: 3) {
             app.buttons["start-mock"].tap()
             settle(1.5)
@@ -63,6 +63,7 @@ final class ScreenshotTests: XCTestCase {
             dismissCover(app)
         }
 
+        tab("Today", app)
         if app.buttons["Account"].waitForExistence(timeout: 3) {
             app.buttons["Account"].tap()
             settle()
@@ -73,7 +74,7 @@ final class ScreenshotTests: XCTestCase {
     func testPracticeFlow() {
         continueAfterFailure = true
         let app = launch(["-demo"])
-        tab("Practice", app)
+        tab("Interview", app)
         let mic = app.buttons["Answer this question"]
         XCTAssertTrue(mic.waitForExistence(timeout: 5), "Quick practice has no question")
         mic.tap()
@@ -110,7 +111,7 @@ final class ScreenshotTests: XCTestCase {
     func testSpokenAnswerStarts() {
         continueAfterFailure = true
         let app = launch(["-demo"])
-        tab("Practice", app)
+        tab("Interview", app)
         let mic = app.buttons["Answer this question"]
         XCTAssertTrue(mic.waitForExistence(timeout: 5))
         mic.tap()
@@ -136,6 +137,7 @@ final class ScreenshotTests: XCTestCase {
     func testMockInterviewTyped() {
         continueAfterFailure = true
         let app = launch(["-demo"])
+        tab("Interview", app)
         let start = app.buttons["start-mock"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
         start.tap()

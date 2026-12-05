@@ -1,12 +1,11 @@
 import SwiftUI
 import OfferboundCore
 
-/// Today: readiness, the one thing to do next, the rest of the day's plan, and the mock interview.
+/// Today: readiness, the one thing to do next, and the rest of the day's plan.
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var showRoles = false
     @State private var practising: Practice?
-    @State private var showMock = false
     @State private var showSettings = false
 
     private struct Practice: Identifiable {
@@ -34,7 +33,6 @@ struct TodayView: View {
                     planHeader(snapshot).padding(.top, 10).entrance(3)
                     PlanList(items: snapshot.plan.filter { $0.id != snapshot.upNext?.id }) { open($0) }
                         .entrance(4)
-                    MockInterviewCard(lastScore: model.mocks.first?.score) { showMock = true }.padding(.top, 8).entrance(5)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -46,7 +44,6 @@ struct TodayView: View {
             RoleSheet(roles: [snapshot.role], activeID: snapshot.role.id)
                 .presentationDetents([.medium])
         }
-        .fullScreenCover(isPresented: $showMock) { MockRoomView() }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .fullScreenCover(item: $practising) { practice in
             PracticeFlowView(point: practice.point, question: practice.question)
@@ -275,51 +272,6 @@ private struct PlanList: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 2)
         .cardSurface(radius: 22, sheen: false)
-    }
-}
-
-private struct MockInterviewCard: View {
-    let lastScore: Int?
-    let start: () -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Mock interview").font(.headline)
-                Text(lastScore.map { "With Alex · last \($0)" } ?? "With Alex · 10–25 min")
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(Color(white: 0.65))
-            }
-            Spacer()
-            Button(action: start) {
-                Text("Start")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 18)
-                    .frame(height: 42)
-                    .glassCapsule()
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("start-mock")
-        }
-        .foregroundStyle(Color(white: 0.96))
-        .padding(18)
-        .background {
-            ZStack {
-                Palette.mockBackground
-                Circle()
-                    .fill(RadialGradient(colors: [Color(red: 0.27, green: 0.38, blue: 0.55).opacity(0.75), .clear], center: .center, startRadius: 0, endRadius: 140))
-                    .frame(width: 280, height: 280)
-                    .offset(x: -140, y: -90)
-                Circle()
-                    .fill(RadialGradient(colors: [Color(red: 0.91, green: 0.33, blue: 0.23).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 110))
-                    .frame(width: 220, height: 220)
-                    .offset(x: 150, y: 70)
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 0.75))
-        .environment(\.colorScheme, .dark)
     }
 }
 

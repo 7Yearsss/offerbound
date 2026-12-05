@@ -1,9 +1,9 @@
 import SwiftUI
 import OfferboundCore
 
-/// The round microphone tab: one question, ready to answer. Shuffle for another; tap the mic to start.
+/// One question, ready to answer: shuffle for another, tap the mic to start.
 /// Picks lean toward weak and untried topics in the active track.
-struct QuickPracticeView: View {
+struct QuickQuestionCard: View {
     @Environment(AppModel.self) private var model
     @State private var pick: Pick?
     @State private var practising: Pick?
@@ -16,24 +16,23 @@ struct QuickPracticeView: View {
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackground()
-            VStack(spacing: 0) {
-                Spacer(minLength: 24)
+        VStack(alignment: .leading, spacing: 18) {
+            ZStack(alignment: .topLeading) {
                 if let pick {
-                    card(pick)
+                    content(pick)
                         .id(pick.id)
                         .transition(.asymmetric(
-                            insertion: .offset(y: 24).combined(with: .opacity).combined(with: .scale(scale: 0.97)),
-                            removal: .offset(y: -24).combined(with: .opacity).combined(with: .scale(scale: 0.97))
+                            insertion: .offset(x: 28).combined(with: .opacity),
+                            removal: .offset(x: -28).combined(with: .opacity)
                         ))
                 }
-                Spacer(minLength: 24)
-                controls
-                    .padding(.bottom, 28)
             }
-            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .clipped()
+            controls
         }
+        .padding(20)
+        .cardSurface(radius: 28, sheen: true)
         .motion(Motion.smooth, value: pick)
         .onAppear { if pick == nil { pick = next(excluding: nil) } }
         .onChange(of: model.trackID) { pick = next(excluding: nil) }
@@ -42,53 +41,47 @@ struct QuickPracticeView: View {
         }
     }
 
-    private func card(_ pick: Pick) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+    private func content(_ pick: Pick) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 6) {
                 Chip(text: domainName(pick.point.domain))
                 Chip(text: "\(max(1, pick.question.timeSec / 60)) min")
                 if model.state(of: pick.point.id) == .weak { Chip(text: "Weak", tone: .coral) }
-            }
-            Text(pick.question.prompt)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Text(pick.point.title)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.sub)
-                Spacer()
+                Spacer(minLength: 0)
                 DifficultyDots(level: pick.question.difficulty)
             }
+            Text(pick.question.prompt)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(pick.point.title)
+                .font(.subheadline)
+                .foregroundStyle(Palette.sub)
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface(radius: 28, sheen: true)
     }
 
     private var controls: some View {
-        HStack(spacing: 28) {
-            CircleIconButton(systemImage: "shuffle", label: "Another question", style: .glass, size: 52) {
-                shuffles += 1
-                pick = next(excluding: pick?.id)
-            }
-            .symbolEffect(.bounce, value: shuffles)
+        HStack(spacing: 12) {
             Button {
                 Haptics.tap()
                 practising = pick
             } label: {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 30, weight: .semibold))
+                Label("Answer", systemImage: "mic.fill")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.paper)
-                    .frame(width: 84, height: 84)
-                    .background(Palette.ink, in: Circle())
-                    .shadow(color: Palette.ink.opacity(0.25), radius: 16, y: 8)
+                    .padding(.horizontal, 20)
+                    .frame(height: 46)
+                    .background(Palette.ink, in: Capsule())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("Answer this question")
             .disabled(pick == nil)
-            // Keeps the mic centred.
-            Color.clear.frame(width: 52, height: 52)
+            Spacer()
+            CircleIconButton(systemImage: "shuffle", label: "Another question", style: .glass, size: 46) {
+                shuffles += 1
+                pick = next(excluding: pick?.id)
+            }
+            .symbolEffect(.bounce, value: shuffles)
         }
     }
 
