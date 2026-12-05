@@ -4,15 +4,19 @@ Body {"slots": [{"pointId", "questionId"}, ...]} (1–10, in order). 200 {"url",
 the token, which expires in 15 minutes and grants this room only. The interviewer posts JSON events on the text topic
 `offerbound.mock`: question {index, pointId, questionId}, answer {index, text, followUp}, followUp {index, text},
 done. 404 `unknown_question`; 503 `voice_disabled` (no LiveKit or no AI configured); 429 `voice_exhausted`.
+
+POST /api/v1/voice/failed: the app couldn't join or open its microphone and runs the interview on the phone instead.
+Body {"room", "stage", "error"}; 204. Logged only, so a device-side failure shows up on the server.
 """
 
 import json
+import logging
 import uuid
 from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from livekit import api
 from pydantic import BaseModel, Field
 
@@ -23,6 +27,8 @@ from app.catalog import questions
 from app.settings import Settings
 
 router = APIRouter(prefix="/api/v1/voice", tags=["voice"])
+
+log = logging.getLogger(__name__)
 
 AGENT_NAME = "interviewer"
 TOPIC = "offerbound.mock"
@@ -76,3 +82,15 @@ async def session(
     room = f"mock-{uuid.uuid4().hex[:12]}"
     metadata = {"deviceId": str(device_id), "slots": [s.model_dump(by_alias=True) for s in body.slots]}
     return {"url": config.livekit_url, "token": room_token(config, device_id, room, metadata), "room": room}
+
+
+class FailureReport(BaseModel):
+    room: str = Field(max_length=64)
+    stage: str = Field(max_length=32)
+    error: str = Field(max_length=1000)
+
+
+@router.post("/failed", status_code=204)
+async def failed(body: FailureReport, caller: Annotated[Caller, Depends(attested_device)]) -> Response:
+    log.warning("Voice fell back on device %s in %s at %s: %s", caller.device.id, body.room, body.stage, body.error)
+    return Response(status_code=204)

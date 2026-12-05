@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Observation
 import LiveKit
@@ -36,17 +37,34 @@ final class LiveInterview {
     static func start(slots: [MockInterview.Slot], pressure: MockInterview.Pressure) async throws -> LiveInterview {
         let access = try await AIClient.shared.voiceSession(slots: slots.map { ($0.point.id, $0.question.id) }, pressure: pressure)
         let live = LiveInterview()
-        try await live.join(url: access.url, token: access.token)
+        var stage = "connect"
+        do {
+            try await live.join(url: access.url, token: access.token, stage: &stage)
+        } catch {
+            live.ended = true
+            await live.room.disconnect()
+            Task { await AIClient.shared.reportVoiceFailure(room: access.room, stage: stage, error: String(reflecting: error)) }
+            throw error
+        }
         return live
     }
 
-    private func join(url: String, token: String) async throws {
+    private func join(url: String, token: String, stage: inout String) async throws {
         try await room.registerTextStreamHandler(for: Self.topic) { @Sendable [weak self] reader, _ in
             let text = try await reader.readAll()
             await self?.receive(text)
         }
         try await room.connect(url: url, token: token)
-        _ = try await room.localParticipant.setMicrophone(enabled: true)
+        stage = "microphone"
+        do {
+            _ = try await room.localParticipant.setMicrophone(enabled: true)
+        } catch {
+            // The on-device recognizer may have left the audio session in a mode WebRTC can't take over: release it, retry.
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            try await Task.sleep(for: .milliseconds(300))
+            stage = "microphone-retry"
+            _ = try await room.localParticipant.setMicrophone(enabled: true)
+        }
         sampler = Task { [weak self] in
             while !Task.isCancelled {
                 self?.sample()

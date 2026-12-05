@@ -134,6 +134,15 @@ actor AIClient {
         return try await send { try await self.signedPost("api/v1/voice/session", body: body) }
     }
 
+    /// Tells the server why a voice room couldn't be used, so the failure shows up in its logs. Best effort.
+    func reportVoiceFailure(room: String, stage: String, error: String) async {
+        struct Body: Encodable { let room: String; let stage: String; let error: String }
+        guard let body = try? JSONEncoder().encode(Body(room: room, stage: stage, error: String(error.prefix(1000)))),
+              var request = try? await signedPost("api/v1/voice/failed", body: body) else { return }
+        request.timeoutInterval = 8
+        _ = try? await session.data(for: request)
+    }
+
     /// The interviewer's turn after an answer: its reaction to what was said, then a follow-up or nil to move on.
     struct InterviewerTurn: Decodable, Sendable, Equatable {
         let reaction: String?

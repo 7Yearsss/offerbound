@@ -89,3 +89,5 @@ async def test_voice_sessions_need_livekit_and_count_against_the_cap(config: Set
         assert first.status_code == 200, first.text
         assert first.json()["url"] == "wss://lk" and first.json()["room"].startswith("mock-")
         assert (await client.post("/api/v1/voice/session", json=body)).json() == {"code": "voice_exhausted"}
+        report = {"room": "mock-1", "stage": "microphone", "error": "AudioSession error"}
+        assert (await client.post("/api/v1/voice/failed", json=report)).status_code == 204
