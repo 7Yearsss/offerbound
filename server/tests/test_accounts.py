@@ -139,3 +139,16 @@ async def test_mock_follow_up(config: Settings):
         capped_out = await client.post("/api/v1/mock/follow-up", json=body)
         assert capped_out.status_code == 429 and capped_out.json() == {"code": "turns_exhausted"}
         assert (await client.post("/api/v1/mock/follow-up", json={**body, "questionId": "q99"})).status_code == 404
+
+
+async def test_mock_lines(config: Settings):
+    model = ScriptedModel()
+    async for client in client_for(create_app(config, model)):
+        point_id, _, question = await first_question(client)
+        slot = {"pointId": point_id, "questionId": question["id"]}
+        lines = {"opening": "Hi, today is caching.", "transitions": ["Same topic, next one."], "closing": "Done."}
+        model.by_prompt["mock/lines"] = [json.dumps(lines)]
+        ok = await client.post("/api/v1/mock/lines", json={"slots": [slot, slot]})
+        assert ok.status_code == 200 and ok.json() == lines
+        missing = await client.post("/api/v1/mock/lines", json={"slots": [{**slot, "questionId": "q99"}]})
+        assert missing.status_code == 404

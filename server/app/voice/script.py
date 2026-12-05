@@ -46,7 +46,7 @@ class InterviewScript:
     def opening(self) -> list[Step]:
         if not self.specs:
             self.finished = True
-            return [Say(self.lines.closing), Tell({"type": "done"})]
+            return [Say(self.lines.closing), Tell({"type": "done", "text": self.lines.closing})]
         return [Say(self.lines.opening), *self._ask(0)]
 
     def needs_decision(self, text: str) -> bool:
@@ -67,7 +67,7 @@ class InterviewScript:
             return [*steps, Tell({"type": "followUp", "index": self.index, "text": follow_up}), Say(follow_up)]
         if self.index + 1 >= len(self.specs):
             self.finished = True
-            return [*steps, Say(self.lines.closing), Tell({"type": "done"})]
+            return [*steps, Say(self.lines.closing), Tell({"type": "done", "text": self.lines.closing})]
         return [*steps, Say(self.lines.transition(self.index + 1)), *self._ask(self.index + 1)]
 
     def _ask(self, index: int) -> list[Step]:

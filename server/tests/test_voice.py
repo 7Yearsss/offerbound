@@ -38,7 +38,7 @@ def test_the_script_follows_the_decision_then_moves_on():
     assert [s for s in second if isinstance(s, Say)] == [Say("On to question two."), Say("Question 2?")]
 
     last = script.answered("Done.", Decision("Done, okay.", None))
-    assert last[-2:] == [Say("Bye."), Tell({"type": "done"})] and script.finished
+    assert last[-2:] == [Say("Bye."), Tell({"type": "done", "text": "Bye."})] and script.finished
     assert script.answered("more", None) == []
 
 
@@ -52,7 +52,7 @@ def test_an_empty_answer_goes_without_the_model():
     script = InterviewScript([spec(1)])
     script.opening()
     assert not script.needs_decision("  ")
-    assert script.answered("  ", None)[-1] == Tell({"type": "done"})
+    assert script.answered("  ", None)[-1] == Tell({"type": "done", "text": FALLBACK.closing})
 
 
 def test_the_token_grants_one_room_and_dispatches_the_interviewer():
