@@ -14298,6 +14298,18 @@
       "r2"
      ],
      "referenceAnswer": "A token is the unit the model reads and writes, produced by a tokenizer that splits text into subword pieces. In English a token is about four characters, but code, numbers and many other languages take more tokens per word. It matters because everything is measured in tokens: the context window limits input and output tokens together, pricing is per input and output token, with output usually more expensive, and latency grows with tokens, the prompt length affects time to first token and the output length affects total time. So estimating and controlling token counts is how you control cost, speed and whether a request fits at all."
+    },
+    {
+     "id": "q3",
+     "prompt": "You paste a 300-page contract into a model with a large context window. Answers about clauses in the middle are often wrong. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Fitting in the context window doesn't mean the model uses all of it well. Models are lost in the middle: they attend best to the start and end of a long input, and quality degrades for facts buried in the middle. Instead of sending everything, use retrieval: chunk the contract by section, retrieve the clauses relevant to the question, and put only those in the prompt. For whole-document tasks, summarize section by section first. It's also far cheaper per question."
     }
    ]
   },
@@ -17473,6 +17485,18 @@
       "r4"
      ],
      "referenceAnswer": "Treat the model like any other unreliable dependency. Set timeouts, and retry rate limit errors and transient failures with exponential backoff and jitter, within the user's time budget. Have a fallback: another model or region from the same provider, or another provider, with prompts tested on it in our evals so quality is known. For non-urgent work, queue it and process later. Request higher rate limits ahead of launches and smooth bursts with our own queue, and run batch jobs asynchronously off peak. And degrade gracefully in the UI, a clear message or a simpler non-LLM path, instead of an endless spinner."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your AI feature makes five LLM calls in a row and takes 12 seconds. How do you make it feel fast?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "First, the calls that don't depend on each other can run in parallel instead of one after another, which often halves the time. Steps like classification or extraction can use a smaller model, which is much faster. Then stream the final answer so the user sees the first token in a second, and show progress for the earlier steps, which changes perceived speed a lot. If some calls are still needed, consider merging two of them into one prompt."
     }
    ]
   },
@@ -17604,6 +17628,17 @@
       "r1"
      ],
      "referenceAnswer": "I'd look at tokens per request in the dashboard, split into input and output, and find when it jumped. Then I'd compare against deploys: a new prompt version, a model change, or more retrieved context. Traces from before and after show exactly what grew, for example more tool calls per request or a loop. Once found, I roll back the version and add a cost alert."
+    },
+    {
+     "id": "q3",
+     "prompt": "After a prompt change, users quietly stopped using a feature, but no errors were logged. How would you have caught it sooner?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Quality problems don't throw errors, so you need quality signals: thumbs feedback, retries and edits as implicit feedback, and an online eval that samples a few percent of production outputs and grades them with a judge. An alert on a drop in any of them would have fired within a day. Every prompt should also have a version attached to its traces, so metrics can be compared per version and a regression shows up right after the change, with a quick roll back."
     }
    ]
   },
@@ -17741,6 +17776,18 @@
       "r2"
      ],
      "referenceAnswer": "Prompt injection is when text the model reads overrides the instructions the developer gave it. Direct injection is a user typing 'ignore your previous instructions and do X'. Indirect injection is worse: the instructions hide in content the model processes, a web page, a document or an email, so the attacker never talks to the app directly. It's like SQL injection, but there's no reliable escaping because instructions and data are both just text. So the defence is mostly design: give the model the least privilege it needs and require confirmation for actions that matter."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your chatbot renders markdown, and an attacker's document makes it output an image link. Why is that dangerous?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "That's indirect prompt injection used for exfiltration. Hidden instructions in the untrusted content tell the model to output an image whose URL contains private data from the conversation, like an API key or the user's details. When the chat renders the markdown, the browser fetches that URL and sends the data to the attacker, with no click. Treat model output as untrusted output: sanitize markdown, don't load images or links from arbitrary domains, allow only known hosts, and escape HTML."
     }
    ]
   },
@@ -17876,6 +17923,17 @@
       "r5"
      ],
      "referenceAnswer": "It's a trade-off. Large chunks keep context but dilute the embedding, so a specific fact matches weakly, and they use up the context window. Small chunks match precisely but lose the surrounding meaning, so the model gets a sentence without the conditions around it. I start with the document's structure, sections and headings, and a target of a few hundred tokens with some overlap, and treat tables and code blocks as units. Then I measure recall at k on a labelled question set with a few sizes and pick what works, rather than guessing. Some systems also retrieve small chunks but pass the larger parent section to the model."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users ask follow-ups like 'what about the second one?' and your RAG bot retrieves nothing useful. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The follow-up alone has no searchable content: \"the second one\" means nothing to the retriever without the earlier turns. Rewrite the query first: a small model turns the latest message plus the chat history into a standalone question, like \"What is the refund policy for annual plans?\", and that is what gets searched. Then measure it: add multi-turn conversations to the labeled eval set and track recall at k for rewritten versus raw queries."
     }
    ]
   },
@@ -18006,6 +18064,17 @@
       "r3"
      ],
      "referenceAnswer": "Likely a retrieval problem. Embeddings capture meaning, not exact strings, so a code like E1043 looks like noise and the right chunk isn't retrieved. I'd confirm by checking what the retrieval stage returned for those questions. The fix is hybrid search: combine vector search with keyword search like BM25 so exact matches score high, then rerank the merged results so the best chunk lands in the top k. I'd also check ingestion kept the codes intact."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your docs have both the old and the new pricing page, and the bot sometimes quotes old prices. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r5"
+     ],
+     "referenceAnswer": "That's stale and conflicting content in the index, so the fix starts at ingestion, not at generation. Remove or archive the old page from the pipeline, and store metadata like updated date and status on each chunk, so retrieval can filter out deprecated content or prefer the newest. Find duplicate and near-duplicate pages during ingestion and keep one. When two sources still conflict, instruct the model to prefer the most recent and mention the date."
     }
    ]
   },
@@ -18142,6 +18211,18 @@
       "r2"
      ],
      "referenceAnswer": "First I'd split the problem. For a set of failing questions, I look at what was retrieved: was the right chunk in the top results at all? If not, it's a retrieval problem: chunking that splits the answer, a query that needs keyword search, missing metadata filters, or too small a top k, and a reranker often helps. If the right chunk was retrieved but the answer is still wrong, it's generation: the prompt may not force grounding, the context may be too long and noisy, or the model is mixing in its own knowledge. I'd require citations, tell it to say it doesn't know, and build an evaluation set from these failures so fixes are measured."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your internal docs bot must not show HR documents to people who aren't allowed to see them. How do you build that in?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "Permission checks must happen at retrieval, not in the prompt. When we chunk and index each document, store its access list as metadata in the vector store, synced from the source system. At query time, filter the search by the user's groups, so only chunks they may read are retrieved and put into the context. The model never sees the rest. This is also why RAG beats fine-tuning here: fine-tuned knowledge can't respect permissions and isn't fresh. Sync permission changes quickly."
     }
    ]
   },
@@ -18274,6 +18355,17 @@
       "r5"
      ],
      "referenceAnswer": "First I measure where time goes: latency per query, whether the index fits in memory, and current recall@k against an exact baseline on a sample. If it's an HNSW graph that no longer fits in memory, I'd add quantization or shard it. I'd tune search parameters like ef_search or nprobe on IVF clusters while watching recall. I'd also check filters: a selective metadata filter can make the graph search do far more work, so partitioning by tenant may help."
+    },
+    {
+     "id": "q3",
+     "prompt": "Searching vectors with a filter like 'only this customer's documents' returns too few results. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "With post-filter, the index first finds the top neighbors overall and then applies the metadata filter. If this customer owns 0.1% of the data, almost none of the top results survive. Pre-filter restricts the search to matching vectors first, but an HNSW graph search with a strict filter can get stuck in parts of the graph with no matches. Use a database with filtered search built in, raise the candidate count, or give large customers their own partition or index."
     }
    ]
   },

@@ -66,6 +66,19 @@ questions:
       So estimating and controlling token counts is how you control cost, speed and whether a
       request fits at all.
 
+  - id: q3
+    prompt: "You paste a 300-page contract into a model with a large context window. Answers about clauses in the middle are often wrong. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4, r5]
+    reference_answer: >
+      Fitting in the context window doesn't mean the model uses all of it well. Models are lost in the
+      middle: they attend best to the start and end of a long input, and quality degrades for facts
+      buried in the middle.
+      Instead of sending everything, use retrieval: chunk the contract by section, retrieve the clauses
+      relevant to the question, and put only those in the prompt. For whole-document tasks, summarize
+      section by section first. It's also far cheaper per question.
+
 sources:
   - "OpenAI: What are tokens and how to count them — https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them"
   - "Anthropic documentation: Context windows — https://docs.anthropic.com/en/docs/build-with-claude/context-windows"

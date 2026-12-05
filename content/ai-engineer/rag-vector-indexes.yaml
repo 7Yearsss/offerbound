@@ -63,6 +63,18 @@ questions:
       or nprobe on IVF clusters while watching recall. I'd also check filters: a selective metadata
       filter can make the graph search do far more work, so partitioning by tenant may help.
 
+  - id: q3
+    prompt: "Searching vectors with a filter like 'only this customer's documents' returns too few results. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r5]
+    reference_answer: >
+      With post-filter, the index first finds the top neighbors overall and then applies the metadata
+      filter. If this customer owns 0.1% of the data, almost none of the top results survive.
+      Pre-filter restricts the search to matching vectors first, but an HNSW graph search with a strict
+      filter can get stuck in parts of the graph with no matches. Use a database with filtered search
+      built in, raise the candidate count, or give large customers their own partition or index.
+
 sources:
   - "Malkov & Yashunin, Efficient and robust approximate nearest neighbor search using HNSW graphs (2016) — https://arxiv.org/abs/1603.09320"
   - "Faiss wiki: Guidelines to choose an index — https://github.com/facebookresearch/faiss/wiki/Guidelines-to-choose-an-index"

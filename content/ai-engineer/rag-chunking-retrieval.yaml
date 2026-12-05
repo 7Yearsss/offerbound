@@ -66,6 +66,19 @@ questions:
       at k on a labelled question set with a few sizes and pick what works, rather than guessing.
       Some systems also retrieve small chunks but pass the larger parent section to the model.
 
+  - id: q3
+    prompt: "Users ask follow-ups like 'what about the second one?' and your RAG bot retrieves nothing useful. How do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r5]
+    reference_answer: >
+      The follow-up alone has no searchable content: "the second one" means nothing to the retriever
+      without the earlier turns. Rewrite the query first: a small model turns the latest message plus
+      the chat history into a standalone question, like "What is the refund policy for annual plans?",
+      and that is what gets searched.
+      Then measure it: add multi-turn conversations to the labeled eval set and track recall at k for
+      rewritten versus raw queries.
+
 sources:
   - "Anthropic: Contextual Retrieval — https://www.anthropic.com/news/contextual-retrieval"
   - "Cormack et al., Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods — https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf"

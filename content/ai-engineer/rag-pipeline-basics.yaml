@@ -68,6 +68,19 @@ questions:
       to say it doesn't know, and build an evaluation set from these failures so fixes are
       measured.
 
+  - id: q3
+    prompt: "Your internal docs bot must not show HR documents to people who aren't allowed to see them. How do you build that in?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      Permission checks must happen at retrieval, not in the prompt. When we chunk and index each
+      document, store its access list as metadata in the vector store, synced from the source system.
+      At query time, filter the search by the user's groups, so only chunks they may read are retrieved
+      and put into the context. The model never sees the rest. This is also why RAG beats fine-tuning
+      here: fine-tuned knowledge can't respect permissions and isn't fresh. Sync permission changes
+      quickly.
+
 sources:
   - "Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020) — https://arxiv.org/abs/2005.11401"
   - "Anthropic: Contextual Retrieval — https://www.anthropic.com/news/contextual-retrieval"

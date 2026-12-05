@@ -61,6 +61,18 @@ questions:
       retrieved context. Traces from before and after show exactly what grew, for example more tool
       calls per request or a loop. Once found, I roll back the version and add a cost alert.
 
+  - id: q3
+    prompt: "After a prompt change, users quietly stopped using a feature, but no errors were logged. How would you have caught it sooner?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Quality problems don't throw errors, so you need quality signals: thumbs feedback, retries and
+      edits as implicit feedback, and an online eval that samples a few percent of production outputs
+      and grades them with a judge. An alert on a drop in any of them would have fired within a day.
+      Every prompt should also have a version attached to its traces, so metrics can be compared per
+      version and a regression shows up right after the change, with a quick roll back.
+
 sources:
   - "OpenTelemetry: Semantic conventions for generative AI — https://opentelemetry.io/docs/specs/semconv/gen-ai/"
   - "Langfuse documentation: Tracing — https://langfuse.com/docs/tracing"

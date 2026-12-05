@@ -67,6 +67,19 @@ questions:
       text. So the defence is mostly design: give the model the least privilege it needs and
       require confirmation for actions that matter.
 
+  - id: q3
+    prompt: "Your chatbot renders markdown, and an attacker's document makes it output an image link. Why is that dangerous?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      That's indirect prompt injection used for exfiltration. Hidden instructions in the untrusted content
+      tell the model to output an image whose URL contains private data from the conversation, like an
+      API key or the user's details. When the chat renders the markdown, the browser fetches that URL and
+      sends the data to the attacker, with no click.
+      Treat model output as untrusted output: sanitize markdown, don't load images or links from
+      arbitrary domains, allow only known hosts, and escape HTML.
+
 sources:
   - "OWASP Top 10 for LLM Applications — https://owasp.org/www-project-top-10-for-large-language-model-applications/"
   - "Simon Willison: Prompt injection explained — https://simonwillison.net/2023/May/2/prompt-injection-explained/"

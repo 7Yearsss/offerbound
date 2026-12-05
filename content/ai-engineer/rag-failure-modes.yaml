@@ -63,6 +63,18 @@ questions:
       with keyword search like BM25 so exact matches score high, then rerank the merged results so
       the best chunk lands in the top k. I'd also check ingestion kept the codes intact.
 
+  - id: q3
+    prompt: "Your docs have both the old and the new pricing page, and the bot sometimes quotes old prices. How do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r5]
+    reference_answer: >
+      That's stale and conflicting content in the index, so the fix starts at ingestion, not at
+      generation. Remove or archive the old page from the pipeline, and store metadata like updated date
+      and status on each chunk, so retrieval can filter out deprecated content or prefer the newest.
+      Find duplicate and near-duplicate pages during ingestion and keep one. When two sources still
+      conflict, instruct the model to prefer the most recent and mention the date.
+
 sources:
   - "Barnett et al., Seven Failure Points When Engineering a RAG System (2024) — https://arxiv.org/abs/2401.05856"
   - "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023) — https://arxiv.org/abs/2307.03172"

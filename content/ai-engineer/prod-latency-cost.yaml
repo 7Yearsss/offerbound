@@ -67,6 +67,19 @@ questions:
       with our own queue, and run batch jobs asynchronously off peak. And degrade gracefully in the UI, a clear message or a simpler
       non-LLM path, instead of an endless spinner.
 
+  - id: q3
+    prompt: "Your AI feature makes five LLM calls in a row and takes 12 seconds. How do you make it feel fast?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      First, the calls that don't depend on each other can run in parallel instead of one after another,
+      which often halves the time. Steps like classification or extraction can use a smaller model, which
+      is much faster.
+      Then stream the final answer so the user sees the first token in a second, and show progress for
+      the earlier steps, which changes perceived speed a lot. If some calls are still needed, consider
+      merging two of them into one prompt.
+
 sources:
   - "Anthropic documentation: Reducing latency — https://docs.anthropic.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-latency"
   - "Anthropic documentation: Prompt caching — https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching"
