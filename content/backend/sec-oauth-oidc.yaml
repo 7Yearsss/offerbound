@@ -65,6 +65,20 @@ questions:
       a userinfo endpoint. So OAuth answers 'can this app read my calendar', OIDC answers 'who is
       this user', and sign-in buttons use OIDC.
 
+  - id: q3
+    prompt: "Why does a mobile app need PKCE for OAuth, when a web server doesn't?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      In the authorization code flow, the user consents and is redirected back with a code, which the
+      app then exchanges for a token. A web server proves it's the client with a client secret. A
+      mobile app is a public client: any secret in the app can be extracted, and another app could
+      register the same redirect scheme and steal the code.
+      PKCE fixes that: the app makes a random code verifier and sends its hash, the code challenge,
+      with the first request. The exchange must include the original verifier, so a stolen code is
+      useless. Still use the state parameter against CSRF and an exact redirect URI.
+
 sources:
   - "OAuth 2.0 Simplified (Aaron Parecki) — https://www.oauth.com/"
   - "RFC 7636: PKCE — https://www.rfc-editor.org/rfc/rfc7636"

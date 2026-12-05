@@ -66,6 +66,19 @@ questions:
       bindings. On top of that, the database user should have least privilege, and validation
       helps, but filtering characters isn't a real fix.
 
+  - id: q3
+    prompt: "A user can type a URL and your server fetches it to show a link preview. What's the risk?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r5]
+    reference_answer: >
+      That's server-side request forgery, SSRF, on the OWASP top ten. An attacker gives an internal
+      address, like the cloud metadata endpoint at 169.254.169.254 or an admin service, and our server
+      fetches it from inside the network, possibly leaking a secret like cloud credentials.
+      Defenses: resolve the hostname and block private and link-local ranges, re-check after
+      redirects, allow only http and https, and run the fetcher in an isolated network with least
+      privilege. Requiring a token on the metadata service, as IMDSv2 does, closes the worst case.
+
 sources:
   - "OWASP Top 10 — https://owasp.org/www-project-top-ten/"
   - "OWASP SQL Injection Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"

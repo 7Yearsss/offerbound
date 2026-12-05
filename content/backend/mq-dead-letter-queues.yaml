@@ -60,6 +60,19 @@ questions:
       messages go to the DLQ automatically with their error, so one bad message can never block the
       consumer again.
 
+  - id: q3
+    prompt: "Ten thousand orders landed in the dead letter queue after a bug. The fix is deployed. How do you get them processed safely?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      First inspect a sample from the DLQ to confirm they all failed for the bug we fixed, and not for
+      some other poison message that would fail again.
+      Then redrive them back to the main queue at a limited rate, so the replay doesn't overload the
+      consumers or downstream services. Some of them may have partly succeeded before failing, so the
+      consumer has to be idempotent, with a dedup check on the order id, or we risk a duplicate charge
+      or email. Keep an alert on DLQ depth so next time we notice within minutes.
+
 sources:
   - "AWS: Amazon SQS dead-letter queues — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
   - "Uber Engineering: Building reliable reprocessing and dead letter queues with Kafka — https://www.uber.com/blog/reliable-reprocessing/"

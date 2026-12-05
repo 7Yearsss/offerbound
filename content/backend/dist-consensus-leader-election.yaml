@@ -61,6 +61,19 @@ questions:
       four nodes still only survive one failure, and a network split two against two leaves no
       majority at all. The overlap between majorities is what prevents split brain.
 
+  - id: q3
+    prompt: "A network partition splits a five-node Raft cluster into groups of three and two. What happens on each side?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Raft needs a majority, a quorum of three out of five nodes, to elect a leader or commit a write.
+      The side with three nodes can elect a leader: a candidate starts a new term, asks for votes, and
+      wins with three. That side keeps serving.
+      The side with two can't reach a majority, so it can't commit anything. If the old leader was
+      there, its writes never commit and it steps down when it sees a higher term. That's how Raft avoids
+      split brain: two leaders can't both commit because two majorities always overlap.
+
 sources:
   - "Ongaro & Ousterhout, In Search of an Understandable Consensus Algorithm (Raft) — https://raft.github.io/raft.pdf"
   - "The Raft website and visualization — https://raft.github.io/"

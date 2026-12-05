@@ -65,6 +65,19 @@ questions:
       QUIC, under HTTP/3, builds its own reliability on top of UDP to avoid TCP's head-of-line
       blocking.
 
+  - id: q3
+    prompt: "Downloads from a server across the world are slow even though both ends have fast links. Why might TCP be the bottleneck?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r4]
+    reference_answer: >
+      TCP is reliable and ordered: the sender waits for an ack before sending more than its window
+      allows. With a long round trip, say 200 ms, a small window means the link sits idle most of the
+      time, so throughput is window divided by round trip.
+      Congestion control makes it worse: each new connection starts in slow start, and any lost packet
+      triggers a retransmit and shrinks the window. Fixes are bigger flow control windows, a modern
+      congestion algorithm like BBR, reusing connections, or serving from a CDN close to the user.
+
 sources:
   - "High Performance Browser Networking: Building Blocks of TCP — https://hpbn.co/building-blocks-of-tcp/"
   - "Cloudflare Learning: What happens in a TLS handshake — https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/"

@@ -7481,6 +7481,18 @@
       "r4"
      ],
      "referenceAnswer": "Decisions need a majority quorum. With three nodes the majority is two, so one can fail; with five, three, so two can fail; 2f+1 nodes tolerate f failures. An even number adds no tolerance: four nodes still only survive one failure, and a network split two against two leaves no majority at all. The overlap between majorities is what prevents split brain."
+    },
+    {
+     "id": "q3",
+     "prompt": "A network partition splits a five-node Raft cluster into groups of three and two. What happens on each side?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Raft needs a majority, a quorum of three out of five nodes, to elect a leader or commit a write. The side with three nodes can elect a leader: a candidate starts a new term, asks for votes, and wins with three. That side keeps serving. The side with two can't reach a majority, so it can't commit anything. If the old leader was there, its writes never commit and it steps down when it sees a higher term. That's how Raft avoids split brain: two leaders can't both commit because two majorities always overlap."
     }
    ]
   },
@@ -13587,6 +13599,18 @@
       "r2"
      ],
      "referenceAnswer": "It's a poison message being retried forever. Short term, move it aside to a dead-letter queue so the rest flow again. Long term, configure a retry limit with backoff, after which failed messages go to the DLQ automatically with their error, so one bad message can never block the consumer again."
+    },
+    {
+     "id": "q3",
+     "prompt": "Ten thousand orders landed in the dead letter queue after a bug. The fix is deployed. How do you get them processed safely?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First inspect a sample from the DLQ to confirm they all failed for the bug we fixed, and not for some other poison message that would fail again. Then redrive them back to the main queue at a limited rate, so the replay doesn't overload the consumers or downstream services. Some of them may have partly succeeded before failing, so the consumer has to be idempotent, with a dedup check on the order id, or we risk a duplicate charge or email. Keep an alert on DLQ depth so next time we notice within minutes."
     }
    ]
   },
@@ -14593,6 +14617,17 @@
       "r4"
      ],
      "referenceAnswer": "TCP gives a reliable, ordered stream: it numbers bytes, acknowledges them and retransmits lost packets, and it does flow and congestion control. That's what you want for APIs, files or anything where every byte matters. But that reliability costs latency: a lost packet holds up everything behind it. For real-time things like voice, video calls or games, a late packet is useless, so UDP is better: no handshake, no retransmission, and the application decides what to do about loss. DNS uses UDP for small queries too. And QUIC, under HTTP/3, builds its own reliability on top of UDP to avoid TCP's head-of-line blocking."
+    },
+    {
+     "id": "q3",
+     "prompt": "Downloads from a server across the world are slow even though both ends have fast links. Why might TCP be the bottleneck?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "TCP is reliable and ordered: the sender waits for an ack before sending more than its window allows. With a long round trip, say 200 ms, a small window means the link sits idle most of the time, so throughput is window divided by round trip. Congestion control makes it worse: each new connection starts in slow start, and any lost packet triggers a retransmit and shrinks the window. Fixes are bigger flow control windows, a modern congestion algorithm like BBR, reusing connections, or serving from a CDN close to the user."
     }
    ]
   },
@@ -17396,6 +17431,18 @@
       "r3"
      ],
      "referenceAnswer": "Backpressure slows the producer down: a bounded buffer fills up and the producer has to wait, like flow control in a stream, so no work is lost. Load shedding drops work: when the service is over capacity it rejects requests early with a 503 so the requests it accepts are served quickly. Backpressure fits internal pipelines; shedding fits user-facing APIs where waiting is worse than failing fast."
+    },
+    {
+     "id": "q3",
+     "prompt": "After a short outage, your service comes back and immediately falls over again. Why, and how do you stop it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "That's a retry storm: every client retried during the outage, so when the service returns it faces the normal load plus all the retries at once. Clients should retry with exponential backoff and jitter so they spread out. On the server, use load shedding: an adaptive concurrency limit, and reject the extra with a 503 fast instead of queueing. Shed by priority, so checkout and login get through before background sync, and rate limit noisy clients. Bringing traffic back gradually also helps."
     }
    ]
   },
@@ -18163,6 +18210,18 @@
       "r4"
      ],
      "referenceAnswer": "Every server runs its own copy of cron, so the job fires five times. The job needs a single owner per run. The simplest fix is a lock: each server tries to claim the run in the database, with a unique row for this job and date, or a lock in Redis with an expiry, and only the one that wins runs the job. Leader election does the same at the scheduler level. Even so, a crash halfway can cause a retry, so the job itself should be idempotent: record that tonight's report was sent and skip if it already was. A proper scheduler service with claimed jobs and leases is the longer-term answer."
+    },
+    {
+     "id": "q3",
+     "prompt": "A worker crashes halfway through a job. How does your scheduler make sure the job still runs, and runs only once?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "When a worker claims a job it takes a lease, for example with SELECT FOR UPDATE SKIP LOCKED and a locked-until timestamp, and sends a heartbeat to extend it while it runs. If the worker crashes, the heartbeat stops, the lease times out, and another worker claims the job again. So a job can run twice, and the job itself must be idempotent, for example keyed on job id plus run time. Failed runs retry with backoff up to max attempts, then go to a dead letter list with an alert."
     }
    ]
   },
@@ -18315,6 +18374,17 @@
       "r3"
      ],
      "referenceAnswer": "Fan-out on write does the work when someone posts: the post ID is pushed into every follower's feed, so reads are a quick fetch of a precomputed list. It breaks on accounts with millions of followers, where one post means millions of writes and the feed lags. Fan-out on read does the work when someone opens the app: collect recent posts from everyone they follow and merge them. Writes are free, but it breaks for users who follow thousands of accounts, and it makes every read slow. Most real systems use a hybrid: push for regular accounts, pull for celebrities, and merge at read time."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users complain the feed shows the same posts again when they scroll. How would you paginate a feed?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Offset pagination breaks on a feed: new posts arrive at the top, so page two shifts and shows posts from page one again. Use cursor pagination instead: the client sends the id or score of the last post it saw, and we return the next items after it. The feed itself is a Redis sorted set of post ids per user, so reading after a cursor is cheap, and we hydrate the ids into full posts from a cache. New posts since the first load show as a \"new posts\" pill instead of being inserted into the list."
     }
    ]
   },
@@ -19091,6 +19161,16 @@
       "r5"
      ],
      "referenceAnswer": "SQL injection happens when user input is concatenated into a SQL string, so the input can change the query itself. A name like ' OR '1'='1 turns a lookup into 'return every row', and worse inputs can drop tables or read other data. The fix is parameterized queries, or prepared statements: the query is sent with placeholders and the values separately, so the database always treats input as data, never as SQL. ORMs do this if you use their bindings. On top of that, the database user should have least privilege, and validation helps, but filtering characters isn't a real fix."
+    },
+    {
+     "id": "q3",
+     "prompt": "A user can type a URL and your server fetches it to show a link preview. What's the risk?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r5"
+     ],
+     "referenceAnswer": "That's server-side request forgery, SSRF, on the OWASP top ten. An attacker gives an internal address, like the cloud metadata endpoint at 169.254.169.254 or an admin service, and our server fetches it from inside the network, possibly leaking a secret like cloud credentials. Defenses: resolve the hostname and block private and link-local ranges, re-check after redirects, allow only http and https, and run the fetcher in an isolated network with least privilege. Requiring a token on the metadata service, as IMDSv2 does, closes the worst case."
     }
    ]
   },
@@ -19222,6 +19302,18 @@
       "r1"
      ],
      "referenceAnswer": "OAuth 2.0 is about delegated authorization: a user lets an app access some of their data on another service, limited by scopes, without giving it their password. The result is an access token for an API, and the app isn't supposed to treat it as proof of identity. OpenID Connect is a layer on top that standardises authentication. It adds the openid scope, an ID token, which is a signed JWT with the user's identity and who issued it, and a userinfo endpoint. So OAuth answers 'can this app read my calendar', OIDC answers 'who is this user', and sign-in buttons use OIDC."
+    },
+    {
+     "id": "q3",
+     "prompt": "Why does a mobile app need PKCE for OAuth, when a web server doesn't?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "In the authorization code flow, the user consents and is redirected back with a code, which the app then exchanges for a token. A web server proves it's the client with a client secret. A mobile app is a public client: any secret in the app can be extracted, and another app could register the same redirect scheme and steal the code. PKCE fixes that: the app makes a random code verifier and sends its hash, the code challenge, with the first request. The exchange must include the original verifier, so a stolen code is useless. Still use the state parameter against CSRF and an exact redirect URI."
     }
    ]
   }

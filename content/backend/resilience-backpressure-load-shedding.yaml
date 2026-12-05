@@ -62,6 +62,19 @@ questions:
       quickly. Backpressure fits internal pipelines; shedding fits user-facing APIs where waiting is
       worse than failing fast.
 
+  - id: q3
+    prompt: "After a short outage, your service comes back and immediately falls over again. Why, and how do you stop it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      That's a retry storm: every client retried during the outage, so when the service returns it
+      faces the normal load plus all the retries at once.
+      Clients should retry with exponential backoff and jitter so they spread out. On the server, use
+      load shedding: an adaptive concurrency limit, and reject the extra with a 503 fast instead of
+      queueing. Shed by priority, so checkout and login get through before background sync, and rate
+      limit noisy clients. Bringing traffic back gradually also helps.
+
 sources:
   - "AWS Builders' Library: Using load shedding to avoid overload — https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/"
   - "Google SRE Book: Handling overload — https://sre.google/sre-book/handling-overload/"

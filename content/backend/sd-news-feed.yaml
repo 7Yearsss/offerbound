@@ -69,6 +69,19 @@ questions:
       thousands of accounts, and it makes every read slow. Most real systems use a hybrid: push
       for regular accounts, pull for celebrities, and merge at read time.
 
+  - id: q3
+    prompt: "Users complain the feed shows the same posts again when they scroll. How would you paginate a feed?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r5]
+    reference_answer: >
+      Offset pagination breaks on a feed: new posts arrive at the top, so page two shifts and shows
+      posts from page one again. Use cursor pagination instead: the client sends the id or score of the
+      last post it saw, and we return the next items after it.
+      The feed itself is a Redis sorted set of post ids per user, so reading after a cursor is cheap,
+      and we hydrate the ids into full posts from a cache. New posts since the first load show as a
+      "new posts" pill instead of being inserted into the list.
+
 sources:
   - "System Design Interview, Alex Xu, chapter 11: Design a News Feed System"
   - "Twitter engineering: Timelines at scale (QCon talk, Raffi Krikorian) — https://www.infoq.com/presentations/Twitter-Timeline-Scalability/"
