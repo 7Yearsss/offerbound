@@ -151,6 +151,18 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         settle()
         snap("31-materials-more", app)
+
+        app.swipeDown()
+        let write = app.buttons["write-questions"]
+        guard write.waitForExistence(timeout: 3) else { return XCTFail("No write-questions button") }
+        write.tap()
+        let question = app.buttons["personal-question"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 6))
+        settle()
+        snap("32-materials-questions", app)
+        question.tap()
+        settle(1.5)
+        snap("33-personal-practice", app)
     }
 
     /// Start answering asks for speech and microphone access; the answers arrive on background queues.

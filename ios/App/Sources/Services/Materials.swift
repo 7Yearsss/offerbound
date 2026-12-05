@@ -1,4 +1,5 @@
 import Foundation
+import OfferboundCore
 import PDFKit
 import Vision
 import UIKit
@@ -59,6 +60,21 @@ struct MaterialsState: Codable, Sendable, Equatable {
 
     var documents: [Document]
     var profile: Profile?
+    /// Written from the profile on request (P2); kept until the candidate asks for a new set.
+    var questions: [PersonalQuestion]
+
+    init(documents: [Document], profile: Profile?, questions: [PersonalQuestion] = []) {
+        self.documents = documents
+        self.profile = profile
+        self.questions = questions
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        documents = try c.decode([Document].self, forKey: .documents)
+        profile = try c.decodeIfPresent(Profile.self, forKey: .profile)
+        questions = try c.decodeIfPresent([PersonalQuestion].self, forKey: .questions) ?? []
+    }
 
     static let empty = MaterialsState(documents: [], profile: nil)
 }

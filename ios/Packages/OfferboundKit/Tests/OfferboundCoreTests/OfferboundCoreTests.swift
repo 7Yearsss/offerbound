@@ -495,3 +495,23 @@ final class AIFeedbackTests: XCTestCase {
         XCTAssertEqual(parts.map(\.placeholder), [false, true, false, true, false])
     }
 }
+
+final class PersonalQuestionTests: XCTestCase {
+    func testTheSetBecomesOnePracticePoint() throws {
+        let json = """
+        [{"id":"pq-1","kind":"deep_dive","project":"Ledger","prompt":"Why event sourcing?","referenceAnswer":"Audit.",
+          "rubric":[{"id":"pq-1.r1","text":"Names the problem","weight":2,"core":true,"keywords":["audit"]}]},
+         {"id":"pq-2","kind":"behavioral","project":null,"prompt":"A call you got wrong?","referenceAnswer":"Owns it.",
+          "rubric":[{"id":"pq-2.r1","text":"Owns it","weight":3,"core":true}]}]
+        """
+        let questions = try JSONDecoder().decode([PersonalQuestion].self, from: Data(json.utf8))
+        let point = ContentBundle.Point.personal(questions)
+        XCTAssertEqual(point.id, PersonalQuestion.pointID)
+        XCTAssertEqual(point.rubric.map(\.id), ["pq-1.r1", "pq-2.r1"])
+        XCTAssertEqual(point.question("pq-2")?.rubric, ["pq-2.r1"])
+        XCTAssertEqual(questions[1].kind, .behavioral)
+        XCTAssertNil(questions[1].project)
+        let feedback = OfflineFeedbackEngine.evaluate(transcript: "It was mostly about the audit trail", rubric: questions[0].rubric, duration: nil)
+        XCTAssertEqual(feedback.items.filter(\.covered).map(\.id), ["pq-1.r1"])
+    }
+}

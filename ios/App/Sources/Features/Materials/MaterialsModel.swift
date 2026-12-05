@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import OfferboundCore
 
 /// Loads and changes the candidate's materials; the view only renders `state` and `phase`.
 @MainActor
@@ -12,13 +13,15 @@ final class MaterialsModel {
         case reading
         /// The server is rebuilding the profile.
         case building
+        /// The server is writing questions from the profile.
+        case writing
         case failed(String)
     }
 
     private(set) var state = MaterialsState.empty
     private(set) var phase: Phase = .loading
 
-    var busy: Bool { phase == .reading || phase == .building }
+    var busy: Bool { phase == .reading || phase == .building || phase == .writing }
 
     func load() async {
         if DemoAI.isOn {
@@ -74,11 +77,31 @@ final class MaterialsModel {
         }
     }
 
+    func writeQuestions() async {
+        phase = .writing
+        if DemoAI.isOn {
+            try? await Task.sleep(for: .seconds(2.5))
+            state.questions = DemoMaterials.questions
+            phase = .idle
+            Haptics.success()
+            return
+        }
+        do {
+            state = try await AIClient.shared.writeQuestions()
+            phase = .idle
+            Haptics.success()
+        } catch AIClient.Failure.quotaExhausted {
+            phase = .failed("Today's AI answers are used up")
+        } catch {
+            phase = .failed("Couldn't write questions")
+        }
+    }
+
     func delete(_ document: MaterialsState.Document) async {
         let before = state
         state.documents.removeAll { $0.id == document.id }
         if DemoAI.isOn {
-            if state.documents.isEmpty { state.profile = nil }
+            if state.documents.isEmpty { state = .empty }
             return
         }
         phase = .building
@@ -127,6 +150,30 @@ enum DemoMaterials {
         documents: [.init(id: "demo-1", kind: .resume, title: "Resume 2026", characters: 4180, createdAt: "2026-12-01T09:00:00Z")],
         profile: profile
     )
+
+    static let questions: [PersonalQuestion] = [
+        .init(id: "pq-demo1", kind: .deepDive, project: "Ledger rewrite",
+              prompt: "You moved the ledger from nightly batches to event sourcing. Why that over making the batch job incremental?",
+              referenceAnswer: "A strong answer names what the batch design couldn't do, weighs the incremental option and says what event sourcing cost.",
+              rubric: [.init(id: "pq-demo1.r1", text: "Names what the batch design couldn't do", weight: 3, core: true, keywords: ["batch", "latency", "audit"]),
+                       .init(id: "pq-demo1.r2", text: "Weighs the incremental alternative", weight: 2, core: false, keywords: ["incremental", "alternative"]),
+                       .init(id: "pq-demo1.r3", text: "Says what event sourcing cost", weight: 2, core: false, keywords: ["replay", "storage", "complexity"])]),
+        .init(id: "pq-demo2", kind: .deepDive, project: "Ledger rewrite",
+              prompt: "Reconciliation went from 6 hours to 20 minutes. How did you measure that, and what else changed at the same time?",
+              referenceAnswer: "A strong answer gives the baseline, the measurement and the confounders.",
+              rubric: [.init(id: "pq-demo2.r1", text: "Gives the baseline and how it was measured", weight: 3, core: true, keywords: ["baseline", "measured"]),
+                       .init(id: "pq-demo2.r2", text: "Names confounding changes", weight: 2, core: false, keywords: ["same time", "also changed"])]),
+        .init(id: "pq-demo3", kind: .deepDive, project: "Idempotent payouts API",
+              prompt: "Walk me through what happens when a payout request is retried after a timeout from the bank.",
+              referenceAnswer: "A strong answer covers the idempotency key, where it's stored and how the bank's state is reconciled.",
+              rubric: [.init(id: "pq-demo3.r1", text: "Explains the idempotency key and its scope", weight: 3, core: true, keywords: ["idempotency key", "key"]),
+                       .init(id: "pq-demo3.r2", text: "Handles the unknown bank state", weight: 3, core: true, keywords: ["unknown", "status", "reconcile"])]),
+        .init(id: "pq-demo4", kind: .behavioral, project: nil,
+              prompt: "Tell me about a time you pushed back on a deadline as tech lead.",
+              referenceAnswer: "A strong answer gives the situation, the trade-off offered and the outcome.",
+              rubric: [.init(id: "pq-demo4.r1", text: "Offers a concrete trade-off", weight: 3, core: true, keywords: ["trade-off", "scope"]),
+                       .init(id: "pq-demo4.r2", text: "States the outcome", weight: 2, core: false, keywords: ["result", "shipped"])]),
+    ]
 
     static func adding(kind: MaterialsState.Kind, title: String, text: String, to state: MaterialsState) -> MaterialsState {
         var next = state

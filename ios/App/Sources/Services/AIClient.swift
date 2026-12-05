@@ -89,6 +89,11 @@ actor AIClient {
         }
     }
 
+    /// Questions about the candidate's own projects; counts as one AI feedback.
+    func writeQuestions() async throws -> MaterialsState {
+        try await send { try await self.signedPost("api/v1/profile/questions", body: Data()) }
+    }
+
     func forgetMaterials() async throws {
         var request = try await authorized(path: "api/v1/profile")
         request.httpMethod = "DELETE"

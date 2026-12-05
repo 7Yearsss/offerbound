@@ -20,6 +20,7 @@ For each question:
 - "referenceAnswer": what a strong answer would cover for THIS candidate, 60 to 120 words, written as guidance
   ("A strong answer names... explains... gives a number for..."), never inventing facts about them.
 - "rubric": 3 to 5 items. "text" is one checkable thing a strong answer does. "weight" 1 to 3. "core" true for
-  the one or two items an answer must have.
+  the one or two items an answer must have. "keywords": 2 to 4 short words or phrases a candidate who covers the
+  item would likely say out loud (used to spot it in a transcript).
 
 Write in the language of the profile.

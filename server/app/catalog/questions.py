@@ -121,7 +121,10 @@ class PersonalQuestion:
             "project": self.project,
             "prompt": self.prompt,
             "referenceAnswer": self.reference_answer,
-            "rubric": [{"id": r.id, "text": r.text, "weight": r.weight, "core": r.core} for r in self.rubric],
+            "rubric": [
+                {"id": r.id, "text": r.text, "weight": r.weight, "core": r.core, "keywords": list(r.keywords)}
+                for r in self.rubric
+            ],
         }
 
     def spec(self) -> GradingSpec:
@@ -138,7 +141,13 @@ class PersonalQuestion:
 
 def _personal(row) -> PersonalQuestion:
     rubric = tuple(
-        RubricItem(id=str(i["id"]), text=str(i["text"]), weight=int(i.get("weight", 1)), core=bool(i.get("core")))
+        RubricItem(
+            id=str(i["id"]),
+            text=str(i["text"]),
+            weight=int(i.get("weight", 1)),
+            core=bool(i.get("core")),
+            keywords=tuple(str(k) for k in i.get("keywords", [])),
+        )
         for i in _json(row.rubric)
     )
     return PersonalQuestion(row.id, row.kind, row.project, row.prompt, row.reference_answer, rubric)

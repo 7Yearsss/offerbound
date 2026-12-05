@@ -20,6 +20,7 @@ class _Item(_Model):
     text: str = Field(min_length=1)
     weight: int = Field(ge=1, le=3)
     core: bool
+    keywords: list[str] = Field(default_factory=list, max_length=6)
 
 
 class _Question(_Model):
@@ -38,8 +39,13 @@ def _item() -> dict[str, Any]:
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["text", "weight", "core"],
-        "properties": {"text": {"type": "string"}, "weight": {"type": "integer"}, "core": {"type": "boolean"}},
+        "required": ["text", "weight", "core", "keywords"],
+        "properties": {
+            "text": {"type": "string"},
+            "weight": {"type": "integer"},
+            "core": {"type": "boolean"},
+            "keywords": {"type": "array", "items": {"type": "string"}},
+        },
     }
 
 
@@ -71,11 +77,20 @@ def _question(q: _Question) -> PersonalQuestion:
     items = list(q.rubric)
     if not any(i.core for i in items):
         items[0] = items[0].model_copy(update={"core": True})
-    rubric = tuple(RubricItem(id=f"r{n + 1}", text=i.text, weight=i.weight, core=i.core) for n, i in enumerate(items))
-    project = (q.project or "").strip() or None
-    return PersonalQuestion(
-        f"pq-{secrets.token_hex(4)}", q.kind, project, q.prompt.strip(), q.reference_answer.strip(), rubric
+    # Rubric ids are unique across the set, so the app can keep every question's items in one list.
+    question_id = f"pq-{secrets.token_hex(4)}"
+    rubric = tuple(
+        RubricItem(
+            id=f"{question_id}.r{n + 1}",
+            text=i.text,
+            weight=i.weight,
+            core=i.core,
+            keywords=tuple(k.strip() for k in i.keywords if k.strip()),
+        )
+        for n, i in enumerate(items)
     )
+    project = (q.project or "").strip() or None
+    return PersonalQuestion(question_id, q.kind, project, q.prompt.strip(), q.reference_answer.strip(), rubric)
 
 
 async def write_questions(

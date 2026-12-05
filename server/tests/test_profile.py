@@ -80,7 +80,12 @@ QUESTIONS = {
             "prompt": "Why event sourcing for the ledger rather than a classic double-entry table?",
             "referenceAnswer": "A strong answer names the audit and replay needs, and the cost it accepted.",
             "rubric": [
-                {"text": "Names the problem the old design had", "weight": 2, "core": False},
+                {
+                    "text": "Names the problem the old design had",
+                    "weight": 2,
+                    "core": False,
+                    "keywords": ["audit", " "],
+                },
                 {"text": "Weighs an alternative", "weight": 1, "core": False},
             ],
         },
@@ -113,7 +118,7 @@ async def test_written_questions_get_ids_and_a_core_item():
     written = await write_questions(model, PROFILE)
     assert len(written) == 3 and all(q.id.startswith("pq-") for q in written)
     first = written[0]
-    assert [r.id for r in first.rubric] == ["r1", "r2"] and first.rubric[0].core
+    assert [r.id for r in first.rubric] == [f"{first.id}.r1", f"{first.id}.r2"] and first.rubric[0].core
     assert written[1].project is None and written[1].spec().behavioral
     assert first.spec().point_id == "personal"
     request = model.requests[0]
@@ -134,18 +139,21 @@ async def test_personal_questions_are_graded_for_their_device_only(config: Setti
         assert [q["kind"] for q in state["questions"]] == ["deep_dive", "behavioral", "deep_dive"]
         question = state["questions"][0]
         assert question["rubric"][0] == {
-            "id": "r1",
+            "id": f"{question['id']}.r1",
             "text": "Names the problem the old design had",
             "weight": 2,
             "core": True,
+            "keywords": ["audit"],
         }
         assert (await client.get("/api/v1/profile")).json()["questions"] == state["questions"]
 
-        model.by_prompt["mock/follow-up"] = [json.dumps({"followUp": "Why not CDC?", "targets": "r2"})]
+        model.by_prompt["mock/follow-up"] = [
+            json.dumps({"followUp": "Why not CDC?", "targets": f"{question['id']}.r2"})
+        ]
         turn = await client.post(
             "/api/v1/mock/follow-up", json={"pointId": "personal", "questionId": question["id"], "answer": "Audit."}
         )
-        assert turn.json() == {"followUp": "Why not CDC?", "targets": "r2"}
+        assert turn.json() == {"followUp": "Why not CDC?", "targets": f"{question['id']}.r2"}
 
     async for other in client_for(app):
         missing = await other.post(

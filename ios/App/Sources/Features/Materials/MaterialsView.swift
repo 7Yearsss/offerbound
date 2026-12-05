@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
+import OfferboundCore
 
 /// The candidate's own material: who the AI thinks they are (from their documents), the projects it will ask
 /// about, and the documents themselves.
@@ -13,6 +14,7 @@ struct MaterialsView: View {
     @State private var pasting: MaterialsState.Kind?
     @State private var confirmForget = false
     @State private var deleting: MaterialsState.Document?
+    @State private var practising: PersonalQuestion?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -25,6 +27,10 @@ struct MaterialsView: View {
                     default:
                         if let profile = model.state.profile {
                             ProfileCard(profile: profile, building: model.phase == .building).entrance(0)
+                            PersonalQuestions(questions: model.state.questions, writing: model.phase == .writing,
+                                              disabled: model.busy, write: { Task { await model.writeQuestions() } },
+                                              open: { practising = $0 })
+                                .entrance(1)
                             if !profile.projects.isEmpty { ProjectCarousel(projects: profile.projects).entrance(1) }
                             if !profile.requirements.isEmpty { RequirementsCard(requirements: profile.requirements).entrance(2) }
                         } else if model.state.documents.isEmpty {
@@ -99,6 +105,12 @@ struct MaterialsView: View {
             Text("Your documents and the profile drawn from them are removed from our server.")
         }
         .sensoryFeedback(.selection, trigger: model.state.documents.count)
+        .fullScreenCover(item: $practising) { question in
+            let point = ContentBundle.Point.personal(model.state.questions)
+            if let start = point.question(question.id) {
+                PracticeFlowView(point: point, question: start)
+            }
+        }
     }
 
     enum Source { case pdf, photo, paste }
@@ -224,6 +236,139 @@ private struct ProfileCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface(radius: 28, sheen: true)
         .opacity(building ? 0.75 : 1)
+    }
+}
+
+/// Questions written about the candidate's own work. Before there are any, one button writes them.
+private struct PersonalQuestions: View {
+    let questions: [PersonalQuestion]
+    let writing: Bool
+    let disabled: Bool
+    let write: () -> Void
+    let open: (PersonalQuestion) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("For you").font(.headline).foregroundStyle(Palette.ink)
+                if !questions.isEmpty {
+                    Text("\(questions.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.sub)
+                }
+                Spacer()
+                if !questions.isEmpty {
+                    Button(action: write) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline.weight(.semibold))
+                            .symbolEffect(.rotate, isActive: writing)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.coralText)
+                    .disabled(disabled)
+                    .accessibilityLabel("New questions")
+                    .accessibilityIdentifier("rewrite-questions")
+                }
+            }
+            .padding(.horizontal, 6)
+            if questions.isEmpty {
+                WriteQuestionsCard(writing: writing, disabled: disabled, write: write)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(questions.enumerated()), id: \.element.id) { index, question in
+                        if index > 0 { Divider().padding(.leading, 56) }
+                        PersonalQuestionRow(question: question) { open(question) }
+                    }
+                }
+                .cardSurface(radius: 24, sheen: false)
+                .opacity(writing ? 0.5 : 1)
+                .overlay {
+                    if writing { ProgressView().controlSize(.large).tint(Palette.coral) }
+                }
+            }
+        }
+    }
+}
+
+private struct WriteQuestionsCard: View {
+    let writing: Bool
+    let disabled: Bool
+    let write: () -> Void
+
+    var body: some View {
+        Button(action: write) {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().fill(Palette.coral.opacity(0.14))
+                    Image(systemName: "sparkles")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Palette.coral)
+                        .symbolEffect(.variableColor.iterative.reversing, isActive: writing)
+                }
+                .frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(writing ? "Writing your questions" : "Questions on your projects")
+                        .font(.headline)
+                        .foregroundStyle(Palette.ink)
+                        .contentTransition(.opacity)
+                    Text("Deep dives · behavioral")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.sub)
+                }
+                Spacer(minLength: 0)
+                if !writing {
+                    Image(systemName: "arrow.right.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(Palette.coral)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .cardSurface(radius: 24, sheen: true)
+        .disabled(disabled)
+        .animation(Motion.smooth, value: writing)
+        .accessibilityIdentifier("write-questions")
+    }
+}
+
+private struct PersonalQuestionRow: View {
+    let question: PersonalQuestion
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: question.kind == .behavioral ? "person.2.fill" : "scope")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(question.kind == .behavioral ? Palette.green : Palette.coral)
+                    .frame(width: 28, height: 28)
+                    .background((question.kind == .behavioral ? Palette.green : Palette.coral).opacity(0.12), in: Circle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(question.project ?? "Behavioral")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Palette.sub)
+                        .textCase(.uppercase)
+                    Text(question.prompt)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.sub.opacity(0.6))
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("personal-question")
     }
 }
 
