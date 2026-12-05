@@ -210,6 +210,18 @@ server/app/
 - **ElevenLabs 只用声音**，不用它的 Conversational AI 代理：面试官的追问策略和评分是产品核心，留在服务端。
 - 国内上线时 Gemini / ElevenLabs 都要换成国内对应服务。表里每一行只是网关档位或一个适配器，业务代码不变。
 
+### 4.8 实时语音底座：LiveKit（2026-12-05 决定）
+
+模拟面试的"实时通话"用 **LiveKit** 做底座，不自己拼 WebRTC / 音频流。
+
+- **LiveKit Server**（媒体转发）+ **LiveKit Agents**（Python，和我们的 server 同语言）跑面试官进程；iOS 用官方 Swift SDK 进房间。
+- 仍是 §4.7 的流水线：Agents 里接 STT 插件 → **我们自己的面试官节点**（自定义 `llm_node`，复用 `app.mock` 的追问提示词、rubric 和网关）→ ElevenLabs TTS 插件。逐字稿每轮回写，评分照旧走 `/feedback`。
+- 白拿的能力：VAD、语义轮次判断、用户插话打断、回声消除、弱网重连。这些自己做至少几周。
+- 以后要试 Gemini Live / OpenAI Realtime，只是换 Agents 的一个插件，App 和评分不动。
+- 部署：海外用 LiveKit Cloud（免运维，按分钟计费）；国内自托管 `livekit-server`（开源，Apache-2.0）+ 国内 STT/TTS 插件。
+- 接口：`POST /api/v1/mock/session`（需 App Attest + 额度）→ 下发房间名和短期 LiveKit token，并派发面试官 Agent；App 不持有任何 LiveKit 密钥。
+- 离线 / 未配置时，现有的端上模拟面试（系统语音识别 + 本地追问规则）原样保留。
+
 ## 5. 账号、额度、防滥用
 
 - **先免注册**：首次启动由服务端发匿名设备账号，配合 **App Attest** 证明请求来自真 App，防止接口被刷。
@@ -277,6 +289,7 @@ server/app/
 | D6 | 模拟面试：`/v1/mock/turn` 追问 + 报告分阶段推送 | UI 测试走完一场，报告逐题出现 |
 | D7 | 评测集与 CI 回归 | PR 上能看到指标表 |
 | D8 | 隐私告知、隐私页、App Store 隐私标签更新 | 截图检查 |
+| D9 | 实时语音面试：LiveKit Agents 面试官 + `/mock/session` 发 token + iOS 通话界面（§4.8） | 本地 livekit-server + 假 STT/TTS 跑通一轮问答 |
 
 ---
 
