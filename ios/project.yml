@@ -45,6 +45,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Offerbound listens while you answer interview questions out loud.
         NSSpeechRecognitionUsageDescription: Your spoken answers are turned into text so you can review them and get feedback.
+        # The AI service (server/). Empty: no AI, offline feedback only.
+        OBAPIBaseURL: $(OFFERBOUND_API_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(OFFERBOUND_BUNDLE_ID)

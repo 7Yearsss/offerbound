@@ -13,6 +13,8 @@ enum Palette {
     static let coral = Color(light: 0xE8553A, dark: 0xFF6B4A)
     static let coralText = Color(light: 0xC8452E, dark: 0xFF8A70)
     static let green = Color(light: 0x2F7A4F, dark: 0x6FCF97)
+    /// Partly there: a rubric point mentioned but not explained.
+    static let amber = Color(light: 0xB7791F, dark: 0xF2B84B)
     static let mockBackground = Color(light: 0x0E0F12, dark: 0x1E2027)
 
     static let tint = Color(light: 0xE8553A, dark: 0xFF6B4A, lightAlpha: 0.13, darkAlpha: 0.16)

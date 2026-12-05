@@ -439,3 +439,58 @@ final class MockSlotIdentityTests: XCTestCase {
         }
     }
 }
+
+final class AIFeedbackTests: XCTestCase {
+    private func events(_ raw: String) -> [ServerSentEvent] {
+        var parser = EventStreamParser()
+        return raw.split(separator: "\n", omittingEmptySubsequences: false).compactMap { parser.feed(String($0)) }
+    }
+
+    func testParsesEventsAndSkipsPings() {
+        let parsed = events("event: item\r\ndata: {\"a\":1}\r\n\r\n: ping\r\n\r\nevent: done\r\ndata: {}\r\n")
+        XCTAssertEqual(parsed, [ServerSentEvent(event: "item", data: "{\"a\":1}"), ServerSentEvent(event: "done", data: "{}")])
+    }
+
+    func testBuildsUpTheWholeFeedback() throws {
+        let stream = """
+        event: item
+        data: {"id":"r1","text":"Names it","weight":3,"core":true,"score":2,"evidence":"read committed","reason":"Clear.","evidenceRejected":false}
+        event: item
+        data: {"id":"r2","text":"MVCC","weight":1,"core":false,"score":0,"evidence":null,"reason":"Missing.","evidenceRejected":false}
+        event: overall
+        data: {"overall":3.8,"samples":1}
+        event: rewrite
+        data: {"delta":"I'd use "}
+        event: rewrite
+        data: {"delta":"[your system]."}
+        event: tips
+        data: {"tips":[{"rubricId":"r2","title":"Name MVCC","detail":"Say it."}]}
+        event: done
+        data: {}
+        """
+        var feedback = AIFeedback()
+        for event in events(stream) { try feedback.apply(event) }
+        XCTAssertEqual(feedback.items.map(\.score), [2, 0])
+        XCTAssertEqual(feedback.fraction ?? 0, 0.76, accuracy: 0.001)
+        XCTAssertEqual(feedback.rewrite, "I'd use [your system].")
+        XCTAssertEqual(feedback.tips.first?.rubricId, "r2")
+        XCTAssertTrue(feedback.done && feedback.missedCore.isEmpty)
+        XCTAssertNil(feedback.failure)
+    }
+
+    func testErrorsEndTheStream() throws {
+        var feedback = AIFeedback()
+        try feedback.apply(ServerSentEvent(event: "error", data: "{\"code\":\"invalid_output\"}"))
+        XCTAssertEqual(feedback.failure, .invalidOutput)
+        XCTAssertTrue(feedback.done)
+        var coach = AIFeedback()
+        try coach.apply(ServerSentEvent(event: "coach_error", data: "{\"code\":\"unavailable\"}"))
+        XCTAssertTrue(coach.coachFailed && !coach.done)
+    }
+
+    func testPlaceholdersAreMarked() {
+        let parts = AIFeedback.segments(of: "We cut latency by [the number] in [project].")
+        XCTAssertEqual(parts.map(\.text), ["We cut latency by ", "[the number]", " in ", "[project]", "."])
+        XCTAssertEqual(parts.map(\.placeholder), [false, true, false, true, false])
+    }
+}

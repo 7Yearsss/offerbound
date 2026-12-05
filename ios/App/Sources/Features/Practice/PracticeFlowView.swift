@@ -12,6 +12,7 @@ struct PracticeFlowView: View {
     @State private var answer = ""
     @State private var duration: TimeInterval = 0
     @State private var feedback: OfflineFeedback?
+    @State private var ai = AIGrading()
     @State private var reader = InterviewerVoice()
     @FocusState private var typing: Bool
     @Environment(AppModel.self) private var model
@@ -65,6 +66,7 @@ struct PracticeFlowView: View {
             if Preferences.autoRead { reader.speak(question.prompt) }
         }
         .onDisappear {
+            ai.cancel()
             speech.reset()
             reader.stop()
         }
@@ -107,7 +109,7 @@ struct PracticeFlowView: View {
             case .answering: liveTranscript
             case .typing: typingField
             case .review: reviewCard
-            case .feedback: if let feedback { FeedbackView(question: question, answer: answer, feedback: feedback, rubric: rubric) }
+            case .feedback: if let feedback { FeedbackView(question: question, answer: answer, feedback: feedback, rubric: rubric, ai: ai) }
             case .denied: deniedCard
             }
         }
@@ -306,6 +308,7 @@ struct PracticeFlowView: View {
         feedback = result
         model.record(pointID: point.id, questionID: question.id, feedback: result, duration: duration, transcript: answer)
         phase = .feedback
+        ai.start(pointID: point.id, question: question, answer: answer, rubric: rubric)
         if result.coverage >= 0.8 && result.missedCore.isEmpty { Haptics.success() } else { Haptics.soft() }
     }
 
@@ -313,6 +316,7 @@ struct PracticeFlowView: View {
         speech.reset()
         answer = ""
         feedback = nil
+        ai.cancel()
         phase = .question
     }
 

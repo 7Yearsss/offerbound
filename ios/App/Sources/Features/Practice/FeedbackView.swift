@@ -2,18 +2,26 @@ import SwiftUI
 import OfferboundCore
 
 /// What the answer covered: a ring that fills, delivery stats, then each rubric point appearing in turn.
+/// When AI feedback streams in, it takes over item by item: grades, quotes, a stronger version and three tips.
 struct FeedbackView: View {
     let question: ContentBundle.Question
     let answer: String
     let feedback: OfflineFeedback
     var rubric: [ContentBundle.RubricItem] = []
+    var ai: AIGrading?
     @State private var shownPercent = 0
     @State private var revealed = 0
     @State private var showReference = false
     @State private var showAnswer = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var percent: Int { Int((feedback.coverage * 100).rounded()) }
+    private var aiFeedback: AIFeedback? { ai.map(\.feedback) }
+    private var aiGraded: Bool { aiFeedback?.graded == true }
+    private var percent: Int { Int((((aiGraded ? aiFeedback?.fraction : nil) ?? feedback.coverage) * 100).rounded()) }
+    private func covered(_ item: OfflineFeedback.Item) -> Bool {
+        if let graded = aiFeedback?.item(item.id), aiGraded { return graded.score == 2 }
+        return item.covered
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -21,11 +29,12 @@ struct FeedbackView: View {
             stats
             VStack(spacing: 10) {
                 ForEach(Array(feedback.items.enumerated()), id: \.element.id) { index, item in
-                    RubricRow(item: item, note: note(for: item))
+                    RubricRow(item: item, note: note(for: item), ai: aiGraded ? aiFeedback?.item(item.id) : nil)
                         .opacity(index < revealed ? 1 : 0)
                         .offset(y: index < revealed || reduceMotion ? 0 : 12)
                 }
             }
+            if let ai { AILayer(ai: ai) }
             Disclosure(title: "Reference answer", systemImage: "text.quote", isOpen: $showReference) {
                 Text(question.referenceAnswer)
                     .font(.body)
@@ -40,6 +49,11 @@ struct FeedbackView: View {
             }
         }
         .task { await play() }
+        .onChange(of: aiFeedback?.overall) { _, overall in
+            guard overall != nil else { return }
+            withAnimation(reduceMotion ? nil : Motion.fill) { shownPercent = percent }
+        }
+        .animation(Motion.smooth, value: aiGraded)
     }
 
     private var header: some View {
@@ -55,17 +69,19 @@ struct FeedbackView: View {
             }
             .frame(width: 104, height: 104)
             VStack(alignment: .leading, spacing: 6) {
+                if let ai, ai.status != .off { AIBadge(status: ai.status) }
                 Text(headline)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(Palette.ink)
-                Text("\(feedback.items.filter(\.covered).count) of \(feedback.items.count) points")
+                Text("\(feedback.items.filter(covered).count) of \(feedback.items.count) points")
+                    .contentTransition(.numericText())
                     .font(.subheadline)
                     .foregroundStyle(Palette.sub)
                     .monospacedDigit()
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(headline). Covered \(feedback.items.filter(\.covered).count) of \(feedback.items.count) points.")
+        .accessibilityLabel("\(headline). Covered \(feedback.items.filter(covered).count) of \(feedback.items.count) points.")
     }
 
     /// For a covered point, the words that earned it; for a missed one, how the reference makes it.
@@ -77,15 +93,20 @@ struct FeedbackView: View {
         return Evidence.example(for: rubricItem, in: question.referenceAnswer).map { .example($0) }
     }
 
+    private var missesCore: Bool {
+        if aiGraded, let aiFeedback { return !aiFeedback.missedCore.isEmpty }
+        return !feedback.missedCore.isEmpty
+    }
+
     private var headline: String {
-        if !feedback.missedCore.isEmpty { return "Missing a key point" }
-        if feedback.coverage >= 0.8 { return "Strong answer" }
+        if missesCore { return "Missing a key point" }
+        if percent >= 80 { return "Strong answer" }
         return "Good start"
     }
 
     private var tint: Color {
-        if !feedback.missedCore.isEmpty { return Palette.coral }
-        return feedback.coverage >= 0.8 ? Palette.green : Palette.ink
+        if missesCore { return Palette.coral }
+        return percent >= 80 ? Palette.green : Palette.ink
     }
 
     private var stats: some View {
@@ -116,24 +137,45 @@ struct FeedbackView: View {
 enum RubricNote: Hashable {
     case quote(String)
     case example(String)
+    case reason(String)
 }
 
 struct RubricRow: View {
     let item: OfflineFeedback.Item
     var note: RubricNote?
+    /// The AI's grade, once it arrives; it replaces the offline check and note.
+    var ai: AIFeedback.Item?
+
+    private var score: Int { ai?.score ?? (item.covered ? 2 : 0) }
+    private var covered: Bool { score == 2 }
+
+    private var symbol: String {
+        switch score {
+        case 2: "checkmark.circle.fill"
+        case 1: "circle.lefthalf.filled"
+        default: "circle.dashed"
+        }
+    }
+
+    private var shownNote: RubricNote? {
+        guard let ai else { return note }
+        if let evidence = ai.evidence, ai.score > 0 { return .quote(evidence) }
+        return ai.reason.isEmpty ? note : .reason(ai.reason)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: item.covered ? "checkmark.circle.fill" : "circle.dashed")
+            Image(systemName: symbol)
                 .font(.title3)
-                .foregroundStyle(item.covered ? Palette.green : (item.core ? Palette.coral : Palette.ring))
-                .symbolEffect(.bounce, value: item.covered)
+                .foregroundStyle(covered ? Palette.green : (score == 1 ? Palette.amber : (item.core ? Palette.coral : Palette.ring)))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: score)
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.text)
-                    .font(.subheadline.weight(item.covered ? .regular : .medium))
-                    .foregroundStyle(item.covered ? Palette.ink2 : Palette.ink)
+                    .font(.subheadline.weight(covered ? .regular : .medium))
+                    .foregroundStyle(covered ? Palette.ink2 : Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                switch note {
+                switch shownNote {
                 case .quote(let text):
                     Text("“\(text)”")
                         .font(.footnote)
@@ -152,10 +194,15 @@ struct RubricRow: View {
                     }
                     .padding(10)
                     .background(Palette.tint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                case .reason(let text):
+                    Text(text)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.sub)
+                        .fixedSize(horizontal: false, vertical: true)
                 case nil:
                     EmptyView()
                 }
-                if item.core && !item.covered { Chip(text: "Key point", tone: .coral) }
+                if item.core && !covered { Chip(text: "Key point", tone: .coral) }
             }
             Spacer(minLength: 0)
         }
@@ -163,7 +210,8 @@ struct RubricRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface(radius: 18, sheen: false)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(item.covered ? "Covered" : "Missed")\(item.core ? ", key point" : ""): \(item.text)")
+        .animation(Motion.bouncy, value: score)
+        .accessibilityLabel("\(covered ? "Covered" : (score == 1 ? "Partly covered" : "Missed"))\(item.core ? ", key point" : ""): \(item.text)")
     }
 }
 

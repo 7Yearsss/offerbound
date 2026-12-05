@@ -106,6 +106,40 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The AI layer over offline feedback, from the scripted stream (-demoAI): grades flip, a stronger version
+    /// writes itself, tips follow.
+    func testAIFeedback() {
+        continueAfterFailure = true
+        let app = launch(["-demo", "-demoAI"])
+        tab("Interview", app)
+        let mic = app.buttons["Answer this question"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        mic.tap()
+        settle(1.5)
+        let type = app.buttons["Type instead"]
+        guard type.waitForExistence(timeout: 3) else { return }
+        type.tap()
+        settle()
+        app.typeText("I would put a cache in front of the database with a TTL and invalidate it on every write.")
+        app.buttons["Done"].tap()
+        settle()
+        let feedback = app.buttons["Get feedback"]
+        guard feedback.waitForExistence(timeout: 3) else { return }
+        feedback.tap()
+        settle(1.2)
+        snap("26-ai-grading", app)
+        settle(3)
+        snap("27-ai-graded", app)
+        app.swipeUp()
+        settle(1.5)
+        snap("28-ai-rewrite", app)
+        settle(4)
+        app.swipeUp()
+        settle()
+        snap("29-ai-tips", app)
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// Start answering asks for speech and microphone access; the answers arrive on background queues.
     /// This once crashed on device (a main-actor closure run off the main thread), so it's walked here.
     func testSpokenAnswerStarts() {

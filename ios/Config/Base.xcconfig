@@ -2,3 +2,6 @@
 // (OFFERBOUND_TEAM and OFFERBOUND_BUNDLE_ID secrets), which override these.
 OFFERBOUND_TEAM =
 OFFERBOUND_BUNDLE_ID = com.offerbound.app
+// The AI service's base URL; empty keeps the app offline. In xcconfig "//" starts a comment, so write
+// https:/$()/api.example.com.
+OFFERBOUND_API_URL =
