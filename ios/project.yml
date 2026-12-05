@@ -18,6 +18,9 @@ settings:
 packages:
   OfferboundKit:
     path: Packages/OfferboundKit
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    from: 2.20.1
 
 targets:
   Offerbound:
@@ -29,6 +32,7 @@ targets:
     dependencies:
       - package: OfferboundKit
         product: OfferboundCore
+      - package: LiveKit
     info:
       path: App/Info.plist
       properties:

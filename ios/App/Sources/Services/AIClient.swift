@@ -124,6 +124,15 @@ actor AIClient {
 
     // MARK: Interviewer
 
+    struct VoiceAccess: Decodable, Sendable { let url: String; let token: String; let room: String }
+
+    /// A LiveKit room with the interviewer on its way in (docs/12 §4.8). Throws `server(503)` when voice is off.
+    func voiceSession(slots: [(pointID: String, questionID: String)]) async throws -> VoiceAccess {
+        struct Body: Encodable { let slots: [[String: String]] }
+        let body = try JSONEncoder().encode(Body(slots: slots.map { ["pointId": $0.pointID, "questionId": $0.questionID] }))
+        return try await send { try await self.signedPost("api/v1/voice/session", body: body) }
+    }
+
     /// The interviewer's follow-up after an answer, or nil to move on. Throws when the AI can't decide, so the
     /// caller falls back to its offline rule.
     func followUp(pointID: String, questionID: String, answer: String) async throws -> String? {

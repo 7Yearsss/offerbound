@@ -29,6 +29,9 @@ struct MockRoomView: View {
     @State private var typedThisTurn = false
     @State private var listenStart = Date.now
     @FocusState private var typingFocus: Bool
+    /// The server's real-time interviewer, when voice is configured; nil runs the interview on the phone.
+    @State private var live: LiveInterview?
+    @State private var pendingFollowUpAnswer = ""
 
     enum Phase: Equatable { case lobby, connecting, speaking, listening, thinking, denied, report }
 
@@ -36,7 +39,7 @@ struct MockRoomView: View {
 
     var body: some View {
         ZStack {
-            RoomBackground(phase: phase, level: speech.level)
+            RoomBackground(phase: phase, level: live?.micLevel ?? speech.level)
             switch phase {
             case .lobby: lobby.transition(.opacity)
             case .report:
@@ -56,7 +59,17 @@ struct MockRoomView: View {
         .onChange(of: speech.phase) { _, new in
             if new == .denied { voice.stop(); phase = .denied }
         }
+        .onChange(of: live?.agentState) { _, state in
+            guard live != nil, phase != .report, let state else { return }
+            switch state {
+            case .speaking: phase = .speaking
+            case .listening: phase = .listening; listenStart = .now
+            case .thinking: phase = .thinking
+            case .joining: break
+            }
+        }
         .onDisappear {
+            if let live { Task { await live.end() } }
             voice.stop()
             speech.reset()
             UIApplication.shared.isIdleTimerDisabled = false
@@ -136,7 +149,7 @@ struct MockRoomView: View {
         VStack(spacing: 0) {
             callTop
             Spacer()
-            InterviewerOrb(speaking: phase == .speaking || phase == .connecting, listening: phase == .listening, level: speech.level)
+            InterviewerOrb(speaking: phase == .speaking || phase == .connecting, listening: phase == .listening, level: live.map { phase == .speaking ? $0.agentLevel : $0.micLevel } ?? speech.level)
                 .frame(width: typing ? 110 : 200, height: typing ? 110 : 200)
                 .scaleEffect(phase == .listening ? 0.82 : 1)
                 .motion(Motion.smooth, value: phase)
@@ -235,6 +248,8 @@ struct MockRoomView: View {
             CallButton(systemImage: typing ? "keyboard.fill" : "keyboard", label: typing ? "Speak answers" : "Type answers", tint: typing ? .white : .white.opacity(0.14), foreground: typing ? .black : .white) {
                 if typing { stopTyping() } else { startTyping() }
             }
+            .opacity(live == nil ? 1 : 0)
+            .disabled(live != nil)
             Spacer()
             if !typing {
                 CallButton(systemImage: speech.isMuted ? "mic.slash.fill" : "mic.fill", label: speech.isMuted ? "Unmute" : "Mute", tint: speech.isMuted ? .white : .white.opacity(0.14), foreground: speech.isMuted ? .black : .white) {
@@ -298,10 +313,60 @@ struct MockRoomView: View {
         Haptics.tap()
         phase = .connecting
         Task {
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 1400))
+            let shown = Date.now
+            if LiveInterview.isAvailable, let session = try? await LiveInterview.start(slots: slots) {
+                guard phase == .connecting else { return await session.end() }
+                session.onEvent = { liveEvent($0) }
+                live = session
+                return
+            }
+            let wait = (reduceMotion ? 0.2 : 1.4) - Date.now.timeIntervalSince(shown)
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard phase == .connecting, let slot else { return }
             ask(slot.question.prompt, spoken: "Hi, I'm Alex. Let's get started. " + slot.question.prompt)
         }
+    }
+
+    /// The live interviewer speaks and decides; the phone keeps the turns for the report.
+    private func liveEvent(_ event: LiveInterview.Event) {
+        switch event {
+        case .question(let i):
+            if i > index, let slot { commitLive(slot) }
+            index = i
+            if let slot { caption = slot.question.prompt }
+        case .answer(_, let text, let followUp):
+            answerTime += Date.now.timeIntervalSince(listenStart)
+            if followUp { pendingFollowUpAnswer = text } else { pendingAnswer = text }
+            Haptics.soft()
+        case .followUp(_, let text):
+            pendingFollowUp = text
+            caption = text
+        case .done:
+            if let slot { commitLive(slot) }
+            caption = "That's all from me. Thanks for your time."
+            after(4) { finishLive() }
+        case .dropped:
+            if let slot, !pendingAnswer.isEmpty { commitLive(slot) }
+            finishLive()
+        }
+    }
+
+    private func commitLive(_ slot: MockInterview.Slot) {
+        let rubric = model.library.rubric(for: slot.question, in: slot.point)
+        commit(slot: slot, answer: pendingAnswer, followUp: pendingFollowUp, followUpAnswer: pendingFollowUpAnswer,
+               rubric: rubric, advance: false)
+        pendingFollowUpAnswer = ""
+    }
+
+    private func finishLive() {
+        guard phase != .report, let session = live else { return }
+        Task { await session.end() }
+        let result = MockInterview.Report(turns: turns)
+        report = result
+        if !turns.isEmpty { model.saveMock(result, length: length) }
+        UIApplication.shared.isIdleTimerDisabled = false
+        Haptics.success()
+        phase = .report
     }
 
     private func ask(_ text: String, spoken: String? = nil) {
@@ -386,7 +451,8 @@ struct MockRoomView: View {
         }
     }
 
-    private func commit(slot: MockInterview.Slot, answer: String, followUp: String?, followUpAnswer: String, rubric: [ContentBundle.RubricItem]) {
+    private func commit(slot: MockInterview.Slot, answer: String, followUp: String?, followUpAnswer: String,
+                        rubric: [ContentBundle.RubricItem], advance: Bool = true) {
         let turn = MockInterview.Turn(slot: slot, answer: answer, followUp: followUp, followUpAnswer: followUpAnswer, duration: answerTime, rubric: rubric, spoken: !typedThisTurn)
         typedThisTurn = false
         turns.append(turn)
@@ -396,6 +462,7 @@ struct MockRoomView: View {
         pendingAnswer = ""
         pendingFollowUp = nil
         answerTime = 0
+        guard advance else { return }
         index += 1
         if let next = self.slot {
             let lead = ["Okay. ", "Got it. ", "Thanks. ", "Alright, next one. "][index % 4]
@@ -406,6 +473,10 @@ struct MockRoomView: View {
     }
 
     private func wrapUp(early: Bool) {
+        if live != nil {
+            if let slot, !pendingAnswer.isEmpty { commitLive(slot) }
+            return finishLive()
+        }
         speech.reset()
         voice.stop()
         let result = MockInterview.Report(turns: turns)
