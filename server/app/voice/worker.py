@@ -8,6 +8,7 @@ Speech-to-text and the voice are ElevenLabs; the questions, follow-ups and rubri
 import asyncio
 import json
 import logging
+import time
 import uuid
 
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, StopResponse, cli, inference, llm
@@ -25,6 +26,11 @@ from app.voice.script import InterviewScript, Say, Step, Tell
 
 log = logging.getLogger(__name__)
 FOLLOW_UP_TIMEOUT = 4.0
+# Without dispatch metadata (`console`, `lk agent debugger`) the interview runs these bank questions, unmetered.
+DEBUG_SLOTS = [
+    {"pointId": "beh-tell-me-about-yourself", "questionId": "q1"},
+    {"pointId": "sd-rate-limiter", "questionId": "q1"},
+]
 
 
 def prewarm(proc: JobProcess) -> None:
@@ -34,17 +40,20 @@ def prewarm(proc: JobProcess) -> None:
 server = AgentServer(setup_fnc=prewarm)
 
 
-def follow_ups(chat: ChatModel, config: Settings, device_id: uuid.UUID):
+def follow_ups(chat: ChatModel, config: Settings, device_id: uuid.UUID | None):
     interviewer = Interviewer(chat)
 
     async def ask(spec: GradingSpec, answer: str) -> str | None:
-        if not await store.consume_turn(device_id, config.mock_turns_per_day):
+        if device_id is not None and not await store.consume_turn(device_id, config.mock_turns_per_day):
             return None
+        started = time.monotonic()
         try:
             result = await asyncio.wait_for(interviewer.follow_up(spec, answer), FOLLOW_UP_TIMEOUT)
         except (AiError, TimeoutError) as error:
             log.warning("Voice follow-up for %s/%s failed: %s", spec.point_id, spec.question_id, error)
             return None
+        finally:
+            log.info("follow-up decision took %.0f ms", (time.monotonic() - started) * 1000)
         return result.follow_up
 
     return ask
@@ -66,7 +75,11 @@ class InterviewerAgent(Agent):
     async def play(self, steps: list[Step]) -> None:
         for step in steps:
             if isinstance(step, Tell):
-                await self.ctx.room.local_participant.send_text(json.dumps(step.data, ensure_ascii=False), topic=TOPIC)
+                try:
+                    payload = json.dumps(step.data, ensure_ascii=False)
+                    await self.ctx.room.local_participant.send_text(payload, topic=TOPIC)
+                except Exception:  # No app in the room (console, debugger): the spoken interview goes on.
+                    log.debug("Could not send %s to the app", step.data, exc_info=True)
             elif isinstance(step, Say):
                 self.session.say(step.text, allow_interruptions=False)
         if self.script.finished:
@@ -79,10 +92,10 @@ async def interview(ctx: JobContext) -> None:
     db.init_engine(config.database_url)
     ctx.add_shutdown_callback(db.dispose)
     metadata = json.loads(ctx.job.metadata or "{}")
-    device_id = uuid.UUID(metadata["deviceId"])
+    device_id = uuid.UUID(metadata["deviceId"]) if "deviceId" in metadata else None
     specs = [
         spec
-        for slot in metadata.get("slots", [])
+        for slot in metadata.get("slots", DEBUG_SLOTS)
         if (spec := await questions.grading_spec(slot["pointId"], slot["questionId"], device_id)) is not None
     ]
     script = InterviewScript(specs, follow_ups(Gateway(config), config, device_id))
