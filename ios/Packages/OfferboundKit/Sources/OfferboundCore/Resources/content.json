@@ -15609,6 +15609,18 @@
       "r3"
      ],
      "referenceAnswer": "Not yet. Stopping as soon as it looks significant is peeking, which inflates false positives. The duration should come from the sample size calculated up front, and run full weeks to cover weekday and weekend behavior. Early lifts are also often novelty effects. I'd let it finish and then check the effect size and confidence interval."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your A/B test raised conversion 4%, but support tickets went up too. Do you ship?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Not automatically. Conversion was the primary metric we set up front in the hypothesis, but support tickets are a guardrail, and a guardrail getting worse is a signal to dig in, not to ignore. First check the numbers are real: is the conversion lift significant with a confidence interval that excludes zero, and is the ticket increase significant too, or noise? Then read the tickets: if users are confused by the new flow, conversion may fall back after the novelty wears off, or turn into refunds. I'd fix the confusing step and rerun, or ship if the tickets are cheap and the effect size clearly outweighs them."
     }
    ]
   },
@@ -15739,6 +15751,20 @@
       "r5"
      ],
      "referenceAnswer": "I start by clarifying the goal and constraints. Then I segment the users and pick one segment to focus on, explaining why. For that segment I list pain points and choose the most painful problem. I brainstorm a few solutions, prioritize one by impact and effort, and describe the core experience. I finish with success metrics, a guardrail, and the biggest risk an MVP should test first."
+    },
+    {
+     "id": "q3",
+     "prompt": "Design a product to help elderly people take their medication on time.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First I'd clarify the goal: fewer missed doses, and whether we're a standalone product or part of a pharmacy. I'd focus on one segment: older adults living alone with three or more daily medications, plus the adult child who worries about them. Their pain points: forgetting, confusing similar pills, small text on phones, and the family not knowing anything is wrong. Ideas: a simple reminder device or app with big buttons, photo of each pill, and an alert to the family after a missed dose. I'd prioritize by impact and effort: start with reminders and the family alert as the MVP. Success metric: share of doses confirmed on time, with a guardrail on alert fatigue."
     }
    ]
   },
@@ -15869,6 +15895,19 @@
       "r5"
      ],
      "referenceAnswer": "Most parking payment apps. The user is a driver standing next to the car in a hurry, and the problem is paying in under a minute. The design makes them create an account, verify an email and type a long zone code first. I'd change the first experience: scan the sign, pay with Apple Pay, and offer an account afterwards. I'd measure time from opening the app to a paid session and the share of first sessions completed."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a product feature you admire. What makes it work?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Duolingo's streak. The problem for people learning a language is that progress is slow and motivation fades after a week. The streak design turns a vague goal into one small daily decision, and the streak freeze means one missed day doesn't make you quit. Compared to competitors that focus on lesson quality, this is better than a content-only approach at bringing people back. If I were to improve it, I'd watch that the metric of streak length doesn't drift from actual learning, for example by measuring whether long-streak users really progress."
     }
    ]
   },
@@ -15999,6 +16038,20 @@
       "r5"
      ],
      "referenceAnswer": "I'd first look at the funnel step by step to find where users drop off, and watch session recordings or talk to users to understand the friction there. Typical causes are asking for too much up front, sign-up before showing value, or permissions prompts too early. I'd propose fixes like showing value first and deferring sign-up, cutting steps, and asking permissions in context, prioritize by the biggest drop, and measure completion with retention as a guardrail."
+    },
+    {
+     "id": "q3",
+     "prompt": "How would you improve Spotify for podcast listeners?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Spotify's mission is to be the place for all audio, and its business model is subscriptions and ads, so podcasts matter for time spent and ad revenue. I'd focus on one user group: commuters who follow several shows. Walking through their journey, the friction is in keeping up: new episodes pile up, and there's no easy queue for a 30 minute commute. I'd propose an auto-built daily queue that fits your usual listening time. I'd pick it over other ideas because it's high impact and moderate effort. Success metric: podcast listening minutes per week, with a guardrail on music listening not dropping."
     }
    ]
   },
@@ -16129,6 +16182,20 @@
       "r5"
      ],
      "referenceAnswer": "Start from the goal, then size the market in that country: how many potential customers and how much they'd pay. Then fit: does our advantage, like brand or distribution, carry over, or do local competitors and regulation cancel it? I'd recommend a small experiment first, like a limited launch in one city with clear success criteria for activation and retention."
+    },
+    {
+     "id": "q3",
+     "prompt": "Should Netflix launch a live sports offering?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First the goal: reduce churn and grow ad revenue, rather than just market size. The market is huge, but rights are expensive and controlled by leagues, and competitors like ESPN and Amazon already bid on them. Netflix's advantage is distribution: hundreds of millions of existing users and a growing ads tier that live events fit well. The risks are cost, since rights deals are long and costly, and the technical risk of streaming live at that scale. I'd recommend a pilot: a few one-off events, with success criteria on new sign-ups, churn of people who watched, and stream reliability, before bidding on a full league."
     }
    ]
   },
@@ -16264,6 +16331,20 @@
       "r4"
      ],
      "referenceAnswer": "A sudden overnight drop is usually a data problem or a release. I'd first check tracking and logging, whether the sign-up event still fires correctly. Then I'd look at what changed: a release, a config change, or an outage at a login provider. Segmenting by platform and version usually shows it right away."
+    },
+    {
+     "id": "q3",
+     "prompt": "Average order value in your shopping app fell 8% this month. How do you investigate?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First clarify the definition and time frame: is it revenue per order, with or without discounts, and is 8% unusual for this period? Then rule out a data issue: a tracking or pipeline change, or a currency conversion bug. Next, internal versus external causes: a release, a new promotion, a pricing change, or seasonal patterns after the holidays. Then segment by platform, country, app version and new versus returning users. If the drop is all from new users, a cheap acquisition campaign could explain it. I'd form a hypothesis, confirm it with the data, and fix the root cause."
     }
    ]
   },
@@ -16393,6 +16474,20 @@
       "r4"
      ],
      "referenceAnswer": "I start from the user value the feature is meant to create and how it connects to the north star. Then I pick a primary metric the feature can move directly, like activation or retention of the users who see it, define the baseline and expected change, and add a guardrail so we notice if it hurts something else, like load time or churn."
+    },
+    {
+     "id": "q3",
+     "prompt": "A team says their north star is monthly downloads. What's wrong with that, and what would you suggest for a language-learning app?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Downloads are a vanity metric: they measure acquisition, not whether users get value, and you can grow them while everyone churns. A north star should reflect core user value over the long-term. For language learning, I'd pick weekly active learners who complete at least three lessons, a weekly window because learning is a habit. Input metrics feed it: activation in the first week, retention at week four, and acquisition. A guardrail keeps it honest, for example that lessons aren't made easier just to boost completions."
     }
    ]
   },
@@ -16524,6 +16619,19 @@
       "r5"
      ],
      "referenceAnswer": "Probably the free tier delivers all the value customers get, so there's no reason to pay. I'd look at which features paid users rely on and how free users behave near the limits. Then rework the tiers around a value metric that grows with use, like projects or team members, so heavy users hit it, and measure the conversion rate from free to paid."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your SaaS charges per seat, and customers share logins to avoid paying. What would you do?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Login sharing is a signal that per seat isn't the value metric customers feel: they don't think each seat is worth the price. First I'd talk to customers about willingness to pay and what they get value from, and check whether value-based pricing on usage, like projects or documents, fits better. Options: cheaper viewer seats, a team plan tier with a seat bundle, or usage-based pricing. I'd test prices with new customers before touching existing ones, and watch conversion, ARPU and churn. Cracking down on sharing alone tends to raise churn."
     }
    ]
   },
@@ -16655,6 +16763,18 @@
       "r2"
      ],
      "referenceAnswer": "I'd understand the underlying problem first, because the request is often one solution to a need we can meet differently. Then I weigh it against our goals: how much revenue is at risk, how many other customers share the need, and the effort and impact compared with planned work. I'd communicate the decision honestly with the customer and internal stakeholders: yes with a date, a smaller alternative, or a clear no with the reasoning."
+    },
+    {
+     "id": "q3",
+     "prompt": "Walk me through scoring a feature with RICE. Where does it go wrong?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "RICE is reach times impact times confidence, divided by effort. Reach is how many users a quarter it touches, impact a 0.25 to 3 scale, confidence a percentage for how sure we are, and effort in person-weeks. It goes wrong when the inputs are guesses dressed up as data, when it ignores dependencies, risk and cost of delay, and when teams game the scores. It's a sanity check, not a formula that decides for you: I use it to compare options and start a conversation, then apply judgment."
     }
    ]
   },
@@ -16787,6 +16907,18 @@
       "r1"
      ],
      "referenceAnswer": "First understand why: what we learned and which parts grew. Then look at the trade-off between scope, time and quality, against the goal we're trying to hit. Usually I'd cut scope to the part that delivers most of the outcome and ship that by the original deadline, with the rest following. Then I communicate the decision to stakeholders right away, with the reason and the new plan."
+    },
+    {
+     "id": "q3",
+     "prompt": "Sales wants a roadmap with exact dates for the next year. How do you respond?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "I understand why: they're selling and customers ask. But dates a year out are guesses, and missing them hurts trust more than having none. I'd explain that to the stakeholders and give them a now, next, later roadmap organized by outcome and theme. Near-term work gets dates because confidence is high; next and later show direction without promises. For a big deal that depends on a specific feature, we can commit to a date for that one item after scoping it. And I'd tailor the view to the audience, with a customer-safe version for sales."
     }
    ]
   },
@@ -16914,6 +17046,19 @@
       "r1"
      ],
      "referenceAnswer": "Build vs buy depends on whether it's a differentiator. Analytics usually isn't our core product, so I'd lean towards a vendor: faster time to market and lower cost than engineers building and maintaining it. I'd check with engineering the trade-offs around data control, privacy and lock-in, and build only if a vendor can't meet a real requirement."
+    },
+    {
+     "id": "q3",
+     "prompt": "Engineering proposes rewriting the app's checkout from scratch. How do you evaluate it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "I'd ask the engineers what problem the rewrite solves and what the options are, including incremental refactoring. Then quantify the tech debt: how much it slows shipping checkout changes, and how many incidents it causes. Weigh that against business impact: checkout drives conversion, so a rewrite risks bugs at the most sensitive point, and delays other work, hurting time to market. If it's justified, I'd push for a staged approach: rebuild one step as an MVP behind a flag, compare conversion and latency, then continue. And document the decision and success criteria."
     }
    ]
   },

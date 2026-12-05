@@ -61,6 +61,19 @@ questions:
       retention of the users who see it, define the baseline and expected change, and add a
       guardrail so we notice if it hurts something else, like load time or churn.
 
+  - id: q3
+    prompt: "A team says their north star is monthly downloads. What's wrong with that, and what would you suggest for a language-learning app?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      Downloads are a vanity metric: they measure acquisition, not whether users get value, and you can
+      grow them while everyone churns. A north star should reflect core user value over the long-term.
+      For language learning, I'd pick weekly active learners who complete at least three lessons, a
+      weekly window because learning is a habit. Input metrics feed it: activation in the first week,
+      retention at week four, and acquisition. A guardrail keeps it honest, for example that lessons
+      aren't made easier just to boost completions.
+
 sources:
   - "Amplitude: The North Star Playbook — https://amplitude.com/books/north-star"
   - "Sean Ellis: North Star Metric — https://www.growthhackers.com/articles/north-star-metric"

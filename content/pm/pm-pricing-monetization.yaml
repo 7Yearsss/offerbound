@@ -60,6 +60,20 @@ questions:
       rework the tiers around a value metric that grows with use, like projects or team members,
       so heavy users hit it, and measure the conversion rate from free to paid.
 
+  - id: q3
+    prompt: "Your SaaS charges per seat, and customers share logins to avoid paying. What would you do?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r4, r5]
+    reference_answer: >
+      Login sharing is a signal that per seat isn't the value metric customers feel: they don't think
+      each seat is worth the price. First I'd talk to customers about willingness to pay and what they
+      get value from, and check whether value-based pricing on usage, like projects or documents, fits
+      better.
+      Options: cheaper viewer seats, a team plan tier with a seat bundle, or usage-based pricing. I'd
+      test prices with new customers before touching existing ones, and watch conversion, ARPU and churn.
+      Cracking down on sharing alone tends to raise churn.
+
 sources:
   - "Madhavan Ramanujam, Monetizing Innovation — https://www.simon-kucher.com/en/insights/monetizing-innovation"
   - "OpenView: Usage-based pricing playbook — https://openviewpartners.com/usage-based-pricing/"

@@ -61,6 +61,21 @@ questions:
       weeks to cover weekday and weekend behavior. Early lifts are also often novelty effects. I'd
       let it finish and then check the effect size and confidence interval.
 
+  - id: q3
+    prompt: "Your A/B test raised conversion 4%, but support tickets went up too. Do you ship?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      Not automatically. Conversion was the primary metric we set up front in the hypothesis, but
+      support tickets are a guardrail, and a guardrail getting worse is a signal to dig in, not to
+      ignore.
+      First check the numbers are real: is the conversion lift significant with a confidence interval
+      that excludes zero, and is the ticket increase significant too, or noise? Then read the tickets:
+      if users are confused by the new flow, conversion may fall back after the novelty wears off, or
+      turn into refunds. I'd fix the confusing step and rerun, or ship if the tickets are cheap and the
+      effect size clearly outweighs them.
+
 sources:
   - "Kohavi, Tang & Xu, Trustworthy Online Controlled Experiments (2020) — https://experimentguide.com/"
   - "Evan Miller: How Not To Run an A/B Test — https://www.evanmiller.org/how-not-to-run-an-ab-test.html"

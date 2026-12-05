@@ -61,6 +61,20 @@ questions:
       release, a config change, or an outage at a login provider. Segmenting by platform and
       version usually shows it right away.
 
+  - id: q3
+    prompt: "Average order value in your shopping app fell 8% this month. How do you investigate?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First clarify the definition and time frame: is it revenue per order, with or without discounts,
+      and is 8% unusual for this period? Then rule out a data issue: a tracking or pipeline change, or a
+      currency conversion bug.
+      Next, internal versus external causes: a release, a new promotion, a pricing change, or seasonal
+      patterns after the holidays. Then segment by platform, country, app version and new versus
+      returning users. If the drop is all from new users, a cheap acquisition campaign could explain it.
+      I'd form a hypothesis, confirm it with the data, and fix the root cause.
+
 sources:
   - "Exponent: How to answer root cause analysis questions — https://www.tryexponent.com/blog/root-cause-analysis-interview-questions"
   - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"

@@ -61,6 +61,19 @@ questions:
       work. I'd communicate the decision honestly with the customer and internal stakeholders: yes
       with a date, a smaller alternative, or a clear no with the reasoning.
 
+  - id: q3
+    prompt: "Walk me through scoring a feature with RICE. Where does it go wrong?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      RICE is reach times impact times confidence, divided by effort. Reach is how many users a quarter
+      it touches, impact a 0.25 to 3 scale, confidence a percentage for how sure we are, and effort in
+      person-weeks.
+      It goes wrong when the inputs are guesses dressed up as data, when it ignores dependencies, risk
+      and cost of delay, and when teams game the scores. It's a sanity check, not a formula that decides
+      for you: I use it to compare options and start a conversation, then apply judgment.
+
 sources:
   - "Intercom: RICE prioritization — https://www.intercom.com/blog/rice-simple-prioritization-for-product-managers/"
   - "Marty Cagan, Inspired (2nd ed.) — https://www.svpg.com/inspired-how-to-create-products-customers-love/"

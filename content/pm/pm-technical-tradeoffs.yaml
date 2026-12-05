@@ -59,6 +59,20 @@ questions:
       building and maintaining it. I'd check with engineering the trade-offs around data control,
       privacy and lock-in, and build only if a vendor can't meet a real requirement.
 
+  - id: q3
+    prompt: "Engineering proposes rewriting the app's checkout from scratch. How do you evaluate it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      I'd ask the engineers what problem the rewrite solves and what the options are, including
+      incremental refactoring. Then quantify the tech debt: how much it slows shipping checkout changes,
+      and how many incidents it causes.
+      Weigh that against business impact: checkout drives conversion, so a rewrite risks bugs at the
+      most sensitive point, and delays other work, hurting time to market. If it's justified, I'd push
+      for a staged approach: rebuild one step as an MVP behind a flag, compare conversion and latency,
+      then continue. And document the decision and success criteria.
+
 sources:
   - "Marty Cagan, Inspired: Product managers and engineers — https://www.svpg.com/inspired-how-to-create-products-customers-love/"
   - "Martin Fowler: Technical Debt Quadrant — https://martinfowler.com/bliki/TechnicalDebtQuadrant.html"

@@ -60,6 +60,20 @@ questions:
       Apple Pay, and offer an account afterwards. I'd measure time from opening the app to a paid
       session and the share of first sessions completed.
 
+  - id: q3
+    prompt: "Tell me about a product feature you admire. What makes it work?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      Duolingo's streak. The problem for people learning a language is that progress is slow and
+      motivation fades after a week. The streak design turns a vague goal into one small daily
+      decision, and the streak freeze means one missed day doesn't make you quit.
+      Compared to competitors that focus on lesson quality, this is better than a content-only
+      approach at bringing people back. If I were to improve it, I'd watch that the metric of streak
+      length doesn't drift from actual learning, for example by measuring whether long-streak users
+      really progress.
+
 sources:
   - "Exponent: How to answer 'What is your favorite product?' — https://www.tryexponent.com/blog/how-to-answer-what-is-your-favorite-product"
   - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"

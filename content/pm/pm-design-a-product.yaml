@@ -63,6 +63,21 @@ questions:
       core experience. I finish with success metrics, a guardrail, and the biggest risk an MVP
       should test first.
 
+  - id: q3
+    prompt: "Design a product to help elderly people take their medication on time."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First I'd clarify the goal: fewer missed doses, and whether we're a standalone product or part of
+      a pharmacy. I'd focus on one segment: older adults living alone with three or more daily
+      medications, plus the adult child who worries about them.
+      Their pain points: forgetting, confusing similar pills, small text on phones, and the family not
+      knowing anything is wrong. Ideas: a simple reminder device or app with big buttons, photo of each
+      pill, and an alert to the family after a missed dose. I'd prioritize by impact and effort: start
+      with reminders and the family alert as the MVP. Success metric: share of doses confirmed on time,
+      with a guardrail on alert fatigue.
+
 sources:
   - "Lewis C. Lin, Decode and Conquer — https://www.lewis-lin.com/decode-and-conquer"
   - "Exponent: Product design interview questions — https://www.tryexponent.com/blog/product-design-interview-questions"

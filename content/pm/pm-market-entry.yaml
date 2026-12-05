@@ -61,6 +61,21 @@ questions:
       do local competitors and regulation cancel it? I'd recommend a small experiment first, like
       a limited launch in one city with clear success criteria for activation and retention.
 
+  - id: q3
+    prompt: "Should Netflix launch a live sports offering?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      First the goal: reduce churn and grow ad revenue, rather than just market size. The market is huge,
+      but rights are expensive and controlled by leagues, and competitors like ESPN and Amazon already
+      bid on them.
+      Netflix's advantage is distribution: hundreds of millions of existing users and a growing ads
+      tier that live events fit well. The risks are cost, since rights deals are long and costly, and
+      the technical risk of streaming live at that scale. I'd recommend a pilot: a few one-off events,
+      with success criteria on new sign-ups, churn of people who watched, and stream reliability,
+      before bidding on a full league.
+
 sources:
   - "Exponent: Product strategy interview questions — https://www.tryexponent.com/blog/product-strategy-interview-questions"
   - "Hamilton Helmer, 7 Powers — https://7powers.com/"
