@@ -14,14 +14,29 @@ public struct DailyPlanner: Sendable {
     let calendar: Calendar
     /// Points the candidate's target job is likely to be interviewed on, most important first (docs/13, P4).
     public let jobFocus: [String]
+    /// The latest mock interview's misses: they lead the plan for a week, until each is practised again.
+    public let lastMock: LastMock?
 
     public init(profile: UserProfile, library: ContentLibrary, log: PracticeLog, calendar: Calendar = .current,
-                jobFocus: [String] = []) {
+                jobFocus: [String] = [], lastMock: LastMock? = nil) {
         self.profile = profile
         self.library = library
         self.log = log
         self.calendar = calendar
         self.jobFocus = jobFocus
+        self.lastMock = lastMock
+    }
+
+    /// Points from the last mock that still need another go, with when the mock ended. Answers given during the
+    /// mock come before its end, so they don't count; a point practised after it on an earlier day drops out.
+    func openMockPoints(startOfDay: Date) -> (end: Date, ids: [String])? {
+        guard let mock = lastMock,
+              let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: mock.date), to: startOfDay).day,
+              days <= 7 else { return nil }
+        let ids = mock.pointIDs.filter { id in
+            !log.attempts.contains { $0.pointID == id && $0.date > mock.date && $0.date < startOfDay }
+        }
+        return ids.isEmpty ? nil : (mock.date, ids)
     }
 
     /// A boost for new points the job asks about, larger for the ones near the top of the list.
@@ -131,29 +146,34 @@ public struct DailyPlanner: Sendable {
         let lastPractised = Dictionary(before.attempts.map { ($0.pointID, $0.date) }, uniquingKeysWith: max)
         let doneToday = Set(log.attempts.filter { $0.date >= startOfDay }.map(\.pointID))
         let titles = Dictionary(library.practiceDomains(for: profile.trackID).map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
+        let mock = openMockPoints(startOfDay: startOfDay)
+        let doneSinceMock = Set(log.attempts.filter { $0.date >= startOfDay && $0.date > (mock?.end ?? .distantFuture) }.map(\.pointID))
 
-        let scored: [(ContentBundle.Point, Double, Bool)] = points.compactMap { point in
+        let scored: [(ContentBundle.Point, Double, Bool, Bool)] = points.compactMap { point in
             let state = states[point.id] ?? .new
+            if let rank = mock?.ids.firstIndex(of: point.id) {
+                return (point, 150 + Double(point.importance) - Double(rank), state == .weak, true)
+            }
             let focus = self.focus(point.domain) / 10
             let rating = Double(profile.selfRatings[point.domain] ?? 1)
             let prerequisitesMet = point.prerequisites.allSatisfy { (states[$0] ?? .new) != .new || library.point($0) == nil }
             switch state {
             case .new:
                 return (point, 30 + Double(point.importance) * 4 + focus * 3 + (3 - rating) * 2 - (prerequisitesMet ? 0 : 15)
-                    + jobBoost(point.id), false)
+                    + jobBoost(point.id), false, false)
             default:
                 guard let last = lastPractised[point.id] else { return nil }
                 let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last), to: startOfDay).day ?? 0
                 let overdue = days - Self.interval(for: state)
                 guard overdue >= 0 || doneToday.contains(point.id) else { return nil }
                 let base: Double = state == .weak ? 100 : (state == .familiar ? 60 : 45)
-                return (point, base + Double(min(overdue, 7)) + Double(point.importance), state == .weak)
+                return (point, base + Double(min(overdue, 7)) + Double(point.importance), state == .weak, false)
             }
         }
 
         var perDomain: [String: Int] = [:]
         var chosen: [PlanItem] = []
-        for (point, _, weak) in scored.sorted(by: { $0.1 > $1.1 }) {
+        for (point, _, weak, fromMock) in scored.sorted(by: { $0.1 > $1.1 }) {
             guard perDomain[point.domain, default: 0] < 2 else { continue }
             perDomain[point.domain, default: 0] += 1
             let seconds = point.questions.first?.timeSec ?? 120
@@ -163,7 +183,8 @@ public struct DailyPlanner: Sendable {
                 domain: titles[point.domain] ?? point.domain,
                 minutes: max(2, Int((Double(seconds) * 1.6 / 60).rounded())),
                 isWeak: weak,
-                isDone: doneToday.contains(point.id)
+                isDone: fromMock ? doneSinceMock.contains(point.id) : doneToday.contains(point.id),
+                fromMock: fromMock
             ))
             if chosen.count == dailyCount(now: now) { break }
         }

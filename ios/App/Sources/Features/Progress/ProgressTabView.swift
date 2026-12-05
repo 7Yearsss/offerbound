@@ -2,10 +2,12 @@ import SwiftUI
 import Charts
 import OfferboundCore
 
-/// Progress: readiness over time (drag to scrub), mock interviews, the week in numbers, mastery mix and domains.
+/// Progress: am I getting better, and who am I. Readiness over time (drag to scrub), mock interviews, the
+/// strongest and weakest domain, the mastery mix and the week in numbers. Settings open from the avatar.
 struct ProgressTabView: View {
     @Environment(AppModel.self) private var model
     @State private var range: Range = .month
+    @State private var showSettings = false
 
     enum Range: String, CaseIterable, Identifiable {
         case week = "Week", month = "Month", quarter = "90 days"
@@ -25,11 +27,16 @@ struct ProgressTabView: View {
                 AmbientBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Progress")
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(Palette.ink)
-                            .padding(.top, 8)
-                            .entrance(0)
+                        HStack {
+                            Text("Progress")
+                                .font(.largeTitle.bold())
+                                .foregroundStyle(Palette.ink)
+                            Spacer()
+                            AvatarButton { showSettings = true }
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.top, 8)
+                        .entrance(0)
                         if let planner = model.planner {
                             Picker("Range", selection: $range.animation(Motion.smooth)) {
                                 ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
@@ -41,9 +48,9 @@ struct ProgressTabView: View {
                             if !model.mocks.isEmpty {
                                 MockHistory(sessions: model.mocks).entrance(3)
                             }
-                            StatGrid(log: model.log, mocks: model.mocks.count).entrance(3)
-                            MasteryBar(counts: planner.masteryCounts()).entrance(4)
-                            DomainList(domains: model.path).entrance(5)
+                            DomainExtremes(domains: model.path, missed: Set(model.lastMock?.pointIDs ?? [])).entrance(4)
+                            MasteryBar(counts: planner.masteryCounts()).entrance(5)
+                            WeekNumbers(log: model.log).entrance(6)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -53,6 +60,7 @@ struct ProgressTabView: View {
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
+        .sheet(isPresented: $showSettings) { SettingsView() }
     }
 }
 
@@ -152,39 +160,80 @@ private struct TrendCard: View {
 
 // MARK: - Numbers
 
-private struct StatGrid: View {
+/// The week in three small numbers.
+private struct WeekNumbers: View {
     let log: PracticeLog
-    let mocks: Int
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            Tile(systemImage: "flame.fill", tint: Palette.coral, value: log.streak(), label: "day streak")
-            Tile(systemImage: "waveform", tint: Palette.ink, value: log.activity(days: 7).reduce(0) { $0 + $1.answers }, label: "answers this week")
-            Tile(systemImage: "timer", tint: Palette.ink, value: log.minutesThisWeek(), label: "minutes this week")
-            Tile(systemImage: "person.wave.2.fill", tint: Palette.ink, value: mocks, label: "mock interviews")
+        HStack(spacing: 10) {
+            Tile(value: log.streak(), label: "day streak")
+            Tile(value: log.activity(days: 7).reduce(0) { $0 + $1.answers }, label: "answers / wk")
+            Tile(value: log.minutesThisWeek(), label: "min / wk")
         }
     }
 }
 
 private struct Tile: View {
-    let systemImage: String
-    let tint: Color
     let value: Int
     let label: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.headline)
-                .foregroundStyle(tint)
-            RollingNumber(value: value, font: .score(30))
+        VStack(alignment: .leading, spacing: 2) {
+            RollingNumber(value: value, font: .score(22))
                 .foregroundStyle(Palette.ink)
             Text(label)
+                .font(.caption)
+                .foregroundStyle(Palette.sub)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface(radius: 22, sheen: false)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The strongest domain so far and the one to work on next, from the knowledge points.
+private struct DomainExtremes: View {
+    let domains: [DomainProgress]
+    let missed: Set<String>
+
+    var body: some View {
+        let practised = domains.filter { $0.points.contains { $0.state != .new } }
+        let strongest = practised.max { $0.percent < $1.percent }
+        let next = practised.filter { $0.id != strongest?.id }
+            .max { ($0.weakCount, -$0.percent) < ($1.weakCount, -$1.percent) }
+        if let strongest {
+            HStack(spacing: 10) {
+                card(label: "STRONGEST", tint: Palette.green, title: strongest.name,
+                     detail: "\(strongest.percent)% · \(strongest.points.filter { $0.state == .solid }.count) solid")
+                if let next {
+                    let fromMock = next.points.contains { missed.contains($0.id) }
+                    card(label: "FOCUS NEXT", tint: Palette.coralText, title: next.name,
+                         detail: next.weakCount > 0 ? "\(next.weakCount) weak" + (fromMock ? " · missed in mock" : "") : "\(next.percent)%")
+                }
+            }
+        }
+    }
+
+    private func card(label: String, tint: Color, title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .tracking(0.4)
+                .foregroundStyle(tint)
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Palette.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            Text(detail)
                 .font(.footnote)
                 .foregroundStyle(Palette.sub)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .cardSurface(radius: 22, sheen: false)
         .accessibilityElement(children: .combine)
     }
@@ -243,36 +292,5 @@ private struct MasteryBar: View {
         .cardSurface(radius: 22, sheen: false)
         .onAppear { withAnimation(Motion.fill.delay(0.2)) { grown = true } }
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Domains
-
-private struct DomainList: View {
-    let domains: [DomainProgress]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Domains").font(.headline).foregroundStyle(Palette.ink).padding(.bottom, 8)
-            ForEach(Array(domains.enumerated()), id: \.element.id) { index, domain in
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(domain.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
-                        Spacer(minLength: 12)
-                        Text("\(domain.percent)")
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(domain.percent == 0 ? Palette.sub : Palette.ink)
-                            .contentTransition(.numericText())
-                    }
-                    ProgressBar(value: Double(domain.percent) / 100, tint: domain.weakCount > 0 ? Palette.coral : Palette.ink)
-                }
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
-                if index < domains.count - 1 { Rectangle().fill(Palette.line).frame(height: 1) }
-            }
-        }
-        .padding(18)
-        .cardSurface(radius: 22, sheen: false)
     }
 }

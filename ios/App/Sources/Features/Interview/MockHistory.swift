@@ -31,6 +31,14 @@ struct MockHistory: View {
                     .frame(width: 70, height: 24)
                 }
             }
+            if sessions.count > 1 {
+                let scores = sessions.map(\.score)
+                HStack(spacing: 22) {
+                    stat("\(sessions.count)", "interviews")
+                    stat("\(scores.reduce(0, +) / scores.count)", "average")
+                    stat("\(scores.max() ?? 0)", "best")
+                }
+            }
             ForEach(sessions.prefix(5)) { session in
                 let report = session.report(in: model.library)
                 Button {
@@ -68,5 +76,13 @@ struct MockHistory: View {
         .fullScreenCover(item: $opened) { opened in
             MockReportView(report: opened.report) { self.opened = nil }
         }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.score(22)).foregroundStyle(Palette.ink)
+            Text(label).font(.caption).foregroundStyle(Palette.sub)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -50,14 +50,28 @@ public struct PlanItem: Sendable, Hashable, Identifiable {
     public let minutes: Int
     public let isWeak: Bool
     public let isDone: Bool
+    /// Missed in the last mock interview.
+    public let fromMock: Bool
 
-    public init(id: String, title: String, domain: String, minutes: Int, isWeak: Bool = false, isDone: Bool = false) {
+    public init(id: String, title: String, domain: String, minutes: Int, isWeak: Bool = false, isDone: Bool = false, fromMock: Bool = false) {
         self.id = id
         self.title = title
         self.domain = domain
         self.minutes = minutes
         self.isWeak = isWeak
         self.isDone = isDone
+        self.fromMock = fromMock
+    }
+}
+
+/// The latest mock interview, as the planner needs it: when it ended and the bank points whose key points were missed.
+public struct LastMock: Sendable, Hashable {
+    public let date: Date
+    public let pointIDs: [String]
+
+    public init(date: Date, pointIDs: [String]) {
+        self.date = date
+        self.pointIDs = pointIDs
     }
 }
 

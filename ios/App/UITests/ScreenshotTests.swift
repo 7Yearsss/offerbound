@@ -8,7 +8,7 @@ final class ScreenshotTests: XCTestCase {
         continueAfterFailure = true
         let app = launch(["-demo"])
 
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15), "Today never appeared")
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 15), "Today never appeared")
         settle()
         snap("01-today", app)
 
@@ -73,7 +73,7 @@ final class ScreenshotTests: XCTestCase {
             dismissCover(app)
         }
 
-        tab("Today", app)
+        tab("Progress", app)
         if app.buttons["Account"].waitForExistence(timeout: 3) {
             app.buttons["Account"].tap()
             settle()
@@ -150,7 +150,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
 
         dismissCover(app)
-        tab("Today", app)
+        tab("Progress", app)
         guard app.buttons["Account"].waitForExistence(timeout: 3) else { return }
         app.buttons["Account"].tap()
         let materials = app.buttons["materials"]

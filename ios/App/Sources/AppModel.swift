@@ -39,6 +39,16 @@ final class AppModel {
         log = PracticeLog(attempts: saved.map(\.record))
         states = log.replayedStates()
         mocks = (try? context.fetch(FetchDescriptor<MockSession>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
+        refreshLastMock()
+    }
+
+    /// The latest mock's misses, for the plan. Rebuilt only when a mock is saved or loaded.
+    private(set) var lastMock: LastMock?
+
+    private func refreshLastMock() {
+        lastMock = mocks.first.flatMap { session in
+            session.report(in: library).map { LastMock(date: session.date, pointIDs: $0.missedPointIDs) }
+        }
     }
 
     func completeOnboarding(_ profile: UserProfile) {
@@ -93,6 +103,7 @@ final class AppModel {
         context.insert(session)
         try? context.save()
         mocks.insert(session, at: 0)
+        refreshLastMock()
     }
 
     /// Today's readiness and plan; nil before onboarding.
@@ -100,7 +111,7 @@ final class AppModel {
 
     var planner: DailyPlanner? {
         guard let profile else { return nil }
-        return DailyPlanner(profile: profile, library: library, log: log, jobFocus: PersonalCache.focus)
+        return DailyPlanner(profile: profile, library: library, log: log, jobFocus: PersonalCache.focus, lastMock: lastMock)
     }
 
     /// The first question not yet answered well, else the weakest one.

@@ -247,6 +247,34 @@ final class DailyPlannerTests: XCTestCase {
         AttemptRecord(pointID: point, questionID: "q", date: now.addingTimeInterval(-daysAgo * 86_400), coverage: coverage, missedCore: missed, duration: 90, wordCount: 120)
     }
 
+    func testLastMocksMissesLeadThePlanUntilPractisedAgain() throws {
+        let library = try ContentLibrary.bundled()
+        let ids = ["db-transaction-isolation", "cache-patterns-aside-through"]
+        XCTAssertTrue(ids.allSatisfy { library.point($0) != nil })
+        let mockEnd = now.addingTimeInterval(-3_600)
+        // Answered during the mock: before it ended, so it doesn't count as practising the miss.
+        let during = ids.map { AttemptRecord(pointID: $0, questionID: "q", date: mockEnd.addingTimeInterval(-600), coverage: 0.3, missedCore: 2, duration: 60, wordCount: 40) }
+        let base = try planner(during)
+        let mock = LastMock(date: mockEnd, pointIDs: ids)
+        func plan(_ attempts: [AttemptRecord], at time: Date) -> [PlanItem] {
+            DailyPlanner(profile: base.profile, library: library, log: PracticeLog(attempts: attempts, calendar: calendar),
+                         calendar: calendar, lastMock: mock).plan(now: time)
+        }
+
+        let today = plan(during, at: now)
+        XCTAssertEqual(Set(today.prefix(2).map(\.id)), Set(ids))
+        XCTAssertTrue(today.prefix(2).allSatisfy { $0.fromMock && !$0.isDone })
+
+        let practised = during + [AttemptRecord(pointID: ids[0], questionID: "q", date: now.addingTimeInterval(60), coverage: 0.9, missedCore: 0, duration: 60, wordCount: 90)]
+        XCTAssertEqual(plan(practised, at: now.addingTimeInterval(120)).first { $0.id == ids[0] }?.isDone, true)
+
+        let nextDay = plan(practised, at: now.addingTimeInterval(86_400))
+        XCTAssertFalse(nextDay.contains { $0.id == ids[0] && $0.fromMock })
+        XCTAssertTrue(nextDay.contains { $0.id == ids[1] && $0.fromMock })
+
+        XCTAssertFalse(plan(during, at: now.addingTimeInterval(9 * 86_400)).contains(where: \.fromMock))
+    }
+
     func testFreshPlanIsNewPointsAcrossDomains() throws {
         let plan = try planner([]).plan(now: now)
         XCTAssertEqual(plan.count, 5)

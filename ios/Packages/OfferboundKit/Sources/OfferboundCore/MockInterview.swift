@@ -229,6 +229,15 @@ public enum MockInterview {
         public let fillers: Int
         public let duration: TimeInterval
 
+        /// Bank points whose key points were missed, in the order they were asked; questions written for the
+        /// candidate aren't in the bank, so they're left out.
+        public var missedPointIDs: [String] {
+            var seen = Set<String>()
+            return turns.filter { !$0.feedback.missedCore.isEmpty && $0.slot.point.id != PersonalQuestion.pointID }
+                .map(\.slot.point.id)
+                .filter { seen.insert($0).inserted }
+        }
+
         public init(turns: [Turn]) {
             self.turns = turns
             let answered = turns.filter { !$0.answer.trimmingCharacters(in: .whitespaces).isEmpty }
