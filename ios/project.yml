@@ -48,6 +48,8 @@ targets:
         # Only HTTPS through the system: exempt, so TestFlight doesn't ask the export-compliance question per build.
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: Offerbound listens while you answer interview questions out loud.
+        # Required by the real-time voice SDK (LiveKit/WebRTC links camera APIs); the app never turns the camera on.
+        NSCameraUsageDescription: Offerbound doesn't use the camera. Interviews are voice only.
         NSSpeechRecognitionUsageDescription: Your spoken answers are turned into text so you can review them and get feedback.
         # The AI service (server/). Empty: no AI, offline feedback only.
         OBAPIBaseURL: $(OFFERBOUND_API_URL)
