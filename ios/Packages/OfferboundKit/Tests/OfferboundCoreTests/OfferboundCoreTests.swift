@@ -514,4 +514,18 @@ final class PersonalQuestionTests: XCTestCase {
         let feedback = OfflineFeedbackEngine.evaluate(transcript: "It was mostly about the audit trail", rubric: questions[0].rubric, duration: nil)
         XCTAssertEqual(feedback.items.filter(\.covered).map(\.id), ["pq-1.r1"])
     }
+
+    func testMockAsksAboutTheirProjectsAfterTheOpener() throws {
+        let rubric = [ContentBundle.RubricItem(id: "pq-a.r1", text: "Why", weight: 2, core: true)]
+        let personal = [
+            PersonalQuestion(id: "pq-a", kind: .deepDive, project: "Ledger", prompt: "Why?", referenceAnswer: "", rubric: rubric),
+            PersonalQuestion(id: "pq-b", kind: .behavioral, project: nil, prompt: "Conflict?", referenceAnswer: "", rubric: []),
+        ]
+        let point = ContentBundle.Point.personal(personal)
+        let bank = (0..<5).map { MockInterview.Slot(point: point, question: ContentBundle.Question(
+            id: "b\($0)", prompt: "", difficulty: 1, timeSec: 60, rubric: [], referenceAnswer: "")) }
+        let slots = MockInterview.withPersonal(bank, personal: personal, length: .standard, seed: 1)
+        XCTAssertEqual(slots.map(\.question.id), ["pq-a", "b0", "b1", "b2", "b3"])
+        XCTAssertEqual(MockInterview.withPersonal(bank, personal: [], length: .standard, seed: 1), bank)
+    }
 }

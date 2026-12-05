@@ -117,3 +117,22 @@ enum TextExtraction {
         return String(trimmed.prefix(30_000))
     }
 }
+
+/// The last personal questions seen, kept on the phone so a mock interview can use them offline.
+enum PersonalCache {
+    private static let key = "personalQuestions"
+
+    static var questions: [PersonalQuestion] {
+        if DemoAI.isOn { return [] }
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([PersonalQuestion].self, from: data)) ?? []
+    }
+
+    static func save(_ questions: [PersonalQuestion]) {
+        if questions.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else if let data = try? JSONEncoder().encode(questions) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}

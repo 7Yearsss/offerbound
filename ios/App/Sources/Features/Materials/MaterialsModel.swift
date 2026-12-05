@@ -18,7 +18,9 @@ final class MaterialsModel {
         case failed(String)
     }
 
-    private(set) var state = MaterialsState.empty
+    private(set) var state = MaterialsState.empty {
+        didSet { if state.questions != oldValue.questions && !DemoAI.isOn { PersonalCache.save(state.questions) } }
+    }
     private(set) var phase: Phase = .loading
 
     var busy: Bool { phase == .reading || phase == .building || phase == .writing }

@@ -288,7 +288,8 @@ struct MockRoomView: View {
 
     private func begin() {
         guard let profile = model.profile else { return }
-        slots = MockInterview.pick(profile: profile, library: model.library, states: model.states, length: length)
+        slots = MockInterview.pick(profile: profile, library: model.library, states: model.states, length: length,
+                                   personal: PersonalCache.questions)
         guard !slots.isEmpty else { return }
         UIApplication.shared.isIdleTimerDisabled = true
         index = 0

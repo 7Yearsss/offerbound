@@ -34,7 +34,39 @@ public enum MockInterview {
         library: ContentLibrary,
         states: [String: KnowledgePoint.State],
         length: Length,
+        personal: [PersonalQuestion] = [],
         seed: UInt64 = UInt64(Date.now.timeIntervalSince1970)
+    ) -> [Slot] {
+        let bank = pickFromBank(profile: profile, library: library, states: states, length: length, seed: seed)
+        return withPersonal(bank, personal: personal, length: length, seed: seed)
+    }
+
+    /// Interviewers ask about the candidate's own projects early, right after the opener: up to one, two or three
+    /// of the personal deep dives replace the bank's last (hardest) questions.
+    static func withPersonal(_ slots: [Slot], personal: [PersonalQuestion], length: Length, seed: UInt64) -> [Slot] {
+        let dives = personal.filter { $0.kind == .deepDive }
+        guard !dives.isEmpty else { return slots }
+        var rng = SplitMix64(seed: seed ^ 0x9E37_79B9)
+        let wanted: Int = switch length {
+        case .short: 1
+        case .standard: 2
+        case .long: 3
+        }
+        let count = min(dives.count, wanted)
+        let point = ContentBundle.Point.personal(personal)
+        let chosen = dives.shuffled(using: &rng).prefix(count).map { Slot(point: point, question: $0.question) }
+        let hasOpener = slots.first?.point.id == "beh-tell-me-about-yourself"
+        let opener = hasOpener ? [slots[0]] : []
+        let rest = Array(slots.dropFirst(opener.count).prefix(max(0, length.questionCount - opener.count - chosen.count)))
+        return opener + chosen + rest
+    }
+
+    private static func pickFromBank(
+        profile: UserProfile,
+        library: ContentLibrary,
+        states: [String: KnowledgePoint.State],
+        length: Length,
+        seed: UInt64
     ) -> [Slot] {
         var rng = SplitMix64(seed: seed)
         let points = library.practiceDomains(for: profile.trackID).flatMap { $0.points.filter(\.available).compactMap { library.point($0.id) } }

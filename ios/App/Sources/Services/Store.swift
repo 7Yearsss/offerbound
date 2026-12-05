@@ -62,8 +62,8 @@ final class MockSession {
     func report(in library: ContentLibrary) -> MockInterview.Report? {
         guard let turnsData, let saved = try? JSONDecoder().decode([SavedTurn].self, from: turnsData) else { return nil }
         let turns = saved.compactMap { turn -> MockInterview.Turn? in
-            guard let point = library.point(turn.pointID),
-                  let question = point.questions.first(where: { $0.id == turn.questionID }) else { return nil }
+            let point = turn.personal.map { ContentBundle.Point.personal([$0]) } ?? library.point(turn.pointID)
+            guard let point, let question = point.questions.first(where: { $0.id == turn.questionID }) else { return nil }
             return MockInterview.Turn(
                 slot: MockInterview.Slot(point: point, question: question),
                 answer: turn.answer,
@@ -85,8 +85,17 @@ final class MockSession {
         let followUpAnswer: String
         let duration: TimeInterval
         let spoken: Bool
+        /// A question written for the candidate isn't in the bank, so it's kept whole.
+        var personal: PersonalQuestion? = nil
 
         init(_ turn: MockInterview.Turn) {
+            if turn.slot.point.id == PersonalQuestion.pointID,
+               let question = turn.slot.point.question(turn.slot.question.id) {
+                personal = PersonalQuestion(
+                    id: question.id, kind: .deepDive, project: nil, prompt: question.prompt,
+                    referenceAnswer: question.referenceAnswer,
+                    rubric: turn.slot.point.rubric.filter { question.rubric.contains($0.id) })
+            }
             pointID = turn.slot.point.id
             questionID = turn.slot.question.id
             answer = turn.answer
