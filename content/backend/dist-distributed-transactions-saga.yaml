@@ -69,6 +69,20 @@ questions:
       together. So most microservice systems prefer sagas with compensations and accept
       eventual consistency.
 
+  - id: q3
+    prompt: "In a travel booking saga, the flight and hotel are booked but the car rental fails. Walk through what happens next."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4, r5, r6]
+    reference_answer: >
+      The saga runs compensating actions in reverse: cancel the hotel booking, then the flight, and refund
+      anything already charged. Until that finishes, the trip shows as pending, because other parts of the
+      system can see these intermediate states; there's no isolation like in a single transaction.
+      Each compensation can fail or time out too, so they must be idempotent and safe to retry until they
+      succeed, and anything that can't be undone automatically, like a non-refundable fare, goes to a person.
+      That's also why irreversible steps, like capturing payment or sending the confirmation email,
+      belong at the end, after everything that can fail.
+
 sources:
   - "Chris Richardson, microservices.io: Saga pattern — https://microservices.io/patterns/data/saga.html"
   - "Hector Garcia-Molina and Kenneth Salem: Sagas (SIGMOD 1987)"

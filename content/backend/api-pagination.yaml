@@ -62,6 +62,20 @@ questions:
       cost of skipping rows is tiny and shifting isn't a real problem. It's also simpler to build.
       Once the table is large, or new rows arrive constantly like a feed, I'd move to cursors.
 
+  - id: q3
+    prompt: "Users want to sort the feed by most liked instead of newest. How does your cursor pagination change?"
+    difficulty: 3
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      The cursor has to follow the sort. Instead of the last item's timestamp, the cursor holds its like
+      count and id, and the next page asks for rows with fewer likes than that, or the same count and a
+      smaller id. The id is the tie-breaker: many posts share a like count, so without a unique key we'd
+      skip or repeat items. That needs an index on likes and id.
+      Like counts change while someone scrolls, so a post can move between pages; for a feed that's fine.
+      The client never sees these fields: the cursor is opaque, we encode the sort, count and id together
+      and return it as the next cursor.
+
 sources:
   - "Markus Winand, Use The Index, Luke: Paging Through Results — https://use-the-index-luke.com/no-offset"
   - "Slack engineering: Evolving API Pagination at Slack — https://slack.engineering/evolving-api-pagination-at-slack/"

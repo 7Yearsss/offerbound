@@ -67,6 +67,19 @@ questions:
       timeout, but retrying a POST can double-charge or double-create, which is why payment
       APIs add idempotency keys to POST.
 
+  - id: q3
+    prompt: "A client calls DELETE /tasks/42 twice because the first response timed out. What should each call return, and why?"
+    difficulty: 1
+    time_sec: 90
+    rubric: [r2, r3]
+    reference_answer: >
+      DELETE is idempotent: after the first call the task is gone, and a second call leaves the server in
+      the same state, which is why it's safe for the client to retry after a timeout.
+      The first call returns 204 No Content. For the second there are two reasonable choices: 404, which is
+      honest about the current state, or 204 again, which makes retries look identical.
+      I'd return 404, document that clients should treat 404 on a delete as success, and never return a
+      500 just because the resource is already gone.
+
 sources:
   - "RFC 9110: HTTP Semantics (methods and status codes) — https://www.rfc-editor.org/rfc/rfc9110"
   - "RFC 9457: Problem Details for HTTP APIs — https://www.rfc-editor.org/rfc/rfc9457"

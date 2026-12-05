@@ -66,6 +66,20 @@ questions:
       node failure blocks writes. There are caveats: concurrent writes and sloppy quorums can
       still give surprises, so it's not full linearizability without more work.
 
+  - id: q3
+    prompt: "A social app shows like counts and also sells event tickets. Which consistency would you choose for each, and why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      I'd choose per feature. Like counts can be eventual: replicas may be briefly stale and converge
+      within seconds, and nobody is hurt if a count lags. But the person who liked something should see
+      their own like, so I'd give them read-your-writes, for example by reading their own actions from
+      the primary or keeping them in local state.
+      Ticket booking needs strong consistency: two people must never get the last seat, so the check and
+      the reservation must be linearizable. In practice that means one primary or a consensus-backed store,
+      and refusing the booking when we can't reach it rather than selling the seat twice.
+
 sources:
   - "Eric Brewer: CAP Twelve Years Later — https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/"
   - "Martin Kleppmann, Designing Data-Intensive Applications, chapters 5 and 9"

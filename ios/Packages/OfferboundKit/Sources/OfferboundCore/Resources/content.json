@@ -1665,6 +1665,18 @@
       "r5"
      ],
      "referenceAnswer": "When the data is small and fairly static, and people need page numbers. An admin table with a few thousand rows where someone wants to jump to page 12 is fine with offset: the cost of skipping rows is tiny and shifting isn't a real problem. It's also simpler to build. Once the table is large, or new rows arrive constantly like a feed, I'd move to cursors."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users want to sort the feed by most liked instead of newest. How does your cursor pagination change?",
+     "difficulty": 3,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "The cursor has to follow the sort. Instead of the last item's timestamp, the cursor holds its like count and id, and the next page asks for rows with fewer likes than that, or the same count and a smaller id. The id is the tie-breaker: many posts share a like count, so without a unique key we'd skip or repeat items. That needs an index on likes and id. Like counts change while someone scrolls, so a post can move between pages; for a feed that's fine. The client never sees these fields: the cursor is opaque, we encode the sort, count and id together and return it as the next cursor."
     }
    ]
   },
@@ -1811,6 +1823,17 @@
       "r2"
      ],
      "referenceAnswer": "PUT replaces the resource at a known URL with what you send, so sending it twice leaves the same state: it's idempotent. PATCH sends a partial change; it can be idempotent, like setting a field, or not, like 'add one to a counter'. POST creates something or triggers an action, and sending it twice usually creates two things, so it isn't idempotent. It matters for retries: clients and proxies can safely retry idempotent requests after a timeout, but retrying a POST can double-charge or double-create, which is why payment APIs add idempotency keys to POST."
+    },
+    {
+     "id": "q3",
+     "prompt": "A client calls DELETE /tasks/42 twice because the first response timed out. What should each call return, and why?",
+     "difficulty": 1,
+     "timeSec": 90,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "DELETE is idempotent: after the first call the task is gone, and a second call leaves the server in the same state, which is why it's safe for the client to retry after a timeout. The first call returns 204 No Content. For the second there are two reasonable choices: 404, which is honest about the current state, or 204 again, which makes retries look identical. I'd return 404, document that clients should treat 404 on a delete as success, and never return a 500 just because the resource is already gone."
     }
    ]
   },
@@ -7198,6 +7221,18 @@
       "r5"
      ],
      "referenceAnswer": "With three replicas, if every write must be acknowledged by W nodes and every read asks R nodes, then when R plus W is more than three, any read set overlaps any write set in at least one node, so the read sees the latest value and picks the newest version. A common choice is W equals two and R equals two: you tolerate one node being down for both reads and writes. If you want fast reads you could do W three and R one, but then any single node failure blocks writes. There are caveats: concurrent writes and sloppy quorums can still give surprises, so it's not full linearizability without more work."
+    },
+    {
+     "id": "q3",
+     "prompt": "A social app shows like counts and also sells event tickets. Which consistency would you choose for each, and why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I'd choose per feature. Like counts can be eventual: replicas may be briefly stale and converge within seconds, and nobody is hurt if a count lags. But the person who liked something should see their own like, so I'd give them read-your-writes, for example by reading their own actions from the primary or keeping them in local state. Ticket booking needs strong consistency: two people must never get the last seat, so the check and the reservation must be linearizable. In practice that means one primary or a consensus-backed store, and refusing the booking when we can't reach it rather than selling the seat twice."
     }
    ]
   },
@@ -7600,6 +7635,19 @@
       "r3"
      ],
      "referenceAnswer": "In two-phase commit a coordinator first asks every participant to prepare: each one does the work, holds its locks and promises it can commit. If everyone says yes, the coordinator tells them all to commit, otherwise to abort. It's atomic, but participants sit on locks until they hear the decision, so latency and contention go up, and if the coordinator dies after prepare, participants can be stuck holding locks. It also needs every database and broker to support the protocol and ties services' availability together. So most microservice systems prefer sagas with compensations and accept eventual consistency."
+    },
+    {
+     "id": "q3",
+     "prompt": "In a travel booking saga, the flight and hotel are booked but the car rental fails. Walk through what happens next.",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "The saga runs compensating actions in reverse: cancel the hotel booking, then the flight, and refund anything already charged. Until that finishes, the trip shows as pending, because other parts of the system can see these intermediate states; there's no isolation like in a single transaction. Each compensation can fail or time out too, so they must be idempotent and safe to retry until they succeed, and anything that can't be undone automatically, like a non-refundable fare, goes to a person. That's also why irreversible steps, like capturing payment or sending the confirmation email, belong at the end, after everything that can fail."
     }
    ]
   },
