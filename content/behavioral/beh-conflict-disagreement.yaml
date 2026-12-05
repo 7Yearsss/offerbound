@@ -68,6 +68,21 @@ questions:
       suggesting improvements instead of just blocking. What I learned is that 'difficult' usually
       means someone is protecting something; understanding what makes the conversation easy.
 
+  - id: q3
+    prompt: "Tell me about a time you disagreed with a decision but went along with it."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      At the time I was on a team rebuilding our mobile app, and my manager decided to write it in a
+      cross-platform framework. I would have stayed native. Before arguing I asked why, and to
+      understand his reasoning: we had two iOS engineers and no Android engineers, so one codebase was
+      the only way to ship Android this year. I shared my concern with data about performance on older
+      phones, we agreed on a check after the first screen, and then I chose to disagree and commit.
+      The prototype was fine, and we launched on Android four months later, on time. I learned that
+      committing fully after disagreeing is what makes people listen next time, and now I separate
+      voicing a concern from blocking a decision.
+
 sources:
   - "Amazon Leadership Principles: Have Backbone; Disagree and Commit — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

@@ -60,6 +60,20 @@ questions:
       the first team to build a checklist, and spent my time unblocking people. We finished in six
       weeks with no downtime, and the checklist became the team's standard for migrations.
 
+  - id: q3
+    prompt: "Tell me about a time you helped a struggling teammate."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      At the time I was a senior engineer, and a new teammate who had joined three months earlier was
+      struggling: his pull requests sat for weeks. I asked what was hard, and I wanted to understand
+      the gaps rather than guess. It turned out he didn't know our codebase's testing setup and was
+      afraid to ask. We paired twice a week for a month, I taught him how our test fixtures work, and
+      then I let him own a small feature end to end. He finished it on his own, and two quarters later
+      he became the go-to person for our payment tests. What I took from it is to ask early instead of
+      waiting for someone to speak up.
+
 sources:
   - "Amazon Leadership Principles: Hire and Develop the Best — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
   - "Will Larson, Staff Engineer — https://staffeng.com/book"

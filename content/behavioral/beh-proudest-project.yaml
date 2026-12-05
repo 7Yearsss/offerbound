@@ -65,6 +65,20 @@ questions:
       them, so idempotency was the realistic choice. Duplicate charges went from about forty a
       month down to zero, and support tickets about billing dropped by a third.
 
+  - id: q3
+    prompt: "Tell me about a project where you had to make a big technical trade-off."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      The problem was that our search was slow, around two seconds, and users were leaving. I led the
+      redesign. The hard part was choosing between a dedicated search engine and tuning Postgres
+      full-text search. I chose Postgres instead of a new system, because we had a small team and no
+      one to run another cluster, and I considered the trade-off of weaker relevance. I designed the
+      indexes and a ranking query, and kept the interface so we could swap later. Search went from two
+      seconds down to 150 milliseconds and the result was more searches per session. I learned that
+      the right choice depends on who will run it, not just on what's fastest.
+
 sources:
   - "Cracking the Coding Interview, Gayle Laakmann McDowell: Behavioral questions chapter"
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

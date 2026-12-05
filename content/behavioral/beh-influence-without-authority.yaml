@@ -63,6 +63,20 @@ questions:
       Managers saw the action items actually get done, so they agreed to make it standard. Over
       the next six months repeat incidents dropped by about half.
 
+  - id: q3
+    prompt: "Tell me about a time you got another team to prioritize something they didn't care about."
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      At the time I was on the checkout team, and we needed the platform team to upgrade a shared
+      database driver that caused our timeouts. It wasn't on their roadmap. I talked to their lead to
+      learn what they cared about: fewer pages for their on-call. So I pulled data showing the driver
+      bug also caused a third of their own alerts. I also offered to do the upgrade myself if they
+      reviewed it, and showed a pilot on one service first. They agreed. In the end their alerts
+      dropped by half and our timeouts went away. I learned that framing a request around the other
+      team's goals works far better than escalating.
+
 sources:
   - "Allan Cohen and David Bradford, Influence Without Authority"
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

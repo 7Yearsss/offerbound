@@ -62,6 +62,20 @@ questions:
       split it into smaller pieces and he started posting a short update each afternoon. The next
       sprint went out on time, and he later said he was glad I'd raised it directly.
 
+  - id: q3
+    prompt: "Tell me about feedback you got that surprised you."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r3, r5]
+    reference_answer: >
+      At the time I was a mid-level engineer, and in a review my manager said people found me hard to
+      approach in code review. It surprised me, because I thought I was being thorough. I didn't get
+      defensive; I thanked her and asked for specific examples, and she showed me comments where I'd
+      listed ten nits with no context. I changed how I review: I started labeling comments as blocking
+      or optional and leading with what was good, and I now I go and talk for anything big. I checked
+      in with two teammates a month later, and they said reviews felt much easier. I learned that the
+      impact of my words matters more than my intent.
+
 sources:
   - "Kim Scott, Radical Candor — https://www.radicalcandor.com/"
   - "Center for Creative Leadership: Situation-Behavior-Impact feedback tool — https://www.ccl.org/articles/leading-effectively-articles/closing-the-gap-between-intent-vs-impact-sbii/"

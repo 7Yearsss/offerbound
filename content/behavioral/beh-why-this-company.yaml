@@ -57,6 +57,19 @@ questions:
       building for millions of transactions a day, so I'd learn a lot about doing that at scale,
       and I think my experience with incident response would help the team from day one.
 
+  - id: q3
+    prompt: "Why are you leaving your current job?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      I've had a good run at my current company. I've done most of what I wanted there: I built our
+      payments integration and my experience leading the migration taught me a lot. The reason I'm
+      looking now is specifically growth: the company has moved to maintenance mode, and I want to
+      work on systems at a larger scale and go deeper into distributed systems. Your team is building
+      exactly that kind of platform, which is why this felt like the right next step rather than just
+      a change.
+
 sources:
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"
   - "The Muse: How to answer 'Why do you want to work here?' — https://www.themuse.com/advice/how-to-answer-why-do-you-want-to-work-here"

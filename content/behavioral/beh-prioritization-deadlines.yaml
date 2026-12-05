@@ -63,6 +63,20 @@ questions:
       contract date, and the other could wait two weeks. I told both teams the plan and the dates,
       so there were no surprises.
 
+  - id: q3
+    prompt: "Tell me about a time you had to say no to a request."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      At the time I was the tech lead for our onboarding flow, two weeks from a launch, when sales
+      asked for a custom import for one large prospect. I ranked it against our launch work by impact:
+      one deal versus every new user. I said no to doing it now, but told the sales manager early and
+      offered options: a manual import by our support team for that customer, and a proper import
+      next quarter if two more customers asked. They agreed, and stakeholders knew what to expect. In
+      the end we launched on time and the prospect still signed. I learned that a no with options
+      lands much better than a flat no.
+
 sources:
   - "Amazon Leadership Principles: Deliver Results; Bias for Action — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

@@ -62,6 +62,21 @@ questions:
       version needed it, and shipped a basic report in two weeks as an MVP. Each change after that
       was a small iteration on real feedback instead of a rewrite.
 
+  - id: q3
+    prompt: "Tell me about a time you had to make a decision without enough information."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      At the time I was the engineer on a two-person team asked to pick a search provider for our help
+      center within a week, with no usage data. First I clarified the goal with our support lead: what
+      success meant was fewer tickets, not perfect search. I wrote down my assumptions and which ones
+      would change the choice. Then I ran a small experiment: a two-day prototype with the cheapest
+      option on last month's real queries, and checked the top 50 by hand. It was good enough, and I
+      picked it with a written note on when we'd revisit. In the end tickets about finding articles
+      dropped 20 percent in the first month. I learned that naming the assumptions makes a decision
+      easy to revisit instead of a gamble.
+
 sources:
   - "Amazon Leadership Principles: Are Right, A Lot; Bias for Action — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
   - "Tech Interview Handbook: Behavioral interview questions — https://www.techinterviewhandbook.org/behavioral-interview-questions/"

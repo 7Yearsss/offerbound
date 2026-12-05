@@ -63,6 +63,21 @@ questions:
       week seven. What I learned is to spend the first days de-risking the unknowns and to give
       ranges instead of single dates, which I've done on every project since.
 
+  - id: q3
+    prompt: "Tell me about a time you missed a deadline."
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r4, r3, r5]
+    reference_answer: >
+      At the time I was the only engineer on a billing export a customer needed by month end. I
+      underestimated it: I assumed their accounting format was standard, and I didn't ask for a sample
+      until week three. It wasn't, and I missed the date by a week. As soon as I knew, I told my
+      manager and the account owner, communicated a new date with a daily status, and shipped a
+      manual export so the customer could still close their books. In the end the real export shipped
+      a week late and the customer renewed. Since then I ask for real sample data in the first two
+      days, and I changed how I estimate: unknowns get their own line instead of being hidden in a
+      number.
+
 sources:
   - "Amazon Leadership Principles: Ownership; Earn Trust — https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
   - "Google SRE book, chapter 15: Postmortem Culture — https://sre.google/sre-book/postmortem-culture/"

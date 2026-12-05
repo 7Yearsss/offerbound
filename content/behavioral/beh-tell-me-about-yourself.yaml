@@ -64,6 +64,19 @@ questions:
       internal tools. Over time I've found I enjoy the backend and reliability side most, and I'm
       looking for a team where that's the core of the job, which is why this role stood out.
 
+  - id: q3
+    prompt: "Give me your two-minute pitch: who are you as an engineer?"
+    difficulty: 1
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Right now I'm a backend engineer at a logistics company, where I own the services that plan
+      delivery routes. Over four years I've built most of our routing API and led a migration from a
+      monolith to three services, which cut deploy time from an hour down to ten minutes. The work I
+      like most is making slow systems fast and reliable: last year I reduced planning time by 40
+      percent. I'm looking for a team where reliability at scale is the core problem, and that's why
+      this role, on your infrastructure team, is exciting to me.
+
 sources:
   - "Cracking the Coding Interview, Gayle Laakmann McDowell: Behavioral questions chapter"
   - "Tech Interview Handbook: Self introduction — https://www.techinterviewhandbook.org/self-introduction/"
