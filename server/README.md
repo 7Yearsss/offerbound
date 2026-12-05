@@ -16,6 +16,7 @@ when its checksum is unchanged.
 - `POST /api/v1/devices/challenge`, `POST /api/v1/devices`, `POST /api/v1/devices/session`: App Attest device
   registration and tokens (`APP_ATTEST_REQUIRED=false` allows unattested devices for the simulator)
 - `GET /api/v1/me`: the device and today's AI quota
+- `POST /api/v1/mock/follow-up`: the AI interviewer's follow-up after an answer, or null to move on
 - `POST /api/v1/feedback` (bearer token + `X-App-Assertion` over the body): grades one answer, streamed as server-sent events (`item`… `overall`, `done`, or `error`)
 - `GET /health`
 

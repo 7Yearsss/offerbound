@@ -27,6 +27,8 @@ class GradingSpec:
     reference_answer: str
     behavioral: bool
     rubric: tuple[RubricItem, ...]
+    # Follow-ups the author wrote for the point, for the interviewer to draw on.
+    follow_ups: tuple[str, ...] = ()
 
 
 async def grading_spec(point_id: str, question_id: str) -> GradingSpec | None:
@@ -35,7 +37,7 @@ async def grading_spec(point_id: str, question_id: str) -> GradingSpec | None:
             (
                 await conn.execute(
                     text("""
-            select p.id, p.title, p.rubric, p.questions, t.kind
+            select p.id, p.title, p.rubric, p.questions, p.follow_ups, t.kind
             from knowledge_point p join track t on t.id = p.track_id
             where p.id = :id and p.available"""),
                     {"id": point_id},
@@ -46,7 +48,10 @@ async def grading_spec(point_id: str, question_id: str) -> GradingSpec | None:
         )
     if row is None:
         return None
-    return spec_from(row["id"], row["title"], row["kind"], _json(row["rubric"]), _json(row["questions"]), question_id)
+    follow_ups = [str(f) for f in _json(row["follow_ups"])]
+    return spec_from(
+        row["id"], row["title"], row["kind"], _json(row["rubric"]), _json(row["questions"]), question_id, follow_ups
+    )
 
 
 def _json(value: object) -> list:
@@ -56,7 +61,13 @@ def _json(value: object) -> list:
 
 
 def spec_from(
-    point_id: str, title: str, kind: str, rubric: list, questions: list, question_id: str
+    point_id: str,
+    title: str,
+    kind: str,
+    rubric: list,
+    questions: list,
+    question_id: str,
+    follow_ups: list[str] | None = None,
 ) -> GradingSpec | None:
     question = next((q for q in questions if q.get("id") == question_id), None)
     if question is None:
@@ -81,4 +92,5 @@ def spec_from(
         reference_answer=str(question.get("referenceAnswer", "")),
         behavioral=kind == "behavioral",
         rubric=used,
+        follow_ups=tuple(follow_ups or ()),
     )

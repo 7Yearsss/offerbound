@@ -62,10 +62,10 @@ root_package = "app"
 [[tool.importlinter.contracts]]
 name = "Layers: features on top of catalog and ai"
 type = "layers"
-layers = ["app.main", "app.feedback", "app.account | app.catalog | app.ai", "app.db | app.settings"]
+layers = ["app.main", "app.feedback | app.mock", "app.account | app.catalog | app.ai", "app.db | app.settings"]
 
 [[tool.importlinter.contracts]]
 name = "Features use only the catalog's published API"
 type = "forbidden"
-source_modules = ["app.feedback"]
+source_modules = ["app.feedback", "app.mock"]
 forbidden_modules = ["app.catalog.importer", "app.catalog.routes", "app.catalog.bundle"]

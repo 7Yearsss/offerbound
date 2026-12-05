@@ -15,6 +15,7 @@ from app.ai import ChatModel, Gateway
 from app.catalog import importer
 from app.catalog.routes import router as catalog_router
 from app.feedback.routes import router as feedback_router
+from app.mock.routes import router as mock_router
 from app.settings import Settings, settings
 
 log = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ def create_app(config: Settings | None = None, chat: ChatModel | None = None) ->
     app.include_router(account_router)
     app.include_router(catalog_router)
     app.include_router(feedback_router)
+    app.include_router(mock_router)
 
     @app.exception_handler(HTTPException)
     async def coded_errors(_: Request, error: HTTPException) -> JSONResponse:

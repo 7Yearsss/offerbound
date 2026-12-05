@@ -151,6 +151,20 @@ async def consume(device_id: uuid.UUID, limit: int) -> Quota | None:
     return Quota(used, limit, resets_at(day)) if used is not None and used <= limit else None
 
 
+async def consume_turn(device_id: uuid.UUID, limit: int) -> bool:
+    """Counts one AI interview turn; False past today's cap."""
+    async with db.transaction() as conn:
+        turns = await conn.scalar(
+            text("""
+            insert into ai_usage (device_id, day, mock_turns) values (:d, :day, 1)
+            on conflict (device_id, day) do update set mock_turns = ai_usage.mock_turns + 1
+              where ai_usage.mock_turns < :limit
+            returning mock_turns"""),
+            {"d": device_id, "day": today(), "limit": limit},
+        )
+    return turns is not None and turns <= limit
+
+
 async def refund(device_id: uuid.UUID) -> None:
     async with db.transaction() as conn:
         await conn.execute(

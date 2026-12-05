@@ -116,3 +116,24 @@ async def test_daily_quota_and_refunds(config: Settings):
         over = await client.post("/api/v1/feedback", json=body)
         assert over.status_code == 429
         assert over.json()["code"] == "quota_exhausted" and over.json()["quota"]["remaining"] == 0
+
+
+async def test_mock_follow_up(config: Settings):
+    from app.ai import AiError, AiErrorKind
+
+    capped = config.model_copy(update={"mock_turns_per_day": 2})
+    model = ScriptedModel()
+    async for client in client_for(create_app(capped, model)):
+        point_id, _, question = await first_question(client)
+        body = {"pointId": point_id, "questionId": question["id"], "answer": "I'd add a cache."}
+        model.by_prompt["mock/follow-up"] = [json.dumps({"followUp": "Why there?", "targets": None})]
+        ok = await client.post("/api/v1/mock/follow-up", json=body)
+        assert ok.json() == {"followUp": "Why there?", "targets": None}
+
+        model.by_prompt["mock/follow-up"] = [AiError(AiErrorKind.UNAVAILABLE, "down")]
+        down = await client.post("/api/v1/mock/follow-up", json=body)
+        assert down.status_code == 503 and down.json() == {"code": "ai_unavailable"}
+
+        capped_out = await client.post("/api/v1/mock/follow-up", json=body)
+        assert capped_out.status_code == 429 and capped_out.json() == {"code": "turns_exhausted"}
+        assert (await client.post("/api/v1/mock/follow-up", json={**body, "questionId": "q99"})).status_code == 404

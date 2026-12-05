@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     token_secret: str = ""
     token_ttl_days: int = 90
     free_feedbacks_per_day: int = 5
+    # AI interviewer turns; a cap against abuse, well above a day of real interviews.
+    mock_turns_per_day: int = 80
 
     @field_validator("ai_models_fast", "ai_models_strong", mode="before")
     @classmethod
