@@ -120,6 +120,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
       BUNDLE_ID: ${{ secrets.OFFERBOUND_BUNDLE_ID }}
+      # The production API (deploy/, docs/12 §6). Local and simulator builds stay offline.
+      API_URL: https://offerbound-api.reizo-ai.com
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version
@@ -129,6 +131,10 @@ jobs:
           for v in ASC_KEY_ID ASC_ISSUER_ID TEAM BUNDLE_ID; do
             [ -n "${!v}" ] || { echo "::error::Missing secret for $v (see the top of .github/workflows/ios.yml)"; exit 1; }
           done
+      - name: App Attest identity
+        # The server's APP_ID must be "<team>.<bundle id>" exactly; compare this prefix with sha256 of the server's.
+        shell: bash
+        run: echo "app id sha256 prefix $(printf '%s.%s' "$TEAM" "$BUNDLE_ID" | shasum -a 256 | cut -c1-16)"
       - name: API key
         run: echo "${{ secrets.ASC_KEY_P8_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/asc.p8"
       - name: Generate the Xcode project
@@ -144,6 +150,7 @@ jobs:
           -allowProvisioningUpdates
           -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           OFFERBOUND_TEAM="$TEAM" OFFERBOUND_BUNDLE_ID="$BUNDLE_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+          OFFERBOUND_API_URL="$API_URL"
           | xcbeautify --renderer github-actions
       - name: Upload to TestFlight
         working-directory: ios
