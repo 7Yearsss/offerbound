@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     # AI interviewer turns; a cap against abuse, well above a day of real interviews.
     mock_turns_per_day: int = 80
 
+    # Real-time voice interviews (docs/12-ai-integration.md §4.8). Without all three, voice is off and the app keeps
+    # its on-device interview.
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    voice_sessions_per_day: int = 3
+    # ElevenLabs voice for the interviewer; ELEVEN_API_KEY is read by the agent's plugins.
+    voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
+
     @field_validator("ai_models_fast", "ai_models_strong", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:

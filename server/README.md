@@ -18,6 +18,8 @@ when its checksum is unchanged.
 - `GET /api/v1/me`: the device and today's AI quota
 - `GET/DELETE /api/v1/profile`, `POST /api/v1/profile/documents`, `DELETE /api/v1/profile/documents/{id}`: the
   candidate's documents (text extracted on the phone) and the profile drawn from them
+- `POST /api/v1/voice/session`: a LiveKit room token for a real-time voice interview, with the interviewer
+  dispatched into it (needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`)
 - `POST /api/v1/profile/questions`: deep-dive and behavioral questions about the candidate's own work, each with
   a rubric; graded through feedback and mock with `pointId: "personal"`
 - `POST /api/v1/mock/follow-up`: the AI interviewer's follow-up after an answer, or null to move on
@@ -34,3 +36,10 @@ Checks: `uv run ruff check . && uv run pyright && uv run lint-imports && uv run 
 `TEST_DATABASE_URL` when set, else start a testcontainer (needs Docker).
 
 Image, built from the repository root: `docker build -f server/Dockerfile .`
+
+## Voice interviewer
+
+The real-time interviewer is a separate process (`app/voice/worker.py`, the `voice` extra), built with
+`docker build -f server/Dockerfile.voice .` and run next to the API with the same database and AI settings plus the
+LiveKit keys and `ELEVEN_API_KEY`. Locally: `uv sync --extra voice` then `uv run python -m app.voice.worker dev`
+against a `livekit-server --dev` instance.

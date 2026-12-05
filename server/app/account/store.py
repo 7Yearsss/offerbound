@@ -165,6 +165,20 @@ async def consume_turn(device_id: uuid.UUID, limit: int) -> bool:
     return turns is not None and turns <= limit
 
 
+async def consume_voice(device_id: uuid.UUID, limit: int) -> bool:
+    """Counts one real-time voice interview; False past today's cap."""
+    async with db.transaction() as conn:
+        sessions = await conn.scalar(
+            text("""
+            insert into ai_usage (device_id, day, voice_sessions) values (:d, :day, 1)
+            on conflict (device_id, day) do update set voice_sessions = ai_usage.voice_sessions + 1
+              where ai_usage.voice_sessions < :limit
+            returning voice_sessions"""),
+            {"d": device_id, "day": today(), "limit": limit},
+        )
+    return sessions is not None and sessions <= limit
+
+
 async def refund(device_id: uuid.UUID) -> None:
     async with db.transaction() as conn:
         await conn.execute(

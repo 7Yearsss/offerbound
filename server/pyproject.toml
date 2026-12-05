@@ -15,6 +15,12 @@ dependencies = [
     "sse-starlette>=2.1",
     "cbor2>=6.3.0",
     "cryptography>=51.0.1",
+    "livekit-api>=1.0",
+]
+
+[project.optional-dependencies]
+voice = [
+    "livekit-agents[elevenlabs,silero,turn-detector]>=1.2",
 ]
 
 [dependency-groups]
@@ -62,10 +68,16 @@ root_package = "app"
 [[tool.importlinter.contracts]]
 name = "Layers: features on top of catalog and ai"
 type = "layers"
-layers = ["app.main", "app.feedback | app.mock | app.profile", "app.account | app.catalog | app.ai", "app.db | app.settings"]
+layers = [
+    "app.main",
+    "app.voice",
+    "app.feedback | app.mock | app.profile",
+    "app.account | app.catalog | app.ai",
+    "app.db | app.settings",
+]
 
 [[tool.importlinter.contracts]]
 name = "Features use only the catalog's published API"
 type = "forbidden"
-source_modules = ["app.feedback", "app.mock", "app.profile"]
+source_modules = ["app.feedback", "app.mock", "app.profile", "app.voice"]
 forbidden_modules = ["app.catalog.importer", "app.catalog.routes", "app.catalog.bundle"]
