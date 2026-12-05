@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     ai_connect_timeout: float = 3.0
     ai_request_timeout: float = 30.0
 
+    # Accounts (docs/12-ai-integration.md §5). APP_ID is "<team id>.<bundle id>", the App Attest relying party.
+    app_id: str = "4C5V45WD8H.com.xxb.offerbound"
+    # Off only for local development and the simulator, which has no App Attest.
+    app_attest_required: bool = True
+    # Signs bearer tokens; must be set (and shared) in production. Empty: a random one per process.
+    token_secret: str = ""
+    token_ttl_days: int = 90
+    free_feedbacks_per_day: int = 5
+
     @field_validator("ai_models_fast", "ai_models_strong", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:

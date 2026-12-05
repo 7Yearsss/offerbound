@@ -5,10 +5,12 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import db
+from app.account.routes import router as account_router
 from app.ai import ChatModel, Gateway
 from app.catalog import importer
 from app.catalog.routes import router as catalog_router
@@ -36,8 +38,16 @@ def create_app(config: Settings | None = None, chat: ChatModel | None = None) ->
         await db.dispose()
 
     app = FastAPI(title="Offerbound API", version="0.2.0", lifespan=lifespan)
+    app.state.settings = config
+    app.include_router(account_router)
     app.include_router(catalog_router)
     app.include_router(feedback_router)
+
+    @app.exception_handler(HTTPException)
+    async def coded_errors(_: Request, error: HTTPException) -> JSONResponse:
+        # Errors with a code are sent as {"code": ...}, the same shape as the feedback endpoint's.
+        body = error.detail if isinstance(error.detail, dict) else {"detail": error.detail}
+        return JSONResponse(body, status_code=error.status_code, headers=error.headers)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

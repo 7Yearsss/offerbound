@@ -13,14 +13,17 @@ when its checksum is unchanged.
 - `GET /api/v1/catalog/tracks`: every track, with written and planned point counts
 - `GET /api/v1/catalog/tracks/{id}`: domains and points of one track
 - `GET /api/v1/catalog/points/{id}`: one point with its full content (404 while it is only planned)
-- `POST /api/v1/feedback`: grades one answer, streamed as server-sent events (`item`… `overall`, `done`, or `error`)
+- `POST /api/v1/devices/challenge`, `POST /api/v1/devices`, `POST /api/v1/devices/session`: App Attest device
+  registration and tokens (`APP_ATTEST_REQUIRED=false` allows unattested devices for the simulator)
+- `GET /api/v1/me`: the device and today's AI quota
+- `POST /api/v1/feedback` (bearer token + `X-App-Assertion` over the body): grades one answer, streamed as server-sent events (`item`… `overall`, `done`, or `error`)
 - `GET /health`
 
 Catalog responses carry ETags. AI is off until `AI_GATEWAY_URL`, `AI_GATEWAY_KEY` and `AI_MODELS_FAST` /
 `AI_MODELS_STRONG` (comma-separated, in failover order) are set; see `app/settings.py`.
 
 Layout: `app/catalog` (question bank), `app/ai` (gateway client, structured output, prompts in `app/prompts`, call log),
-`app/feedback` (Judge). Module boundaries are checked by `lint-imports`.
+`app/account` (devices, App Attest, tokens, quota), `app/feedback` (Judge, Coach). Module boundaries are checked by `lint-imports`.
 
 Checks: `uv run ruff check . && uv run pyright && uv run lint-imports && uv run pytest`. Postgres tests use
 `TEST_DATABASE_URL` when set, else start a testcontainer (needs Docker).

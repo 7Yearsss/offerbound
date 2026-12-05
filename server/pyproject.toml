@@ -13,6 +13,8 @@ dependencies = [
     "alembic>=1.14",
     "openai>=3.60",
     "sse-starlette>=2.1",
+    "cbor2>=6.3.0",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]
@@ -60,7 +62,7 @@ root_package = "app"
 [[tool.importlinter.contracts]]
 name = "Layers: features on top of catalog and ai"
 type = "layers"
-layers = ["app.main", "app.feedback", "app.catalog | app.ai", "app.db | app.settings"]
+layers = ["app.main", "app.feedback", "app.account | app.catalog | app.ai", "app.db | app.settings"]
 
 [[tool.importlinter.contracts]]
 name = "Features use only the catalog's published API"

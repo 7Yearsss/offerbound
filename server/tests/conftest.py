@@ -21,12 +21,18 @@ def database_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def config(database_url: str) -> Settings:
-    return Settings(database_url=database_url, ai_gateway_url="", ai_gateway_key="")
+    return Settings(
+        database_url=database_url, ai_gateway_url="", ai_gateway_key="", app_attest_required=False, token_secret="t"
+    )
 
 
-async def client_for(app) -> AsyncIterator[AsyncClient]:
+async def client_for(app, register: bool = True) -> AsyncIterator[AsyncClient]:
+    """A client for `app` with its lifespan running; signed in as a new (unattested) device unless told not to."""
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
     ):
+        if register:
+            token = (await client.post("/api/v1/devices", json={})).json()["token"]
+            client.headers["Authorization"] = f"Bearer {token}"
         yield client

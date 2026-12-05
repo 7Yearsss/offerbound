@@ -48,6 +48,7 @@
 - [x] D1 ai 包：ChatModel 协议 + new-api 网关客户端（档位、失败切换、流式）、结构化输出校验与重试、prompt 注册表、调用记账（STT / TTS 随实时语音阶段）
 - [x] D2 单题评分 Judge：带锚点、证据、3 次采样中位数（SSE）
 - [x] D2b Coach：改写版流式 + 三条针对性建议，同一 SSE 流；失败时只丢 Coach 不丢分数
+- [x] D2c 账号：匿名设备账号 + App Attest（注册证明、每次 AI 请求断言、防重放）+ 每日免费点评额度（失败退还）
 - [ ] D3 实时面试 WebSocket：流式 STT、轮次判断、Speaker 流式 TTS、打断
 - [ ] D4 面试官大脑：Planner / Listener / Conductor / Speaker
 - [ ] D5 报告与 Coach：分阶段推送
