@@ -337,13 +337,51 @@ struct MockRoomView: View {
             commit(slot: slot, answer: pendingAnswer, followUp: followUp, followUpAnswer: text, rubric: rubric)
             return
         }
-        let feedback = OfflineFeedbackEngine.evaluate(transcript: text, rubric: rubric)
-        if !text.isEmpty, let followUp = MockInterview.followUp(for: slot, feedback: feedback) {
-            pendingAnswer = text
-            pendingFollowUp = followUp
-            after(0.7) { ask(followUp) }
-        } else {
+        let offline = MockInterview.followUp(for: slot, feedback: OfflineFeedbackEngine.evaluate(transcript: text, rubric: rubric))
+        guard !text.isEmpty else {
             commit(slot: slot, answer: text, followUp: nil, followUpAnswer: "", rubric: rubric)
+            return
+        }
+        guard AIClient.shared.isConfigured else {
+            decide(slot: slot, answer: text, followUp: offline, rubric: rubric, delay: 0.7)
+            return
+        }
+        // The AI interviewer decides while the orb thinks; if it's slow or unreachable, the offline rule does.
+        let asked = Date.now
+        Task {
+            let ai = await Self.aiFollowUp(slot: slot, answer: text)
+            guard phase == .thinking, self.slot?.id == slot.id else { return }
+            let waited = Date.now.timeIntervalSince(asked)
+            decide(slot: slot, answer: text, followUp: ai ?? offline, rubric: rubric, delay: max(0.2, 0.7 - waited))
+        }
+    }
+
+    private func decide(slot: MockInterview.Slot, answer: String, followUp: String?, rubric: [ContentBundle.RubricItem], delay: TimeInterval) {
+        if let followUp {
+            pendingAnswer = answer
+            pendingFollowUp = followUp
+            after(delay) { ask(followUp) }
+        } else {
+            commit(slot: slot, answer: answer, followUp: nil, followUpAnswer: "", rubric: rubric)
+        }
+    }
+
+    /// `.some(nil)` means the AI chose to move on; `nil` means no decision within 4 seconds.
+    private static func aiFollowUp(slot: MockInterview.Slot, answer: String) async -> String?? {
+        let point = slot.point.id, question = slot.question.id
+        return await withTaskGroup(of: String??.self) { group in
+            group.addTask {
+                // Not `try?`: it would flatten "move on" (nil) into "no answer".
+                do { return .some(try await AIClient.shared.followUp(pointID: point, questionID: question, answer: answer)) }
+                catch { return nil }
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(4))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
     }
 

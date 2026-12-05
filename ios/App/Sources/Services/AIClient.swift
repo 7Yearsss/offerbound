@@ -53,17 +53,47 @@ actor AIClient {
         }
     }
 
-    private func stream(body: Data, onEvent: @Sendable (ServerSentEvent) async -> Void) async throws {
-        var request = try await authorized(path: "api/v1/feedback")
+    /// A POST with the bearer token and, where App Attest works, an assertion over the exact body.
+    private func signedPost(_ path: String, body: Data) async throws -> URLRequest {
+        var request = try await authorized(path: path)
         request.httpMethod = "POST"
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         let service = attest
         if let keyID = Keychain.read(Keys.keyID), service.isSupported {
             let assertion = try await service.generateAssertion(keyID, clientDataHash: Data(SHA256.hash(data: body)))
             request.setValue(assertion.base64EncodedString(), forHTTPHeaderField: "X-App-Assertion")
         }
+        return request
+    }
+
+    // MARK: Interviewer
+
+    /// The interviewer's follow-up after an answer, or nil to move on. Throws when the AI can't decide, so the
+    /// caller falls back to its offline rule.
+    func followUp(pointID: String, questionID: String, answer: String) async throws -> String? {
+        guard baseURL != nil else { throw Failure.notConfigured }
+        struct Reply: Decodable { let followUp: String? }
+        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer])
+        func send() async throws -> String? {
+            var request = try await signedPost("api/v1/mock/follow-up", body: body)
+            request.timeoutInterval = 6
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else { throw Self.failure(status: status, body: data) }
+            return try JSONDecoder().decode(Reply.self, from: data).followUp
+        }
+        do {
+            return try await send()
+        } catch Failure.unauthorized {
+            Keychain.delete(Keys.token)
+            return try await send()
+        }
+    }
+
+    private func stream(body: Data, onEvent: @Sendable (ServerSentEvent) async -> Void) async throws {
+        var request = try await signedPost("api/v1/feedback", body: body)
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         let (bytes, response) = try await session.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
