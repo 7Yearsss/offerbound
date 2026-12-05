@@ -430,9 +430,12 @@ struct InterviewerOrb: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let energy = speaking ? 1.0 : (listening ? 0.25 + level * 1.4 : 0.15)
+            // The canvas is drawn at twice the orb's size, centered on it. A blur is clipped to its canvas,
+            // so at the orb's own size the drifting, blurred light was cut off in a visible square.
+            GeometryReader { proxy in
             Canvas { ctx, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let r = min(size.width, size.height) / 2
+                let r = min(size.width, size.height) / 4
                 let blobs: [(Color, Double, Double)] = [
                     (Color(red: 0.91, green: 0.33, blue: 0.23), 0.0, 1.0),
                     (Color(red: 0.43, green: 0.55, blue: 0.78), 2.1, 0.92),
@@ -447,6 +450,10 @@ struct InterviewerOrb: View {
                     let rect = CGRect(x: center.x + dx - radius, y: center.y + dy - radius, width: radius * 2, height: radius * 2)
                     ctx.fill(Path(ellipseIn: rect), with: .color(color.opacity(0.85)))
                 }
+            }
+            .frame(width: proxy.size.width * 2, height: proxy.size.height * 2)
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            .allowsHitTesting(false)
             }
         }
         .overlay {
