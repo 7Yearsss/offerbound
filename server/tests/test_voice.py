@@ -32,7 +32,7 @@ def test_the_script_follows_the_decision_then_moves_on():
         Tell({"type": "followUp", "index": 0, "text": "Why that?"}),
         Say("Why that?"),
     ]
-    assert not script.needs_decision("Speed.")
+    assert script.needs_decision("Speed.")
     second = script.answered("Speed.", None)
     assert second[0] == Tell({"type": "answer", "index": 0, "text": "Speed.", "followUp": True})
     assert [s for s in second if isinstance(s, Say)] == [Say("On to question two."), Say("Question 2?")]
@@ -40,6 +40,19 @@ def test_the_script_follows_the_decision_then_moves_on():
     last = script.answered("Done.", Decision("Done, okay.", None))
     assert last[-2:] == [Say("Bye."), Tell({"type": "done", "text": "Bye."})] and script.finished
     assert script.answered("more", None) == []
+
+
+def test_a_question_back_or_a_repeat_keeps_the_question_and_a_pass_moves_on():
+    script = InterviewScript([spec(1), spec(2)], Lines("Hello.", ("Next.",), "Bye."))
+    script.opening()
+    assert script.answered("Can I assume one region?", Decision("Yes, one region.", None, "clarify")) == []
+    assert script.answered("Sorry, again?", Decision("Sure.", None, "repeat")) == [Say("Question 1?")]
+    assert script.index == 0
+    script.answered("Like this.", Decision("Okay.", "Why?"))
+    assert script.answered("Pardon?", Decision("Sure.", None, "repeat")) == [Say("Why?")]
+    passed = script.answered("No idea.", Decision("That's okay.", None, "pass"))
+    assert passed[0] == Tell({"type": "answer", "index": 0, "text": "No idea.", "followUp": True})
+    assert passed[-1] == Say("Question 2?") and script.index == 1
 
 
 def test_without_generated_lines_the_fallbacks_are_said():

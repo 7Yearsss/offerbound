@@ -62,13 +62,13 @@ def prewarm(proc: JobProcess) -> None:
 server = AgentServer(setup_fnc=prewarm)
 
 
-def _key(index: int, answer: str) -> tuple[int, str]:
-    return index, " ".join(re.sub(r"[^\w]+", " ", answer.lower()).split())
+def _key(index: int, asked: str | None, answer: str) -> tuple[int, str, str]:
+    return index, asked or "", " ".join(re.sub(r"[^\w]+", " ", answer.lower()).split())
 
 
 @dataclass
 class Pending:
-    key: tuple[int, str]
+    key: tuple[int, str, str]
     reaction: asyncio.Future[str | None]
     decision: asyncio.Task[Decision | None]
 
@@ -82,10 +82,10 @@ class Decider:
         self._interviewer = interviewer
         self._pending: Pending | None = None
 
-    def decide(self, index: int, spec: GradingSpec, answer: str) -> Pending:
-        key = _key(index, answer)
+    def decide(self, index: int, spec: GradingSpec, answer: str, asked: str | None = None) -> Pending:
+        key = _key(index, asked, answer)
         if self._pending is not None and self._pending.key == key:
-            log.debug("Decision for %r already running", key[1][:40])
+            log.debug("Decision for %r already running", key[2][:40])
             return self._pending
         if self._pending is not None:
             self._pending.decision.cancel()
@@ -100,9 +100,10 @@ class Decider:
             started = time.monotonic()
             try:
                 result = await asyncio.wait_for(
-                    self._interviewer.follow_up_streaming(spec, answer, heard), FOLLOW_UP_TIMEOUT
+                    self._interviewer.follow_up_streaming(spec, answer, heard, asked), FOLLOW_UP_TIMEOUT
                 )
-                return Decision(result.reaction, result.follow_up)
+                log.info("Candidate intent: %s", result.intent)
+                return Decision(result.reaction, result.follow_up, result.intent)
             except (AiError, TimeoutError) as error:
                 log.warning("Follow-up for %s/%s failed: %s", spec.point_id, spec.question_id, error)
                 return None
@@ -127,7 +128,7 @@ class InterviewerAgent(Agent):
     def __init__(
         self, script: InterviewScript, decider: Decider, ctx: JobContext, config: Settings, device_id: uuid.UUID | None
     ) -> None:
-        super().__init__(instructions="You are a calm, experienced interviewer.", allow_interruptions=False)
+        super().__init__(instructions="You are a calm, experienced interviewer.")
         self.script = script
         self.decider = decider
         self.ctx = ctx
@@ -135,12 +136,15 @@ class InterviewerAgent(Agent):
         self.device_id = device_id
         self.heard: list[str] = []
         self.interim = ""
+        # What the candidate said in a turn whose reply they cut off before the script took it in: it belongs to
+        # their next turn.
+        self.carry = ""
 
     async def on_enter(self) -> None:
         self.session.on("user_input_transcribed", self._transcribed)
         self.session.on("user_state_changed", self._stopped_speaking)
         for text in await self.perform(self.script.opening()):
-            self.session.say(text, allow_interruptions=False)
+            self.session.say(text)
 
     def _transcribed(self, event: UserInputTranscribedEvent) -> None:
         if not event.is_final:
@@ -157,14 +161,14 @@ class InterviewerAgent(Agent):
             self._speculate()
 
     def _speculate(self) -> None:
-        so_far = " ".join([*self.heard, self.interim]).strip()
+        so_far = " ".join([self.carry, *self.heard, self.interim]).strip()
         if self.script.needs_decision(so_far) and len(so_far.split()) >= SPECULATE_FROM_WORDS:
-            self.decider.decide(self.script.index, self.script.spec, so_far)
+            self.decider.decide(self.script.index, self.script.spec, so_far, self.script.follow_up)
 
     async def llm_node(
         self, chat_ctx: llm.ChatContext, tools: list[llm.Tool], model_settings: ModelSettings
     ) -> AsyncIterator[str | FlushSentinel]:
-        answer = next(
+        said = next(
             (
                 item.text_content or ""
                 for item in reversed(chat_ctx.items)
@@ -172,12 +176,13 @@ class InterviewerAgent(Agent):
             ),
             "",
         )
+        answer = self.carry = " ".join(filter(None, [self.carry, said.strip()]))
         self.heard.clear()
         self.interim = ""
         decision: Decision | None = None
         if self.script.needs_decision(answer) and await self._may_ask():
             turn_ended = time.monotonic()
-            pending = self.decider.decide(self.script.index, self.script.spec, answer)
+            pending = self.decider.decide(self.script.index, self.script.spec, answer, self.script.follow_up)
             # The reaction is spoken the moment the model has written it; the follow-up, if any, comes after it.
             if reaction := await asyncio.shield(pending.reaction):
                 yield reaction + " "
@@ -186,6 +191,7 @@ class InterviewerAgent(Agent):
             log.info("decision ready %.0f ms after the turn ended", (time.monotonic() - turn_ended) * 1000)
             if decision is None:
                 log.warning("Fallback: no reaction or follow-up for question %d", self.script.index)
+        self.carry = ""
         for text in await self.perform(self.script.answered(answer, decision)):
             yield text + " "
 
@@ -240,12 +246,18 @@ async def interview(ctx: JobContext) -> None:
         llm=ScriptedModel(),
         tts=elevenlabs.TTS(voice_id=config.voice_id, model="eleven_flash_v2_5"),
         vad=ctx.proc.userdata["vad"],
-        # Dynamic endpointing learns this candidate's pauses within 0.5-3 s; the turn detector keeps a thinking pause
-        # mid-answer from ending the turn. LiveKit's preemptive generation stays off: llm_node advances the script,
-        # and the Decider starts the model early instead.
+        # Dynamic endpointing learns this candidate's pauses within 0.8-3 s; the turn detector keeps a thinking pause
+        # mid-answer from ending the turn, and the floor gives the speech-to-text time to finish the last words.
+        # LiveKit's preemptive generation stays off: llm_node advances the script, and the Decider starts the model
+        # early instead. The candidate can cut the interviewer off at any time, as in a real call; a cough or an
+        # "mm-hm" that turns out not to be a turn lets it carry on.
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(),
-            endpointing={"mode": "dynamic", "min_delay": 0.5, "max_delay": 3.0},
+            endpointing={"mode": "dynamic", "min_delay": 0.8, "max_delay": 3.0},
+            # Adaptive: LiveKit's barge-in model tells a real interruption from an "mm-hm". It is only on by default
+            # when the agent is deployed to LiveKit Cloud, and this worker is self-hosted
+            # (docs.livekit.io/agents/logic/turns/adaptive-interruption-handling).
+            interruption={"enabled": True, "mode": "adaptive", "resume_false_interruption": True},
         ),
     )
     agent = InterviewerAgent(script, Decider(Interviewer(gateway)), ctx, config, device_id)

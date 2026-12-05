@@ -20,8 +20,13 @@ SPEC = GradingSpec(
 )
 
 
-def reply(reaction: str = "Redis in front, okay.", follow_up: str | None = None, targets: str | None = None):
-    return json.dumps({"reaction": reaction, "followUp": follow_up, "targets": targets})
+def reply(
+    reaction: str = "Redis in front, okay.",
+    follow_up: str | None = None,
+    targets: str | None = None,
+    intent: str = "answer",
+):
+    return json.dumps({"intent": intent, "reaction": reaction, "followUp": follow_up, "targets": targets})
 
 
 async def test_asks_with_the_rubric_and_suggestions_in_the_prompt():
@@ -89,3 +94,23 @@ async def test_a_reaction_that_praises_is_not_said_but_the_follow_up_stands():
     result = await Interviewer(model).follow_up_streaming(SPEC, "Redis.", heard.append)
     assert heard == [] and result.reaction == "" and result.follow_up == "Why Redis?"
     assert model.requests[0].tier == "realtime"
+
+
+async def test_a_question_back_gets_a_longer_reply_and_no_follow_up():
+    answer = "Sure. Assume one region and about ten thousand reads a second; the rest is your call. Go ahead."
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply(answer, intent="clarify")]})
+    heard: list[str] = []
+    result = await Interviewer(model).follow_up_streaming(SPEC, "How many reads should I plan for?", heard.append)
+    assert heard == [answer] and result.intent == "clarify" and result.follow_up is None
+
+
+async def test_after_the_follow_up_the_prompt_says_so_and_no_second_one_is_asked():
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply("Write-through, okay.", "And then?", "r1")]})
+    result = await Interviewer(model).follow_up(SPEC, "Write-through.", asked="How do you invalidate?")
+    assert result.follow_up is None
+    assert "already asked your one follow-up" in model.requests[0].messages[0].content
+
+
+def test_a_follow_up_on_a_non_answer_is_a_problem():
+    turn = FollowUp.model_validate({"intent": "pass", "reaction": "Okay.", "followUp": "Why?", "targets": None})
+    assert problems(turn, ["r1"]) == ['followUp must be null when intent is "pass"']
