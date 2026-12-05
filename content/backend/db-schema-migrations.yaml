@@ -60,6 +60,20 @@ questions:
       use online schema change tools in MySQL. Large backfills should run in batches. Migrations
       should be backward compatible and reviewed for locking before they reach production.
 
+  - id: q3
+    prompt: "You need to backfill a new column on a table with 500 million rows. How do you do it safely?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      Add the column as nullable first, a cheap metadata change in a versioned migration with Flyway or
+      Liquibase. Deploy code that writes the new column for new rows, while old code keeps working
+      because the schema is backward compatible.
+      Then backfill in batches of a few thousand rows by primary key range, with a short pause between
+      batches, so we never hold a long lock or flood replication. The job should be resumable and
+      idempotent. Only once it's done do we add a NOT NULL constraint or index, using CONCURRENTLY so
+      it stays online.
+
 sources:
   - "Martin Fowler: Evolutionary Database Design — https://martinfowler.com/articles/evodb.html"
   - "PostgreSQL documentation: CREATE INDEX CONCURRENTLY — https://www.postgresql.org/docs/current/sql-createindex.html"

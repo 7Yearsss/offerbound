@@ -67,6 +67,18 @@ questions:
       single-digit millisecond reads at almost any scale, automatic partitioning and very
       little operations work.
 
+  - id: q3
+    prompt: "You need to store 50,000 sensor readings a second and query them by device and time. What would you use?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      I'd start from the access pattern: huge append-only writes, queries always by device and a time
+      range, and almost no updates or joins. That fits a wide-column store like Cassandra or a time
+      series database, with the partition key as device plus day and rows sorted by time.
+      The trade-off is that we design the keys up front around those queries, denormalise, and have
+      no joins or ad-hoc queries. For flexible analytics I'd also stream the data into a warehouse.
+
 sources:
   - "Martin Kleppmann, Designing Data-Intensive Applications, chapter 2 (Data Models and Query Languages)"
   - "AWS documentation: NoSQL design for DynamoDB — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html"

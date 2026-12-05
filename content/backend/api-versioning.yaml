@@ -60,6 +60,20 @@ questions:
       To make it backward compatible, add it as optional with a sensible default, and only require
       it in a new version, with a deprecation notice and time for clients to migrate.
 
+  - id: q3
+    prompt: "Your iOS app has users on versions from two years ago. How does that change the way you evolve its API?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      You can't force a mobile update, so an old app may call the API for years. Every change should be
+      backward compatible and additive: adding a new field is fine, renaming or removing one is a
+      breaking change. The app itself should be a tolerant reader that ignores unknown fields and
+      enum values.
+      When something must go, deprecate it, watch usage metrics by app version, and only sunset it once
+      traffic is tiny. A minimum supported version check lets the server ask very old apps to update,
+      with notice first.
+
 sources:
   - "Stripe: APIs as infrastructure, future-proofing Stripe with versioning — https://stripe.com/blog/api-versioning"
   - "Google AIP-180: Backwards compatibility — https://google.aip.dev/180"

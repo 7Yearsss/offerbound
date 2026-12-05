@@ -60,6 +60,19 @@ questions:
       expiry spreads out, and use a lock or single-flight per key so one request rebuilds it while
       the rest are served the stale value.
 
+  - id: q3
+    prompt: "Your Redis cache is full and the hit rate dropped from 95% to 60%. What do you look at?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      A full cache starts to evict, so I'd check the evictions counter and the eviction policy. With
+      LRU, a batch job scanning many keys once can push out the hot ones; LFU keeps the least
+      frequently used out instead and survives scans better.
+      Then I'd look at what fills it: keys without a TTL never expire and pile up, and huge values
+      waste memory. Give every key a TTL, trim what we store, use negative caching carefully, and
+      only then add memory. The hit rate per key prefix shows which feature caused the drop.
+
 sources:
   - "Redis documentation: Key eviction — https://redis.io/docs/latest/develop/reference/eviction/"
   - "Vattani et al., Optimal Probabilistic Cache Stampede Prevention (VLDB 2015) — https://www.vldb.org/pvldb/vol8/p886-vattani.pdf"

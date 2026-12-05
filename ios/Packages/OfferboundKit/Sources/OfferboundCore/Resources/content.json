@@ -1973,6 +1973,18 @@
       "r3"
      ],
      "referenceAnswer": "Yes. Existing clients don't send it, so their requests start failing: that's a breaking change. To make it backward compatible, add it as optional with a sensible default, and only require it in a new version, with a deprecation notice and time for clients to migrate."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your iOS app has users on versions from two years ago. How does that change the way you evolve its API?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "You can't force a mobile update, so an old app may call the API for years. Every change should be backward compatible and additive: adding a new field is fine, renaming or removing one is a breaking change. The app itself should be a tolerant reader that ignores unknown fields and enum values. When something must go, deprecate it, watch usage metrics by app version, and only sunset it once traffic is tiny. A minimum supported version check lets the server ask very old apps to update, with notice first."
     }
    ]
   },
@@ -3548,6 +3560,18 @@
       "r6"
      ],
      "referenceAnswer": "Each server has its own copy, so one server deleting its entry doesn't help the others. I'd publish an invalidation message, say over Redis pub/sub or a Kafka topic, whenever the data changes, and every server drops that key when it hears it. Messages can be missed, for example during a restart or network blip, so I'd still use a short TTL as the backstop. For data that changes often or must be fresh, I'd rather skip the local cache and use a shared Redis cache. It depends on how stale the data is allowed to be."
+    },
+    {
+     "id": "q3",
+     "prompt": "You update the database first and then delete the cache key, but the delete sometimes fails. What can you do?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Updating the database first and then deleting the key is the right order, but if the delete fails the cache keeps the stale value until its TTL. First decide how stale we can tolerate: for a product description, minutes is fine; for stock or price, it isn't. To make the delete reliable, retry the delete through a queue instead of inline. Better, drive invalidation from change data capture, with Debezium reading the database log and publishing an invalidation message for every changed row, so nothing that writes the database can forget it."
     }
    ]
   },
@@ -3678,6 +3702,18 @@
       "r2"
      ],
      "referenceAnswer": "Probably many keys share the same one-hour TTL and expire at the same moment, or one hot key expires and every request misses together, a stampede. I'd add random jitter to the TTLs so expiry spreads out, and use a lock or single-flight per key so one request rebuilds it while the rest are served the stale value."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your Redis cache is full and the hit rate dropped from 95% to 60%. What do you look at?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "A full cache starts to evict, so I'd check the evictions counter and the eviction policy. With LRU, a batch job scanning many keys once can push out the hot ones; LFU keeps the least frequently used out instead and survives scans better. Then I'd look at what fills it: keys without a TTL never expire and pile up, and huge values waste memory. Give every key a TTL, trim what we store, use negative caching carefully, and only then add memory. The hit rate per key prefix shows which feature caused the drop."
     }
    ]
   },
@@ -4414,6 +4450,18 @@
       "r2"
      ],
      "referenceAnswer": "Node runs JavaScript on a single event loop. That endpoint probably makes a blocking call, like synchronous file I/O or a heavy CPU computation, which stalls the loop, so no other request can run until it finishes. The fix: use the async non-blocking API for I/O, and move CPU-heavy work to a worker thread or another service."
+    },
+    {
+     "id": "q3",
+     "prompt": "A slow downstream service makes your whole API hang, even endpoints that never call it. Why, and how do you contain it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "With thread per request, every request to the slow service sits waiting on a thread. Soon the shared pool is used up, so requests for unrelated endpoints wait too. The fix is a bulkhead: give calls to that dependency a separate pool, bounded, with a short timeout, so when it's full we reject fast instead of queueing forever. That's backpressure instead of an unbounded queue. Async non-blocking I/O, or virtual threads with Loom, make waiting cheap, but they still need a limit on concurrent calls to the slow service."
     }
    ]
   },
@@ -5018,6 +5066,18 @@
       "r3"
      ],
      "referenceAnswer": "Creating the index took a lock that blocked writes on a big table for the whole build, so requests piled up. In Postgres I'd create indexes concurrently, which doesn't block writes, and use online schema change tools in MySQL. Large backfills should run in batches. Migrations should be backward compatible and reviewed for locking before they reach production."
+    },
+    {
+     "id": "q3",
+     "prompt": "You need to backfill a new column on a table with 500 million rows. How do you do it safely?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Add the column as nullable first, a cheap metadata change in a versioned migration with Flyway or Liquibase. Deploy code that writes the new column for new rows, while old code keeps working because the schema is backward compatible. Then backfill in batches of a few thousand rows by primary key range, with a short pause between batches, so we never hold a long lock or flood replication. The job should be resumable and idempotent. Only once it's done do we add a NOT NULL constraint or index, using CONCURRENTLY so it stays online."
     }
    ]
   },
@@ -5149,6 +5209,18 @@
       "r3"
      ],
      "referenceAnswer": "Partitioning splits one table into pieces inside a single database, by range like month or by hash, so queries can skip partitions and old data is easy to drop. Sharding spreads rows across multiple databases, each on its own machine, by a shard key, to scale beyond one server. Both depend on choosing a key that spreads the data evenly and matches how it's queried."
+    },
+    {
+     "id": "q3",
+     "prompt": "You sharded by customer id, and one enterprise customer now generates 40% of all traffic. What do you do?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The shard key spread customers evenly, but load isn't even: that customer's shard is a hot spot. With many logical shards mapped onto fewer physical servers, I can move that customer's logical shard to its own dedicated machine without changing the key. If one machine still isn't enough, give that tenant a finer shard key, like tenant id plus order id. That makes some queries cross-shard, so joins and reports for that tenant need fan-out or a separate analytics copy. Rebalancing should be online with a dual-read period."
     }
    ]
   },
@@ -5290,6 +5362,18 @@
       "r4"
      ],
      "referenceAnswer": "Mainly query flexibility. In a relational database I can add an index and write a new join whenever product asks for a new screen. In a key-value store you design the keys around the queries up front, often denormalising and duplicating data, and a query you didn't plan for may need a new index or a full scan. You also give up joins, and multi-item transactions are more limited and more expensive. What you get is predictable single-digit millisecond reads at almost any scale, automatic partitioning and very little operations work."
+    },
+    {
+     "id": "q3",
+     "prompt": "You need to store 50,000 sensor readings a second and query them by device and time. What would you use?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I'd start from the access pattern: huge append-only writes, queries always by device and a time range, and almost no updates or joins. That fits a wide-column store like Cassandra or a time series database, with the partition key as device plus day and rows sorted by time. The trade-off is that we design the keys up front around those queries, denormalise, and have no joins or ad-hoc queries. For flexible analytics I'd also stream the data into a warehouse."
     }
    ]
   },
@@ -7527,6 +7611,19 @@
       "r4"
      ],
      "referenceAnswer": "The first worker's lease expired while it was paused, for example a long GC pause, so the lock was handed to the second worker while the first still believed it held it. Both think they're the owner. The fix is a fencing token: each grant gets an increasing number, and the payment write is rejected if it carries an older token. Better still, a unique constraint on the payment makes a duplicate impossible."
+    },
+    {
+     "id": "q3",
+     "prompt": "Is a Redis lock good enough to make sure a refund is processed once?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "It depends on whether the lock is for efficiency or correctness. To avoid duplicate work, a Redis lock is fine. For a refund it's about correctness, and a Redis lock can fail: the holder has a GC pause, the lease expires, another worker takes it, and both think they hold it. For correctness, the resource itself must check. Use a fencing token, an increasing number issued with the lock that the payment store rejects if it's older. Or skip the lock and rely on a unique constraint on the refund id in the database, or etcd or ZooKeeper if we need a real lock."
     }
    ]
   },

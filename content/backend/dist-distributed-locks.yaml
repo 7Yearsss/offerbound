@@ -61,6 +61,20 @@ questions:
       write is rejected if it carries an older token. Better still, a unique constraint on the
       payment makes a duplicate impossible.
 
+  - id: q3
+    prompt: "Is a Redis lock good enough to make sure a refund is processed once?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r4, r5]
+    reference_answer: >
+      It depends on whether the lock is for efficiency or correctness. To avoid duplicate work, a
+      Redis lock is fine. For a refund it's about correctness, and a Redis lock can fail: the holder
+      has a GC pause, the lease expires, another worker takes it, and both think they hold it.
+      For correctness, the resource itself must check. Use a fencing token, an increasing number
+      issued with the lock that the payment store rejects if it's older. Or skip the lock and rely on
+      a unique constraint on the refund id in the database, or etcd or ZooKeeper if we need a real
+      lock.
+
 sources:
   - "Martin Kleppmann: How to do distributed locking — https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
   - "Redis documentation: Distributed locks — https://redis.io/docs/latest/develop/use/patterns/distributed-locks/"

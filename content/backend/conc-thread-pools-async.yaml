@@ -61,6 +61,19 @@ questions:
       can run until it finishes. The fix: use the async non-blocking API for I/O, and move CPU-heavy
       work to a worker thread or another service.
 
+  - id: q3
+    prompt: "A slow downstream service makes your whole API hang, even endpoints that never call it. Why, and how do you contain it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      With thread per request, every request to the slow service sits waiting on a thread. Soon the
+      shared pool is used up, so requests for unrelated endpoints wait too.
+      The fix is a bulkhead: give calls to that dependency a separate pool, bounded, with a short
+      timeout, so when it's full we reject fast instead of queueing forever. That's backpressure
+      instead of an unbounded queue. Async non-blocking I/O, or virtual threads with Loom, make
+      waiting cheap, but they still need a limit on concurrent calls to the slow service.
+
 sources:
   - "Brian Goetz et al., Java Concurrency in Practice, ch. 8 (sizing thread pools) — https://jcip.net/"
   - "OpenJDK JEP 444: Virtual Threads — https://openjdk.org/jeps/444"

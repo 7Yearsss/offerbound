@@ -61,6 +61,19 @@ questions:
       multiple databases, each on its own machine, by a shard key, to scale beyond one server. Both
       depend on choosing a key that spreads the data evenly and matches how it's queried.
 
+  - id: q3
+    prompt: "You sharded by customer id, and one enterprise customer now generates 40% of all traffic. What do you do?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      The shard key spread customers evenly, but load isn't even: that customer's shard is a hot spot.
+      With many logical shards mapped onto fewer physical servers, I can move that customer's logical
+      shard to its own dedicated machine without changing the key.
+      If one machine still isn't enough, give that tenant a finer shard key, like tenant id plus
+      order id. That makes some queries cross-shard, so joins and reports for that tenant need fan-out
+      or a separate analytics copy. Rebalancing should be online with a dual-read period.
+
 sources:
   - "Martin Kleppmann, Designing Data-Intensive Applications, ch. 6 — https://dataintensive.net/"
   - "PostgreSQL documentation: Table partitioning — https://www.postgresql.org/docs/current/ddl-partitioning.html"

@@ -66,6 +66,19 @@ questions:
       backstop. For data that changes often or must be fresh, I'd rather skip the local cache
       and use a shared Redis cache. It depends on how stale the data is allowed to be.
 
+  - id: q3
+    prompt: "You update the database first and then delete the cache key, but the delete sometimes fails. What can you do?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4, r5]
+    reference_answer: >
+      Updating the database first and then deleting the key is the right order, but if the delete
+      fails the cache keeps the stale value until its TTL. First decide how stale we can tolerate: for
+      a product description, minutes is fine; for stock or price, it isn't.
+      To make the delete reliable, retry the delete through a queue instead of inline. Better, drive
+      invalidation from change data capture, with Debezium reading the database log and publishing an
+      invalidation message for every changed row, so nothing that writes the database can forget it.
+
 sources:
   - "Facebook engineering: Scaling Memcache at Facebook (NSDI 2013) — https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala"
   - "Debezium documentation — https://debezium.io/documentation/"
