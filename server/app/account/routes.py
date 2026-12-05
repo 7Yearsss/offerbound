@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.account import store, tokens
-from app.account.attest import AttestError, verify_assertion, verify_attestation
+from app.account.attest import AttestError, ReplayError, verify_assertion, verify_attestation
 from app.account.auth import Caller, config_of, current_device, token_secret
 
 router = APIRouter(prefix="/api/v1", tags=["account"])
@@ -90,6 +90,8 @@ async def session(body: Session, request: Request) -> dict[str, object]:
         count = verify_assertion(
             _b64(body.assertion, "assertion"), challenge, device.public_key, device.sign_count, config.app_id
         )
+    except ReplayError as error:
+        raise HTTPException(status_code=401, detail={"code": "replayed_assertion"}) from error
     except AttestError as error:
         raise HTTPException(status_code=401, detail={"code": "bad_assertion"}) from error
     if not await store.advance_counter(device.id, count):

@@ -10,7 +10,7 @@ from functools import lru_cache
 from fastapi import HTTPException, Request
 
 from app.account import store, tokens
-from app.account.attest import AttestError, verify_assertion
+from app.account.attest import AttestError, ReplayError, verify_assertion
 from app.settings import Settings, settings
 
 
@@ -69,6 +69,8 @@ async def attested_device(request: Request) -> Caller:
     body = await request.body()
     try:
         count = verify_assertion(assertion, body, device.public_key, device.sign_count, config.app_id)
+    except ReplayError as error:
+        raise _unauthorized("replayed_assertion") from error
     except AttestError as error:
         raise _unauthorized("bad_assertion") from error
     if not await store.advance_counter(device.id, count):

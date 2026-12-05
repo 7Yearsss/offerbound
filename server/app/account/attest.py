@@ -25,6 +25,10 @@ class AttestError(Exception):
     pass
 
 
+class ReplayError(AttestError):
+    """A valid signature whose counter isn't newer than the last one seen: the request was sent before."""
+
+
 @dataclass(frozen=True, slots=True)
 class AttestedKey:
     public_key: bytes  # X9.62 uncompressed point
@@ -145,5 +149,5 @@ def verify_assertion(assertion: bytes, client_data: bytes, public_key: bytes, pr
     if rp_id_hash != hashlib.sha256(app_id.encode()).digest():
         raise AttestError("assertion is for another app")
     if counter <= previous_count:
-        raise AttestError("assertion counter did not increase")
+        raise ReplayError("assertion counter did not increase")
     return counter
