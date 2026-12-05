@@ -61,6 +61,19 @@ questions:
       hundred records to keep memory flat. The UI's context picks up the changes when the
       background save completes, so lists update without freezing.
 
+  - id: q3
+    prompt: "You need to add a required field to a SwiftData model that's already on users' devices. What do you do?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4]
+    reference_answer: >
+      Changing the model changes the schema, and existing stores on devices have to be migrated or the
+      container fails to open. Adding a field with a default value is a lightweight migration that
+      SwiftData handles on its own.
+      If the value must be computed from existing data, define a versioned schema for the old and new
+      model and a migration plan with a custom stage that fills the field. Test the migration with a
+      real store from the previous version before shipping.
+
 sources:
   - "Apple: SwiftData — https://developer.apple.com/documentation/swiftdata"
   - "Apple: Core Data — https://developer.apple.com/documentation/coredata"

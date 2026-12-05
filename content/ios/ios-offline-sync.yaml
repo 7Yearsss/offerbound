@@ -60,6 +60,19 @@ questions:
       record the change in an outbox of pending changes. A sync step retries with backoff when
       connectivity is back, with idempotency keys so a retried save doesn't duplicate the note.
 
+  - id: q3
+    prompt: "A user edits the same note offline on their iPhone and their iPad. Both come online. What should happen?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      Both devices queued their edits in an outbox of pending changes, and both push when they sync.
+      The server sees two edits made from the same base version, which is a conflict.
+      Last write wins is simplest but silently loses one edit, which is bad for notes. Better is to
+      merge: if they changed different fields, keep both; for the body, a three-way text merge or a
+      CRDT keeps both edits. If a real conflict remains, keep both copies and let the user choose. Each
+      device then pulls changes since the last sync token to converge.
+
 sources:
   - "Martin Kleppmann et al., Local-first software (Ink & Switch) — https://www.inkandswitch.com/local-first/"
   - "Apple: Syncing a Core Data store with CloudKit — https://developer.apple.com/documentation/coredata/mirroring_a_core_data_store_with_cloudkit"

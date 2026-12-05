@@ -61,6 +61,19 @@ questions:
       takes the protocol, injected through its initializer. In tests I inject a fake that conforms to
       the same protocol and returns fixed data or errors, so tests are fast and deterministic.
 
+  - id: q3
+    prompt: "Why can't you write let items: [Equatable] in Swift, and how do you work around it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      Equatable has a Self requirement, like a protocol with an associated type: == compares two values
+      of the same concrete type. An array of mixed Equatable values can't do that, because two elements
+      may be different types.
+      Since Swift 5.7 you can write any Equatable as a boxed existential, but you still can't compare
+      the elements with each other. Usually the right fix is generic code with a type parameter and a
+      constraint, so the array holds one concrete type, or an enum of the cases you support.
+
 sources:
   - "The Swift Programming Language: Protocols — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/protocols/"
   - "The Swift Programming Language: Opaque and Boxed Protocol Types — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/opaquetypes/"

@@ -61,6 +61,19 @@ questions:
       as a new view and resets its state, so the typed text is lost. The fix is a stable id from
       the model, and keeping the draft text in the model rather than in the row's state.
 
+  - id: q3
+    prompt: "An if/else that switches between two layouts makes a video restart every time the layout changes. Why, and how do you fix it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      SwiftUI gives views structural identity from their position in the code. The two branches of an
+      if/else are different views, so switching branch destroys the player and creates a new view,
+      which loses its state and restarts.
+      Keep one view and change its modifiers instead, for example a ternary on the frame or
+      alignment, so identity stays stable. Or move the player out of the branch, or keep the player
+      object above both branches.
+
 sources:
   - "WWDC21: Demystify SwiftUI — https://developer.apple.com/videos/play/wwdc2021/10022/"
   - "WWDC23: Demystify SwiftUI performance — https://developer.apple.com/videos/play/wwdc2023/10160/"

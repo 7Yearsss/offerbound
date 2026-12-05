@@ -60,6 +60,19 @@ questions:
       thread. Typical culprits are synchronous file or database reads, JSON decoding, or image work
       during the screen's setup. I'd move that work to a background task and show the screen first.
 
+  - id: q3
+    prompt: "Memory climbs every time a user opens and closes a photo screen, and the app is eventually killed. How do you find out why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      I'd profile a release build on a real device with Instruments, using the Allocations and Leaks
+      templates. Open and close the screen a few times and mark generations: anything that stays after
+      closing is growth.
+      Often the screen itself never deallocates because of a retain cycle, or full-size images are
+      decoded and kept in a cache. A 12 megapixel photo decoded is about 48 MB, so downsample to a
+      thumbnail at the size shown, and give the cache a memory limit.
+
 sources:
   - "Apple: Improving your app's performance — https://developer.apple.com/documentation/xcode/improving-your-app-s-performance"
   - "WWDC23: Analyze hangs with Instruments — https://developer.apple.com/videos/play/wwdc2023/10248/"

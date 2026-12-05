@@ -11903,6 +11903,18 @@
       "r4"
      ],
      "referenceAnswer": "The app likely sends edits straight to the server and only saves after success, so offline writes fail and vanish. It should write to the local store first, the source of truth, and record the change in an outbox of pending changes. A sync step retries with backoff when connectivity is back, with idempotency keys so a retried save doesn't duplicate the note."
+    },
+    {
+     "id": "q3",
+     "prompt": "A user edits the same note offline on their iPhone and their iPad. Both come online. What should happen?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Both devices queued their edits in an outbox of pending changes, and both push when they sync. The server sees two edits made from the same base version, which is a conflict. Last write wins is simplest but silently loses one edit, which is bad for notes. Better is to merge: if they changed different fields, keep both; for the body, a three-way text merge or a CRDT keeps both edits. If a real conflict remains, keep both copies and let the user choose. Each device then pulls changes since the last sync token to converge."
     }
    ]
   },
@@ -12028,6 +12040,18 @@
       "r1"
      ],
      "referenceAnswer": "That's a hang: the main thread is blocked. I'd reproduce it on a real device and record with Instruments, using the Hangs and Time Profiler tools, to see which call blocks the main thread. Typical culprits are synchronous file or database reads, JSON decoding, or image work during the screen's setup. I'd move that work to a background task and show the screen first."
+    },
+    {
+     "id": "q3",
+     "prompt": "Memory climbs every time a user opens and closes a photo screen, and the app is eventually killed. How do you find out why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I'd profile a release build on a real device with Instruments, using the Allocations and Leaks templates. Open and close the screen a few times and mark generations: anything that stays after closing is growth. Often the screen itself never deallocates because of a retain cycle, or full-size images are decoded and kept in a cache. A 12 megapixel photo decoded is about 48 MB, so downsample to a thumbnail at the size shown, and give the cache a memory limit."
     }
    ]
   },
@@ -12157,6 +12181,17 @@
       "r2"
      ],
      "referenceAnswer": "The import is running on the main context, so it blocks the main thread. I'd move it to a background context, or a ModelActor in SwiftData, insert in batches, and save every few hundred records to keep memory flat. The UI's context picks up the changes when the background save completes, so lists update without freezing."
+    },
+    {
+     "id": "q3",
+     "prompt": "You need to add a required field to a SwiftData model that's already on users' devices. What do you do?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "Changing the model changes the schema, and existing stores on devices have to be migrated or the container fails to open. Adding a field with a default value is a lightweight migration that SwiftData handles on its own. If the value must be computed from existing data, define a versioned schema for the old and new model and a migration plan with a custom stage that fills the field. Test the migration with a real store from the previous version before shipping."
     }
    ]
   },
@@ -12284,6 +12319,18 @@
       "r1"
      ],
      "referenceAnswer": "I put dependencies like networking and storage behind a protocol, for example a UserRepository with a fetch method. The real implementation conforms to it, and the view model takes the protocol, injected through its initializer. In tests I inject a fake that conforms to the same protocol and returns fixed data or errors, so tests are fast and deterministic."
+    },
+    {
+     "id": "q3",
+     "prompt": "Why can't you write let items: [Equatable] in Swift, and how do you work around it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Equatable has a Self requirement, like a protocol with an associated type: == compares two values of the same concrete type. An array of mixed Equatable values can't do that, because two elements may be different types. Since Swift 5.7 you can write any Equatable as a boxed existential, but you still can't compare the elements with each other. Usually the right fix is generic code with a type parameter and a constraint, so the array holds one concrete type, or an enum of the cases you support."
     }
    ]
   },
@@ -12410,6 +12457,19 @@
       "r3"
      ],
      "referenceAnswer": "The dSYM files for that build. Crash reports need them to symbolicate addresses into function names and line numbers. I'd download the dSYMs from App Store Connect or the archive and upload them to Crashlytics or Sentry, and add an upload step to the CI pipeline so every release has them."
+    },
+    {
+     "id": "q3",
+     "prompt": "A release causes a crash spike for 5% of users. What do you do in the first hour?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The crash-free rate alert fires, so first contain it: pause the phased release in App Store Connect so no more users get it, and if the crash is in a new feature, turn it off with the feature flag. Then read the symbolicated crash reports in Crashlytics or the Organizer to find the stack and which devices or iOS versions are affected. Fix it, test the exact path, and ship a hotfix, asking for an expedited review if needed. Afterwards add the case to the release checklist."
     }
    ]
   },
@@ -12536,6 +12596,17 @@
       "r1"
      ],
      "referenceAnswer": "@State is initialized only once, when the view first appears; after that SwiftUI keeps its own storage and ignores the new initial value. So there are two sources of truth. If the child should edit the parent's value, it should take a @Binding instead. If it only displays it, it should be a plain let property. @State is only for state the view owns."
+    },
+    {
+     "id": "q3",
+     "prompt": "With @Observable, editing one field of a model makes a big list re-render. How do you find and fix it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "With the Observable macro, SwiftUI tracks only the properties a view's body actually reads, and invalidates that view when they change. If the list's body reads the whole model, or a computed property that touches every item, any edit invalidates it. Print changes with Self._printChanges or use the SwiftUI instrument to see which views re-render. Then pass each row its own item and let the row read the field, so only that row updates. With the old ObservableObject, any published change re-rendered every observer."
     }
    ]
   },
@@ -12661,6 +12732,18 @@
       "r2"
      ],
      "referenceAnswer": "updateUIView probably sets the text unconditionally, or recreates the view, every time SwiftUI state changes, which resets the cursor. It should only apply changed values: compare the current text and skip the assignment if it's equal. Edits from the user should flow back through the Coordinator, the text view's delegate, into the binding, so both sides stay in sync without fighting."
+    },
+    {
+     "id": "q3",
+     "prompt": "You're adding SwiftUI to a large UIKit app. Where do you start, and how do the two talk to each other?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Migrate incrementally: build new screens in SwiftUI and leave working UIKit screens alone. A SwiftUI screen goes into the existing navigation as a UIHostingController, pushed like any view controller. For communication, pass in a view model and closures as callbacks for actions like close or next, so the UIKit coordinator still decides navigation. Later, screens move screen by screen, starting with simple ones like settings."
     }
    ]
   },
@@ -12787,6 +12870,18 @@
       "r2"
      ],
      "referenceAnswer": "The model is probably a class, a reference type, so both screens hold a reference to the same instance and a mutation on one is shared with the other. If each screen should have its own copy, I'd make the model a struct so it's copied, and save changes back explicitly. If sharing is intended because it has identity, both screens should observe the same instance on purpose."
+    },
+    {
+     "id": "q3",
+     "prompt": "Copying an array of a million structs is instant, but changing one element is slow the first time. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Arrays use copy-on-write. Copying the array is cheap: both variables share the same storage buffer until one of them changes. The first mutation sees the buffer is shared, so it copies all million elements before writing, which is the slow moment. Later mutations are fast because the storage is now unique. To avoid it, don't keep extra copies alive while mutating, or mutate in place with inout. A let constant is immutable, so it never triggers a copy."
     }
    ]
   },
@@ -12919,6 +13014,18 @@
       "r4"
      ],
      "referenceAnswer": "The rows' identity is changing on refresh, most likely ForEach uses unstable ids such as a UUID created when the data is mapped, or the index. When identity changes SwiftUI treats it as a new view and resets its state, so the typed text is lost. The fix is a stable id from the model, and keeping the draft text in the model rather than in the row's state."
+    },
+    {
+     "id": "q3",
+     "prompt": "An if/else that switches between two layouts makes a video restart every time the layout changes. Why, and how do you fix it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "SwiftUI gives views structural identity from their position in the code. The two branches of an if/else are different views, so switching branch destroys the player and creates a new view, which loses its state and restarts. Keep one view and change its modifiers instead, for example a ternary on the frame or alignment, so identity stays stable. Or move the player out of the branch, or keep the player object above both branches."
     }
    ]
   },

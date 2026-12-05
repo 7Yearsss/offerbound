@@ -60,6 +60,19 @@ questions:
       them to Crashlytics or Sentry, and add an upload step to the CI pipeline so every release has
       them.
 
+  - id: q3
+    prompt: "A release causes a crash spike for 5% of users. What do you do in the first hour?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4, r5]
+    reference_answer: >
+      The crash-free rate alert fires, so first contain it: pause the phased release in App Store
+      Connect so no more users get it, and if the crash is in a new feature, turn it off with the
+      feature flag.
+      Then read the symbolicated crash reports in Crashlytics or the Organizer to find the stack and
+      which devices or iOS versions are affected. Fix it, test the exact path, and ship a hotfix,
+      asking for an expedited review if needed. Afterwards add the case to the release checklist.
+
 sources:
   - "Apple: Release a version update in phases — https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases"
   - "Apple: Building your app to include debugging information — https://developer.apple.com/documentation/xcode/building-your-app-to-include-debugging-information"

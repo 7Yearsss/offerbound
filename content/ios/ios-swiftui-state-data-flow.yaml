@@ -61,6 +61,19 @@ questions:
       child should edit the parent's value, it should take a @Binding instead. If it only displays
       it, it should be a plain let property. @State is only for state the view owns.
 
+  - id: q3
+    prompt: "With @Observable, editing one field of a model makes a big list re-render. How do you find and fix it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r5]
+    reference_answer: >
+      With the Observable macro, SwiftUI tracks only the properties a view's body actually reads, and
+      invalidates that view when they change. If the list's body reads the whole model, or a computed
+      property that touches every item, any edit invalidates it.
+      Print changes with Self._printChanges or use the SwiftUI instrument to see which views re-render.
+      Then pass each row its own item and let the row read the field, so only that row updates. With
+      the old ObservableObject, any published change re-rendered every observer.
+
 sources:
   - "Apple: Managing model data in your app — https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app"
   - "Apple: Migrating from ObservableObject to the Observable macro — https://developer.apple.com/documentation/swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro"

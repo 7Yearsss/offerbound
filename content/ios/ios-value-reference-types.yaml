@@ -62,6 +62,19 @@ questions:
       sharing is intended because it has identity, both screens should observe the same instance
       on purpose.
 
+  - id: q3
+    prompt: "Copying an array of a million structs is instant, but changing one element is slow the first time. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      Arrays use copy-on-write. Copying the array is cheap: both variables share the same storage
+      buffer until one of them changes. The first mutation sees the buffer is shared, so it copies all
+      million elements before writing, which is the slow moment.
+      Later mutations are fast because the storage is now unique. To avoid it, don't keep extra copies
+      alive while mutating, or mutate in place with inout. A let constant is immutable, so it never
+      triggers a copy.
+
 sources:
   - "The Swift Programming Language: Structures and Classes — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/"
   - "Apple: Choosing Between Structures and Classes — https://developer.apple.com/documentation/swift/choosing-between-structures-and-classes"

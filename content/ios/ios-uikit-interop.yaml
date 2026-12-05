@@ -60,6 +60,19 @@ questions:
       through the Coordinator, the text view's delegate, into the binding, so both sides stay in
       sync without fighting.
 
+  - id: q3
+    prompt: "You're adding SwiftUI to a large UIKit app. Where do you start, and how do the two talk to each other?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Migrate incrementally: build new screens in SwiftUI and leave working UIKit screens alone. A
+      SwiftUI screen goes into the existing navigation as a UIHostingController, pushed like any view
+      controller.
+      For communication, pass in a view model and closures as callbacks for actions like close or
+      next, so the UIKit coordinator still decides navigation. Later, screens move screen by screen,
+      starting with simple ones like settings.
+
 sources:
   - "Apple: UIViewRepresentable — https://developer.apple.com/documentation/swiftui/uiviewrepresentable"
   - "Apple: UIHostingController — https://developer.apple.com/documentation/swiftui/uihostingcontroller"
