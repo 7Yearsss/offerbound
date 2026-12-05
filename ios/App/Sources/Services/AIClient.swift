@@ -44,7 +44,7 @@ actor AIClient {
     func feedback(pointID: String, questionID: String, answer: String,
                   onEvent: @Sendable (ServerSentEvent) async -> Void) async throws {
         guard baseURL != nil else { throw Failure.notConfigured }
-        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer, "pressure": pressure.rawValue])
+        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer])
         do {
             try await stream(body: body, onEvent: onEvent)
         } catch Failure.unauthorized {
@@ -158,7 +158,7 @@ actor AIClient {
 
     /// Throws when the AI can't decide, so the caller falls back to its offline rule.
     func followUp(pointID: String, questionID: String, answer: String, pressure: MockInterview.Pressure) async throws -> InterviewerTurn {
-        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer])
+        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer, "pressure": pressure.rawValue])
         return try await quick("api/v1/mock/follow-up", body: body, timeout: 6)
     }
 
