@@ -8199,6 +8199,18 @@
       "r1"
      ],
      "referenceAnswer": "I'd start from the native dialog element, which gets most behavior right. Focus moves into the modal when it opens and stays trapped inside while open, Escape closes it, and focus returns to the button that opened it. It needs an accessible name from its heading with aria-labelledby, and aria-modal so screen readers ignore the page behind. Every control inside must work with the keyboard."
+    },
+    {
+     "id": "q3",
+     "prompt": "A custom dropdown is built from divs. What does a keyboard or screen reader user run into, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "A div isn't focusable and has no role, so a keyboard user can't tab to it and a screen reader announces nothing useful. The first choice is a native element: a real select, or a button that opens a list, which gives focus and semantics for free. If it must be custom, follow the ARIA combobox or listbox pattern: a button with aria-expanded, options with role option and aria-selected, arrow keys to move, Enter to pick, Escape to close, and focus returns to the button. Then test it with VoiceOver."
     }
    ]
   },
@@ -8326,6 +8338,18 @@
       "r5"
      ],
      "referenceAnswer": "Code splitting breaks one big bundle into chunks that load on demand, usually with a dynamic import. The first split is by route, so a user only downloads the page they visit. Then I'd lazy load heavy features that aren't needed at first, like a rich editor or a chart library. To hide the delay when it's needed, I prefetch chunks the user is likely to need next."
+    },
+    {
+     "id": "q3",
+     "prompt": "A small date-formatting helper added 300 KB to your bundle. How do you find out why and fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I'd analyze the bundle with a visualizer from the source map, which shows the helper pulled in a whole library, like moment with every locale, or all of lodash through a default import that can't be tree shaken. Fix it with a smaller library like date-fns imported per function, or the native Intl API, which needs no dependency at all. Then add a bundle size budget in CI, so a regression like this fails the build instead of shipping."
     }
    ]
   },
@@ -8453,6 +8477,18 @@
       "r4"
      ],
      "referenceAnswer": "Most likely the HTML is cached, by the browser or the CDN, with a long max-age, so users keep the old page that points at old asset filenames. HTML should be no-cache so it's revalidated, while hashed assets keep long cache times. I'd fix the headers and purge the HTML from the CDN after each deploy. A service worker serving a stale shell can cause the same thing."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your API responses for a product page are the same for every visitor. How would you cache them at the CDN, and keep prices fresh?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Because the response is the same for everyone, the CDN can cache it at the edge, close to users. Send Cache-Control with a short s-maxage, say 60 seconds, so the CDN caches it while browsers use a smaller max-age. Add stale-while-revalidate, so after it expires the edge serves the old copy instantly and fetches a fresh one in the background. When a price changes, purge that URL at the CDN right away instead of waiting. Anything personalized, like the cart, stays no-store."
     }
    ]
   },
@@ -8580,6 +8616,17 @@
       "r5"
      ],
      "referenceAnswer": "It depends on how a function is called, the call site, not where it's written. Called as a method, obj.method(), this is obj. A plain call gives undefined in strict mode. With new, this is the new object. call, apply and bind set it explicitly. Arrow functions are the exception: they have no this of their own and use the surrounding one, which is why they're handy for callbacks. Passing a method as a callback loses its this unless you bind it."
+    },
+    {
+     "id": "q3",
+     "prompt": "A class method passed as an onClick handler throws 'cannot read properties of undefined'. Why, and what are the fixes?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "In JavaScript, this is set by the call site, by how it's called, not where the method was defined. Passing this.handleClick as a callback detaches the method from its object, so when the button calls it, this is undefined in strict mode. Fixes: bind it once in the constructor, define the handler as an arrow function class field, since arrows capture this from where they're defined, or wrap it in an arrow at the call. Call and apply set this for a single call."
     }
    ]
   },
@@ -8713,6 +8760,18 @@
       "r1"
      ],
      "referenceAnswer": "First I check field data for real users and find the LCP element, usually the hero image. Then I break the time down: server response, resource load delay, load time, render delay. Common fixes: a faster server response or CDN caching, preload the hero image with fetchpriority high and never lazy-load it, serve a smaller modern format, and remove render-blocking CSS and scripts that delay rendering."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your page's CLS score is bad: content jumps while it loads. What causes it and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "CLS, cumulative layout shift, measures how much visible content moves unexpectedly. First check field data from real users, since lab tests often miss shifts from ads or slow images. Common causes: images and embeds without width and height, so the browser can't reserve space; ads or banners injected above content; and web fonts swapping in with different metrics. Fixes are explicit dimensions or aspect-ratio, reserving space for late content, and font fallback metrics with size-adjust."
     }
    ]
   },
@@ -8837,6 +8896,17 @@
       "r5"
      ],
      "referenceAnswer": "The listeners were probably attached to existing buttons when the page loaded, so new rows have none. The fix is event delegation: attach one listener to the table, a parent that exists from the start, and in the handler use event.target.closest('button') to find the clicked button and its row. Because clicks bubble up, it works for rows added at any time."
+    },
+    {
+     "id": "q3",
+     "prompt": "Scrolling feels laggy on a page with a touchmove listener. Why, and how do you fix it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "A touch or wheel listener might call preventDefault to stop scrolling, so the browser has to wait for the handler to run before it can scroll. If the handler is slow, every scroll frame waits. Mark the listener passive, which promises it won't prevent the default action, so the browser scrolls immediately. Keep the handler cheap, and remove listeners with removeEventListener when the component unmounts, or they keep running and leak. For pure styling, CSS touch-action is better than a listener."
     }
    ]
   },
@@ -8966,6 +9036,17 @@
       "r5"
      ],
      "referenceAnswer": "The click handler is doing long synchronous work on the main thread, a single thread, so the call stack never empties and the browser can't render or handle input until it finishes. I'd confirm with the Performance panel, which shows a long task. Fixes: break the work into chunks and yield between them, move heavy computation to a web worker, or avoid it, for example with pagination or virtualization if it's rendering too many elements."
+    },
+    {
+     "id": "q3",
+     "prompt": "What does this log: console.log(1); setTimeout(() => console.log(2)); Promise.resolve().then(() => console.log(3)); console.log(4)?",
+     "difficulty": 2,
+     "timeSec": 90,
+     "rubric": [
+      "r1",
+      "r2"
+     ],
+     "referenceAnswer": "It logs 1, 4, 3, 2. JavaScript runs on a single thread: the synchronous code runs to completion first on the call stack, so 1 then 4. Then the event loop drains the microtask queue, where promise callbacks go, so 3. Only after that does it take the next macrotask from the task queue, where the setTimeout callback waits, so 2. That's why a long chain of promise callbacks can delay timers and rendering."
     }
    ]
   },
@@ -9096,6 +9177,17 @@
       "r1"
      ],
      "referenceAnswer": "It's a race condition. The useEffect fetches on every query change, and responses can arrive out of order, so an older response overwrites a newer one. The fix is a cleanup function: use an AbortController and abort the previous request in the cleanup, or set an ignore flag so a stale response is dropped. The query must be in the dependency array so each change starts a fresh effect."
+    },
+    {
+     "id": "q3",
+     "prompt": "A component uses useEffect to copy props into state for a filtered list. What's wrong with that?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "useEffect is for syncing with something external, like a subscription or the DOM, and it runs after render. Copying props into state in an effect means one render with stale data, then another render, and the two can drift apart. You don't need an effect here: derive the filtered list during render from props and state, wrapped in useMemo if it's expensive. And code that responds to a user action belongs in the event handler, not in an effect."
     }
    ]
   },
@@ -9224,6 +9316,17 @@
       "r4"
      ],
      "referenceAnswer": "I'd record typing with the React Profiler to see which components re-render on each keystroke and how long they take. Often the input's state lives high up, so a state change re-renders a big list below it. Fixes: move the state down next to the input, wrap the expensive child in memo and keep its props stable with useCallback and useMemo, or mark the list update as low priority with useTransition or useDeferredValue."
+    },
+    {
+     "id": "q3",
+     "prompt": "When you delete the first item of a list, the text inputs in the remaining rows show the wrong values. Why?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "React reconciles a list by key. If the key is the array index, deleting the first item shifts every index, so React thinks the first row stayed and the last one was removed. It keeps the DOM inputs and their state in place and just changes props, so values end up on the wrong rows. Use a stable key from the data, like the item's id, so React's diffing matches rows correctly when you delete or reorder."
     }
    ]
   },
@@ -9352,6 +9455,17 @@
       "r4"
      ],
      "referenceAnswer": "I'd record it in the Performance panel to see whether frames spend time in layout or paint. Usually the animation changes properties like top, left or width, which trigger layout every frame. I'd switch to transform and opacity, which the GPU can composite without layout or paint. I'd also check for layout thrashing, JavaScript that reads offsetHeight after writing styles in a loop, and batch the reads before the writes inside requestAnimationFrame."
+    },
+    {
+     "id": "q3",
+     "prompt": "A script reads offsetHeight and then sets a style for each of 500 elements, and the page freezes. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "That's layout thrashing. Setting a style like width invalidates layout, and reading offsetHeight right after forces the browser to recompute layout synchronously, a forced reflow. Alternating read and write 500 times means 500 layouts. Batch it: do all the reads first, then all the writes, so layout runs once. Scheduling the writes in requestAnimationFrame helps too, and libraries like fastdom enforce the ordering."
     }
    ]
   },

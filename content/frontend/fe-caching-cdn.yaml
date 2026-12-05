@@ -60,6 +60,19 @@ questions:
       while hashed assets keep long cache times. I'd fix the headers and purge the HTML from the
       CDN after each deploy. A service worker serving a stale shell can cause the same thing.
 
+  - id: q3
+    prompt: "Your API responses for a product page are the same for every visitor. How would you cache them at the CDN, and keep prices fresh?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      Because the response is the same for everyone, the CDN can cache it at the edge, close to users.
+      Send Cache-Control with a short s-maxage, say 60 seconds, so the CDN caches it while browsers
+      use a smaller max-age.
+      Add stale-while-revalidate, so after it expires the edge serves the old copy instantly and
+      fetches a fresh one in the background. When a price changes, purge that URL at the CDN right
+      away instead of waiting. Anything personalized, like the cart, stays no-store.
+
 sources:
   - "MDN: HTTP caching — https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching"
   - "web.dev: Prevent unnecessary network requests with the HTTP Cache — https://web.dev/articles/http-cache"

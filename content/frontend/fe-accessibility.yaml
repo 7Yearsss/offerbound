@@ -62,6 +62,19 @@ questions:
       aria-labelledby, and aria-modal so screen readers ignore the page behind. Every control
       inside must work with the keyboard.
 
+  - id: q3
+    prompt: "A custom dropdown is built from divs. What does a keyboard or screen reader user run into, and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      A div isn't focusable and has no role, so a keyboard user can't tab to it and a screen reader
+      announces nothing useful. The first choice is a native element: a real select, or a button that
+      opens a list, which gives focus and semantics for free.
+      If it must be custom, follow the ARIA combobox or listbox pattern: a button with aria-expanded,
+      options with role option and aria-selected, arrow keys to move, Enter to pick, Escape to close,
+      and focus returns to the button. Then test it with VoiceOver.
+
 sources:
   - "W3C: Web Content Accessibility Guidelines (WCAG) 2.2 — https://www.w3.org/TR/WCAG22/"
   - "W3C WAI-ARIA Authoring Practices: Dialog (Modal) pattern — https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"

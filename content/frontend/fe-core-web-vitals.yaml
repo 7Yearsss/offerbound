@@ -63,6 +63,19 @@ questions:
       fetchpriority high and never lazy-load it, serve a smaller modern format, and remove
       render-blocking CSS and scripts that delay rendering.
 
+  - id: q3
+    prompt: "Your page's CLS score is bad: content jumps while it loads. What causes it and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      CLS, cumulative layout shift, measures how much visible content moves unexpectedly. First check
+      field data from real users, since lab tests often miss shifts from ads or slow images.
+      Common causes: images and embeds without width and height, so the browser can't reserve space;
+      ads or banners injected above content; and web fonts swapping in with different metrics. Fixes
+      are explicit dimensions or aspect-ratio, reserving space for late content, and font fallback
+      metrics with size-adjust.
+
 sources:
   - "web.dev: Web Vitals — https://web.dev/articles/vitals"
   - "web.dev: Optimize Largest Contentful Paint — https://web.dev/articles/optimize-lcp"

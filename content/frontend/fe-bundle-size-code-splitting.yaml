@@ -60,6 +60,19 @@ questions:
       lazy load heavy features that aren't needed at first, like a rich editor or a chart library.
       To hide the delay when it's needed, I prefetch chunks the user is likely to need next.
 
+  - id: q3
+    prompt: "A small date-formatting helper added 300 KB to your bundle. How do you find out why and fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      I'd analyze the bundle with a visualizer from the source map, which shows the helper pulled in a
+      whole library, like moment with every locale, or all of lodash through a default import that
+      can't be tree shaken.
+      Fix it with a smaller library like date-fns imported per function, or the native Intl API,
+      which needs no dependency at all. Then add a bundle size budget in CI, so a regression like
+      this fails the build instead of shipping.
+
 sources:
   - "web.dev: Reduce JavaScript payloads with code splitting — https://web.dev/articles/reduce-javascript-payloads-with-code-splitting"
   - "React docs: lazy — https://react.dev/reference/react/lazy"

@@ -63,6 +63,18 @@ questions:
       chunks and yield between them, move heavy computation to a web worker, or avoid it, for
       example with pagination or virtualization if it's rendering too many elements.
 
+  - id: q3
+    prompt: "What does this log: console.log(1); setTimeout(() => console.log(2)); Promise.resolve().then(() => console.log(3)); console.log(4)?"
+    difficulty: 2
+    time_sec: 90
+    rubric: [r1, r2]
+    reference_answer: >
+      It logs 1, 4, 3, 2. JavaScript runs on a single thread: the synchronous code runs to completion
+      first on the call stack, so 1 then 4.
+      Then the event loop drains the microtask queue, where promise callbacks go, so 3. Only after
+      that does it take the next macrotask from the task queue, where the setTimeout callback waits,
+      so 2. That's why a long chain of promise callbacks can delay timers and rendering.
+
 sources:
   - "MDN: The event loop — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
   - "Jake Archibald: Tasks, microtasks, queues and schedules — https://jakearchibald.com/2015/tasks-microtasks-queues-and-schedules/"

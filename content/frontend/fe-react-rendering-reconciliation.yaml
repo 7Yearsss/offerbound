@@ -62,6 +62,18 @@ questions:
       expensive child in memo and keep its props stable with useCallback and useMemo, or mark the
       list update as low priority with useTransition or useDeferredValue.
 
+  - id: q3
+    prompt: "When you delete the first item of a list, the text inputs in the remaining rows show the wrong values. Why?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3]
+    reference_answer: >
+      React reconciles a list by key. If the key is the array index, deleting the first item shifts
+      every index, so React thinks the first row stayed and the last one was removed. It keeps the DOM
+      inputs and their state in place and just changes props, so values end up on the wrong rows.
+      Use a stable key from the data, like the item's id, so React's diffing matches rows correctly
+      when you delete or reorder.
+
 sources:
   - "React docs: Render and commit — https://react.dev/learn/render-and-commit"
   - "React docs: Preserving and resetting state — https://react.dev/learn/preserving-and-resetting-state"

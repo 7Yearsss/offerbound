@@ -62,6 +62,18 @@ questions:
       paint. I'd also check for layout thrashing, JavaScript that reads offsetHeight after writing
       styles in a loop, and batch the reads before the writes inside requestAnimationFrame.
 
+  - id: q3
+    prompt: "A script reads offsetHeight and then sets a style for each of 500 elements, and the page freezes. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4]
+    reference_answer: >
+      That's layout thrashing. Setting a style like width invalidates layout, and reading offsetHeight
+      right after forces the browser to recompute layout synchronously, a forced reflow. Alternating
+      read and write 500 times means 500 layouts.
+      Batch it: do all the reads first, then all the writes, so layout runs once. Scheduling the
+      writes in requestAnimationFrame helps too, and libraries like fastdom enforce the ordering.
+
 sources:
   - "web.dev: Rendering performance — https://web.dev/articles/rendering-performance"
   - "MDN: Critical rendering path — https://developer.mozilla.org/en-US/docs/Web/Performance/Critical_rendering_path"

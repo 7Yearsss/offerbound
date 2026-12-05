@@ -61,6 +61,19 @@ questions:
       exists from the start, and in the handler use event.target.closest('button') to find the
       clicked button and its row. Because clicks bubble up, it works for rows added at any time.
 
+  - id: q3
+    prompt: "Scrolling feels laggy on a page with a touchmove listener. Why, and how do you fix it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r4]
+    reference_answer: >
+      A touch or wheel listener might call preventDefault to stop scrolling, so the browser has to wait
+      for the handler to run before it can scroll. If the handler is slow, every scroll frame waits.
+      Mark the listener passive, which promises it won't prevent the default action, so the browser
+      scrolls immediately. Keep the handler cheap, and remove listeners with removeEventListener when
+      the component unmounts, or they keep running and leak. For pure styling, CSS touch-action is
+      better than a listener.
+
 sources:
   - "MDN: Event bubbling — https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling"
   - "MDN: EventTarget.addEventListener() — https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener"
