@@ -7,6 +7,7 @@ POST   /api/v1/profile/questions            same shape, with questions written f
                                             AI feedback against the daily quota (429 `quota_exhausted`), 409
                                             `no_profile` before there is one
 DELETE /api/v1/profile                      204, everything gone
+The profile carries `focus`: catalog point ids the target job is likely to be interviewed on, most important first.
 Text is extracted on the phone; the server never sees the files. 503 `ai_unavailable` leaves the document saved
 and the previous profile in place.
 """
@@ -25,6 +26,7 @@ from app.ai import AiError, ChatModel
 from app.catalog import questions
 from app.profile import store
 from app.profile.extract import extract
+from app.profile.focus import focus_points
 from app.profile.questions import write_questions
 
 log = logging.getLogger(__name__)
@@ -64,7 +66,14 @@ async def _rebuild(chat: ChatModel, device_id: uuid.UUID) -> JSONResponse | None
     except AiError as error:
         log.warning("Profile extraction failed: %s", error)
         return JSONResponse({"code": "ai_unavailable", **await _state(device_id)}, status_code=503)
-    await store.save_profile(device_id, profile.to_json())
+    data = profile.to_json()
+    try:
+        # The points the target job is likely to be interviewed on (P4). Best effort: the profile stands without it.
+        data["focus"] = await focus_points(chat, data, await questions.available_points())
+    except AiError as error:
+        log.warning("Matching the job against the bank failed: %s", error)
+        data["focus"] = []
+    await store.save_profile(device_id, data)
     return None
 
 

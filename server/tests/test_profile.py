@@ -160,3 +160,23 @@ async def test_personal_questions_are_graded_for_their_device_only(config: Setti
             "/api/v1/mock/follow-up", json={"pointId": "personal", "questionId": question["id"], "answer": "Audit."}
         )
         assert missing.status_code == 404
+
+
+async def test_focus_matches_the_job_against_the_bank():
+    from app.catalog.questions import PointTitle
+    from app.profile.focus import focus_points
+
+    points = [PointTitle("db-mvcc", "Backend", "MVCC"), PointTitle("kafka-order", "Backend", "Kafka ordering")]
+    job = {**PROFILE, "requirements": ["Kafka at scale", "Postgres internals"]}
+    model = ScriptedModel(
+        by_prompt={
+            "profile/focus": [
+                json.dumps({"points": ["nope"]}),
+                json.dumps({"points": ["kafka-order", "kafka-order", "db-mvcc"]}),
+            ]
+        }
+    )
+    assert await focus_points(model, job, points) == ["kafka-order", "db-mvcc"]
+    assert len(model.requests) == 2 and model.requests[0].tier == "fast"
+    assert "kafka-order | Backend | Kafka ordering" in model.requests[0].messages[0].content
+    assert await focus_points(model, PROFILE, points) == []

@@ -201,3 +201,23 @@ async def _personal_spec(device_id: uuid.UUID, question_id: str) -> GradingSpec 
             )
         ).first()
     return _personal(row).spec() if row else None
+
+
+@dataclass(frozen=True, slots=True)
+class PointTitle:
+    id: str
+    track: str
+    title: str
+
+
+async def available_points() -> list[PointTitle]:
+    """Every point a candidate can practise, for matching a job description against the bank."""
+    async with db.connect() as conn:
+        rows = (
+            await conn.execute(
+                text("""
+            select p.id, t.title as track, p.title from knowledge_point p join track t on t.id = p.track_id
+            where p.available order by t.position, p.position""")
+            )
+        ).all()
+    return [PointTitle(r.id, r.track, r.title) for r in rows]
