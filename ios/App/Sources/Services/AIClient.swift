@@ -44,7 +44,7 @@ actor AIClient {
     func feedback(pointID: String, questionID: String, answer: String,
                   onEvent: @Sendable (ServerSentEvent) async -> Void) async throws {
         guard baseURL != nil else { throw Failure.notConfigured }
-        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer])
+        let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer, "pressure": pressure.rawValue])
         do {
             try await stream(body: body, onEvent: onEvent)
         } catch Failure.unauthorized {
@@ -128,25 +128,47 @@ actor AIClient {
     struct VoiceAccess: Decodable, Sendable { let url: String; let token: String; let room: String }
 
     /// A LiveKit room with the interviewer on its way in (docs/12 §4.8). Throws `server(503)` when voice is off.
-    func voiceSession(slots: [(pointID: String, questionID: String)]) async throws -> VoiceAccess {
-        struct Body: Encodable { let slots: [[String: String]] }
-        let body = try JSONEncoder().encode(Body(slots: slots.map { ["pointId": $0.pointID, "questionId": $0.questionID] }))
+    func voiceSession(slots: [(pointID: String, questionID: String)], pressure: MockInterview.Pressure) async throws -> VoiceAccess {
+        struct Body: Encodable { let slots: [[String: String]]; let pressure: String }
+        let body = try JSONEncoder().encode(Body(slots: slots.map { ["pointId": $0.pointID, "questionId": $0.questionID] }, pressure: pressure.rawValue))
         return try await send { try await self.signedPost("api/v1/voice/session", body: body) }
     }
 
-    /// The interviewer's follow-up after an answer, or nil to move on. Throws when the AI can't decide, so the
-    /// caller falls back to its offline rule.
-    func followUp(pointID: String, questionID: String, answer: String) async throws -> String? {
-        guard baseURL != nil else { throw Failure.notConfigured }
-        struct Reply: Decodable { let followUp: String? }
+    /// The interviewer's turn after an answer: its reaction to what was said, then a follow-up or nil to move on.
+    struct InterviewerTurn: Decodable, Sendable, Equatable {
+        let reaction: String?
+        let followUp: String?
+    }
+
+    /// The interviewer's own lines for one interview, written for its questions.
+    struct InterviewLines: Decodable, Sendable, Equatable {
+        let opening: String
+        let transitions: [String]
+        let closing: String
+    }
+
+    /// Throws when the AI can't decide, so the caller falls back to its offline rule.
+    func followUp(pointID: String, questionID: String, answer: String, pressure: MockInterview.Pressure) async throws -> InterviewerTurn {
         let body = try JSONEncoder().encode(["pointId": pointID, "questionId": questionID, "answer": answer])
-        func send() async throws -> String? {
-            var request = try await signedPost("api/v1/mock/follow-up", body: body)
-            request.timeoutInterval = 6
+        return try await quick("api/v1/mock/follow-up", body: body, timeout: 6)
+    }
+
+    func interviewLines(slots: [(pointID: String, questionID: String)]) async throws -> InterviewLines {
+        struct Body: Encodable { let slots: [[String: String]] }
+        let body = try JSONEncoder().encode(Body(slots: slots.map { ["pointId": $0.pointID, "questionId": $0.questionID] }))
+        return try await quick("api/v1/mock/lines", body: body, timeout: 8)
+    }
+
+    /// A short signed POST that must answer 200 in time, retried once with a new token if the server forgot us.
+    private func quick<T: Decodable>(_ path: String, body: Data, timeout: TimeInterval) async throws -> T {
+        guard baseURL != nil else { throw Failure.notConfigured }
+        func send() async throws -> T {
+            var request = try await signedPost(path, body: body)
+            request.timeoutInterval = timeout
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else { throw Self.failure(status: status, body: data) }
-            return try JSONDecoder().decode(Reply.self, from: data).followUp
+            return try JSONDecoder().decode(T.self, from: data)
         }
         do {
             return try await send()

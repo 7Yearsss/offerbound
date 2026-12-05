@@ -88,8 +88,8 @@ final class AppModel {
     /// Finished mock interviews, newest first.
     private(set) var mocks: [MockSession] = []
 
-    func saveMock(_ report: MockInterview.Report, length: MockInterview.Length) {
-        let session = MockSession(report: report, minutes: length.rawValue)
+    func saveMock(_ report: MockInterview.Report, setup: MockInterview.Setup) {
+        let session = MockSession(report: report, minutes: setup.length.rawValue, focus: setup.focus, pressure: setup.pressure)
         context.insert(session)
         try? context.save()
         mocks.insert(session, at: 0)

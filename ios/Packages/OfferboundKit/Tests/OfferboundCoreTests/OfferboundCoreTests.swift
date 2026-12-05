@@ -324,6 +324,55 @@ final class MockInterviewTests: XCTestCase {
         if strong.missedCore.isEmpty { XCTAssertNil(MockInterview.followUp(for: slot, feedback: strong)) }
     }
 
+    func testFocusNarrowsThePick() throws {
+        let (profile, library) = try setup()
+        let technical = MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, focus: .technical, seed: 4)
+        XCTAssertFalse(technical.isEmpty)
+        XCTAssertTrue(technical.allSatisfy { !library.isBehavioral(domain: $0.point.domain) })
+
+        let behavioral = MockInterview.pick(profile: profile, library: library, states: [:], length: .standard, focus: .behavioral, seed: 4)
+        XCTAssertFalse(behavioral.isEmpty)
+        XCTAssertTrue(behavioral.allSatisfy { library.isBehavioral(domain: $0.point.domain) })
+    }
+
+    func testWeakSpotsPutsWeakPointsIn() throws {
+        let (profile, library) = try setup()
+        let technical = library.practiceDomains(for: profile.trackID).filter { !library.isBehavioral(domain: $0.id) }
+        let weak = technical.flatMap(\.points).filter(\.available).compactMap { library.point($0.id) }
+            .filter { $0.levels.contains(profile.level) && !$0.questions.isEmpty }.prefix(3).map(\.id)
+        XCTAssertEqual(weak.count, 3)
+        let states = Dictionary(uniqueKeysWithValues: weak.map { ($0, KnowledgePoint.State.weak) })
+        let slots = MockInterview.pick(profile: profile, library: library, states: states, length: .standard, focus: .weakSpots, seed: 6)
+        XCTAssertNotEqual(slots.first?.point.id, "beh-tell-me-about-yourself")
+        XCTAssertGreaterThanOrEqual(slots.filter { weak.contains($0.point.id) }.count, 2)
+    }
+
+    func testProjectsFocusUsesEveryDeepDive() throws {
+        let personal = (1...4).map { PersonalQuestion(id: "pq-\($0)", kind: .deepDive, project: "P", prompt: "Q\($0)", referenceAnswer: "", rubric: []) }
+        let point = ContentBundle.Point.personal(personal)
+        let bank = (0..<5).map { MockInterview.Slot(point: point, question: ContentBundle.Question(
+            id: "b\($0)", prompt: "", difficulty: 1, timeSec: 60, rubric: [], referenceAnswer: "")) }
+        let slots = MockInterview.withPersonal(bank, personal: personal, length: .standard, wanted: 5, seed: 1)
+        XCTAssertEqual(slots.count, 5)
+        XCTAssertEqual(slots.filter { $0.question.id.hasPrefix("pq-") }.count, 4)
+    }
+
+    func testPressureSetsHowOftenAlexFollowsUp() throws {
+        let (profile, library) = try setup()
+        let slot = try XCTUnwrap(MockInterview.pick(profile: profile, library: library, states: [:], length: .long, seed: 1)
+            .first { !$0.point.followUps.isEmpty })
+        let rubric = library.rubric(for: slot.question, in: slot.point)
+        let strong = OfflineFeedbackEngine.evaluate(transcript: slot.question.referenceAnswer, rubric: rubric)
+        let empty = OfflineFeedbackEngine.evaluate(transcript: "I am not sure", rubric: rubric)
+        XCTAssertNotNil(MockInterview.followUp(for: slot, feedback: strong, pressure: .demanding))
+        if !empty.missedCore.isEmpty {
+            XCTAssertNotNil(MockInterview.followUp(for: slot, feedback: empty, pressure: .supportive))
+        }
+        if strong.missedCore.isEmpty {
+            XCTAssertNil(MockInterview.followUp(for: slot, feedback: strong, pressure: .supportive))
+        }
+    }
+
     func testReport() throws {
         let (profile, library) = try setup()
         let slots = MockInterview.pick(profile: profile, library: library, states: [:], length: .short, seed: 5)

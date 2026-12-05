@@ -80,7 +80,7 @@ struct RootView: View {
         .modifier(MinimizeTabBarOnScroll())
         .fullScreenCover(item: $destination) { destination in
             switch destination {
-            case .mock: MockRoomView()
+            case .mock: MockRoomView(setup: Preferences.mockSetup)
             case .practice(let point, let question): PracticeFlowView(point: point, question: question)
             }
         }

@@ -15,6 +15,36 @@ public enum MockInterview {
         }
     }
 
+    /// What the session concentrates on; chosen before the call.
+    public enum Focus: String, CaseIterable, Sendable, Codable {
+        /// A real first round: the opener, the user's focus mix, a behavioral question and their projects.
+        case full
+        case behavioral
+        case technical
+        /// Weak points first, then ones never tried.
+        case weakSpots = "weak"
+        /// Deep dives on the candidate's own projects, topped up from the bank.
+        case projects
+    }
+
+    /// How hard the interviewer pushes. The server interviewer reads it too.
+    public enum Pressure: String, CaseIterable, Sendable, Codable {
+        case supportive, standard, demanding
+    }
+
+    /// The choices made before a call; remembered between sessions.
+    public struct Setup: Sendable, Hashable, Codable {
+        public var focus: Focus
+        public var length: Length
+        public var pressure: Pressure
+
+        public init(focus: Focus = .full, length: Length = .standard, pressure: Pressure = .standard) {
+            self.focus = focus
+            self.length = length
+            self.pressure = pressure
+        }
+    }
+
     public struct Slot: Sendable, Hashable, Identifiable {
         public let point: ContentBundle.Point
         public let question: ContentBundle.Question
@@ -34,28 +64,34 @@ public enum MockInterview {
         library: ContentLibrary,
         states: [String: KnowledgePoint.State],
         length: Length,
+        focus: Focus = .full,
         personal: [PersonalQuestion] = [],
         seed: UInt64 = UInt64(Date.now.timeIntervalSince1970)
     ) -> [Slot] {
-        let bank = pickFromBank(profile: profile, library: library, states: states, length: length, seed: seed)
-        return withPersonal(bank, personal: personal, length: length, seed: seed)
+        let bank = pickFromBank(profile: profile, library: library, states: states, length: length, focus: focus, seed: seed)
+        switch focus {
+        case .full: return withPersonal(bank, personal: personal, length: length, seed: seed)
+        case .projects: return withPersonal(bank, personal: personal, length: length, wanted: length.questionCount, seed: seed)
+        case .behavioral, .technical, .weakSpots: return bank
+        }
     }
 
     /// Interviewers ask about the candidate's own projects early, right after the opener: up to one, two or three
     /// of the personal deep dives replace the bank's last (hardest) questions.
-    static func withPersonal(_ slots: [Slot], personal: [PersonalQuestion], length: Length, seed: UInt64) -> [Slot] {
+    /// `wanted` overrides how many deep dives to use; the projects focus asks for as many as there are.
+    static func withPersonal(_ slots: [Slot], personal: [PersonalQuestion], length: Length, wanted: Int? = nil, seed: UInt64) -> [Slot] {
         let dives = personal.filter { $0.kind == .deepDive }
         guard !dives.isEmpty else { return slots }
         var rng = SplitMix64(seed: seed ^ 0x9E37_79B9)
-        let wanted: Int = switch length {
+        let wanted: Int = wanted ?? switch length {
         case .short: 1
         case .standard: 2
         case .long: 3
         }
-        let count = min(dives.count, wanted)
+        let hasOpener = slots.first?.point.id == "beh-tell-me-about-yourself"
+        let count = min(dives.count, wanted, length.questionCount - (hasOpener ? 1 : 0))
         let point = ContentBundle.Point.personal(personal)
         let chosen = dives.shuffled(using: &rng).prefix(count).map { Slot(point: point, question: $0.question) }
-        let hasOpener = slots.first?.point.id == "beh-tell-me-about-yourself"
         let opener = hasOpener ? [slots[0]] : []
         let rest = Array(slots.dropFirst(opener.count).prefix(max(0, length.questionCount - opener.count - chosen.count)))
         return opener + chosen + rest
@@ -66,11 +102,19 @@ public enum MockInterview {
         library: ContentLibrary,
         states: [String: KnowledgePoint.State],
         length: Length,
+        focus: Focus,
         seed: UInt64
     ) -> [Slot] {
         var rng = SplitMix64(seed: seed)
         let points = library.practiceDomains(for: profile.trackID).flatMap { $0.points.filter(\.available).compactMap { library.point($0.id) } }
             .filter { $0.levels.contains(profile.level) && !$0.questions.isEmpty }
+            .filter { point in
+                switch focus {
+                case .behavioral: library.isBehavioral(domain: point.domain)
+                case .technical: !library.isBehavioral(domain: point.domain)
+                case .full, .weakSpots, .projects: true
+                }
+            }
         let planner = DailyPlanner(profile: profile, library: library, log: PracticeLog(attempts: []))
 
         let preferred: ClosedRange<Int> = switch profile.level {
@@ -81,26 +125,33 @@ public enum MockInterview {
 
         func weight(_ p: ContentBundle.Point) -> Double {
             let focus = planner.focus(p.domain)
-            let state: Double = switch states[p.id] ?? .new {
-            case .weak: 1.6
-            case .new: 1.2
-            case .familiar: 1.0
-            case .solid: 0.4
+            let state: Double = switch (states[p.id] ?? .new, focus == .weakSpots) {
+            case (.weak, false): 1.6
+            case (.new, false): 1.2
+            case (.familiar, false): 1.0
+            case (.solid, false): 0.4
+            case (.weak, true): 8
+            case (.new, true): 1.5
+            case (.familiar, true): 1.5
+            case (.solid, true): 0.1
             }
             return max(focus, 1) * state * Double(p.importance)
         }
 
-        // Real interviews open with "tell me about yourself"; so does ours, when the bank has it.
+        // Real interviews open with "tell me about yourself"; so do the full-round focuses, when the bank has it.
         var pool = points
         var slots: [Slot] = []
+        let opens = focus == .full || focus == .projects || focus == .behavioral
         if let opener = pool.firstIndex(where: { $0.id == "beh-tell-me-about-yourself" }) {
             let point = pool.remove(at: opener)
-            slots.append(Slot(point: point, question: point.questions[0]))
+            if opens { slots.append(Slot(point: point, question: point.questions[0])) }
         }
-        // At most one further behavioral question per session.
-        pool = pool.filter { !library.isBehavioral(domain: $0.domain) } + Array(pool.filter { library.isBehavioral(domain: $0.domain) }.shuffled(using: &rng).prefix(length == .short ? 0 : 1))
+        // At most one further behavioral question per session, unless behavioral is the point.
+        if focus != .behavioral {
+            pool = pool.filter { !library.isBehavioral(domain: $0.domain) } + Array(pool.filter { library.isBehavioral(domain: $0.domain) }.shuffled(using: &rng).prefix(length == .short ? 0 : 1))
+        }
         var perDomain: [String: Int] = [:]
-        let cap = max(2, length.questionCount / 2)
+        let cap = focus == .behavioral ? length.questionCount : max(2, length.questionCount / 2)
         while slots.count < length.questionCount, !pool.isEmpty {
             let weights = pool.map { perDomain[$0.domain, default: 0] >= cap ? 0 : weight($0) }
             let total = weights.reduce(0, +)
@@ -125,9 +176,18 @@ public enum MockInterview {
         return (opener.map { [$0] } ?? []) + rest
     }
 
-    /// The follow-up to ask, if any: only when a key point was missed and the point has follow-ups.
-    public static func followUp(for slot: Slot, feedback: OfflineFeedback) -> String? {
-        guard !feedback.missedCore.isEmpty, !slot.point.followUps.isEmpty else { return nil }
+    /// The follow-up to ask, if any, when the point has follow-ups: supportive asks only when most key points
+    /// were missed, standard when any was, demanding after every answer.
+    public static func followUp(for slot: Slot, feedback: OfflineFeedback, pressure: Pressure = .standard) -> String? {
+        guard !slot.point.followUps.isEmpty else { return nil }
+        let core = feedback.items.filter(\.core).count
+        let missed = feedback.missedCore.count
+        let asks = switch pressure {
+        case .supportive: missed > 0 && missed * 2 >= max(core, 1)
+        case .standard: missed > 0
+        case .demanding: true
+        }
+        guard asks else { return nil }
         guard let index = stableIndex(slot.id, count: slot.point.followUps.count) else { return nil }
         return slot.point.followUps[index]
     }

@@ -1,16 +1,18 @@
 import SwiftUI
 import OfferboundCore
 
-/// The mock interview: a lobby to pick the length, then a voice call with the interviewer.
+/// The mock interview: a voice call with the interviewer, set up beforehand on the Interview tab.
 /// Turns run hands-free: the interviewer speaks, listening starts by itself, a pause ends the answer.
 struct MockRoomView: View {
+    let setup: MockInterview.Setup
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var length: MockInterview.Length = .standard
-    @State private var phase: Phase = .lobby
+    @State private var phase: Phase = .connecting
+    @State private var started = false
     @State private var slots: [MockInterview.Slot] = []
     @State private var index = 0
     @State private var caption = ""
@@ -32,8 +34,12 @@ struct MockRoomView: View {
     /// The server's real-time interviewer, when voice is configured; nil runs the interview on the phone.
     @State private var live: LiveInterview?
     @State private var pendingFollowUpAnswer = ""
+    /// The interviewer's lines for this interview, written by the AI for its questions; nil offline.
+    @State private var lines: AIClient.InterviewLines?
+    /// What the interviewer says before its next line: its reaction to the answer just given.
+    @State private var leadIn: String?
 
-    enum Phase: Equatable { case lobby, connecting, speaking, listening, thinking, denied, report }
+    enum Phase: Equatable { case connecting, speaking, listening, thinking, denied, report }
 
     private var slot: MockInterview.Slot? { slots.indices.contains(index) ? slots[index] : nil }
 
@@ -41,7 +47,6 @@ struct MockRoomView: View {
         ZStack {
             RoomBackground(phase: phase, level: live?.micLevel ?? speech.level)
             switch phase {
-            case .lobby: lobby.transition(.opacity)
             case .report:
                 if let report {
                     MockReportView(report: report) { dismiss() }
@@ -54,8 +59,13 @@ struct MockRoomView: View {
         .motion(Motion.smooth, value: phase)
         .motion(Motion.smooth, value: typing)
         .sensoryFeedback(.impact(weight: .light), trigger: phase)
-        .statusBarHidden(phase != .lobby && phase != .report)
-        .persistentSystemOverlays(phase == .lobby || phase == .report ? .automatic : .hidden)
+        .statusBarHidden(phase != .report)
+        .persistentSystemOverlays(phase == .report ? .automatic : .hidden)
+        .task {
+            guard !started else { return }
+            started = true
+            if !begin() { dismiss() }
+        }
         .onChange(of: speech.phase) { _, new in
             if new == .denied { voice.stop(); phase = .denied }
         }
@@ -77,69 +87,6 @@ struct MockRoomView: View {
         .confirmationDialog("End the interview?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End and see report", role: .destructive) { wrapUp(early: true) }
             Button("Leave without saving", role: .destructive) { dismiss() }
-        }
-    }
-
-    // MARK: Lobby
-
-    private var lobby: some View {
-        VStack(spacing: 0) {
-            HStack {
-                CircleIconButton(systemImage: "xmark", label: "Close", style: .glass, size: 40) { dismiss() }
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            Spacer()
-            InterviewerOrb(speaking: false, listening: false, level: 0)
-                .frame(width: 180, height: 180)
-            Text("Alex")
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.top, 28)
-            Text(model.track?.title ?? "Interview")
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.white.opacity(0.6))
-                .padding(.top, 4)
-            Spacer()
-            HStack(spacing: 8) {
-                ForEach(MockInterview.Length.allCases, id: \.self) { option in
-                    Button {
-                        Haptics.selection()
-                        withAnimation(Motion.snappy) { length = option }
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text("\(option.rawValue)").font(.title2.weight(.bold)).monospacedDigit()
-                            Text("min").font(.caption.weight(.semibold)).opacity(0.7)
-                        }
-                        .foregroundStyle(length == option ? Palette.mockBackground : .white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 68)
-                        .background {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(length == option ? Color.white : Color.white.opacity(0.08))
-                        }
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel("\(option.rawValue) minutes, \(option.questionCount) questions")
-                    .accessibilityAddTraits(length == option ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, 20)
-            Button {
-                begin()
-            } label: {
-                Label("Start", systemImage: "phone.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Palette.green, in: Capsule())
-            }
-            .buttonStyle(PressStyle())
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
-            .padding(.bottom, 12)
         }
     }
 
@@ -301,11 +248,12 @@ struct MockRoomView: View {
 
     // MARK: Flow
 
-    private func begin() {
-        guard let profile = model.profile else { return }
-        slots = MockInterview.pick(profile: profile, library: model.library, states: model.states, length: length,
-                                   personal: PersonalCache.questions)
-        guard !slots.isEmpty else { return }
+    /// Picks the questions and dials in; false when there is nothing to ask.
+    private func begin() -> Bool {
+        guard let profile = model.profile else { return false }
+        slots = MockInterview.pick(profile: profile, library: model.library, states: model.states, length: setup.length,
+                                   focus: setup.focus, personal: PersonalCache.questions)
+        guard !slots.isEmpty else { return false }
         UIApplication.shared.isIdleTimerDisabled = true
         index = 0
         turns = []
@@ -314,17 +262,20 @@ struct MockRoomView: View {
         phase = .connecting
         Task {
             let shown = Date.now
-            if LiveInterview.isAvailable, let session = try? await LiveInterview.start(slots: slots) {
+            if LiveInterview.isAvailable, let session = try? await LiveInterview.start(slots: slots, pressure: setup.pressure) {
                 guard phase == .connecting else { return await session.end() }
                 session.onEvent = { liveEvent($0) }
                 live = session
                 return
             }
+            let written = Task { await Self.interviewLines(for: slots) }
             let wait = (reduceMotion ? 0.2 : 1.4) - Date.now.timeIntervalSince(shown)
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            lines = await written.value
             guard phase == .connecting, let slot else { return }
-            ask(slot.question.prompt, spoken: "Hi, I'm Alex. Let's get started. " + slot.question.prompt)
+            ask(slot.question.prompt, spoken: (lines?.opening ?? Self.fallbackOpening) + " " + slot.question.prompt)
         }
+        return true
     }
 
     /// The live interviewer speaks and decides; the phone keeps the turns for the report.
@@ -341,9 +292,9 @@ struct MockRoomView: View {
         case .followUp(_, let text):
             pendingFollowUp = text
             caption = text
-        case .done:
+        case .done(let closing):
             if let slot { commitLive(slot) }
-            caption = "That's all from me. Thanks for your time."
+            caption = closing ?? Self.fallbackClosing
             after(4) { finishLive() }
         case .dropped:
             if let slot, !pendingAnswer.isEmpty { commitLive(slot) }
@@ -363,7 +314,7 @@ struct MockRoomView: View {
         Task { await session.end() }
         let result = MockInterview.Report(turns: turns)
         report = result
-        if !turns.isEmpty { model.saveMock(result, length: length) }
+        if !turns.isEmpty { model.saveMock(result, setup: setup) }
         UIApplication.shared.isIdleTimerDisabled = false
         Haptics.success()
         phase = .report
@@ -403,7 +354,7 @@ struct MockRoomView: View {
             commit(slot: slot, answer: pendingAnswer, followUp: followUp, followUpAnswer: text, rubric: rubric)
             return
         }
-        let offline = MockInterview.followUp(for: slot, feedback: OfflineFeedbackEngine.evaluate(transcript: text, rubric: rubric))
+        let offline = MockInterview.followUp(for: slot, feedback: OfflineFeedbackEngine.evaluate(transcript: text, rubric: rubric), pressure: setup.pressure)
         guard !text.isEmpty else {
             commit(slot: slot, answer: text, followUp: nil, followUpAnswer: "", rubric: rubric)
             return
@@ -415,40 +366,68 @@ struct MockRoomView: View {
         // The AI interviewer decides while the orb thinks; if it's slow or unreachable, the offline rule does.
         let asked = Date.now
         Task {
-            let ai = await Self.aiFollowUp(slot: slot, answer: text)
+            let ai = await Self.aiFollowUp(slot: slot, answer: text, pressure: setup.pressure)
             guard phase == .thinking, self.slot?.id == slot.id else { return }
             let waited = Date.now.timeIntervalSince(asked)
-            decide(slot: slot, answer: text, followUp: ai ?? offline, rubric: rubric, delay: max(0.2, 0.7 - waited))
+            let followUp = ai.map(\.followUp) ?? offline
+            decide(slot: slot, answer: text, followUp: followUp, reaction: ai?.reaction, rubric: rubric,
+                   delay: max(0.2, 0.7 - waited))
         }
     }
 
-    private func decide(slot: MockInterview.Slot, answer: String, followUp: String?, rubric: [ContentBundle.RubricItem], delay: TimeInterval) {
+    private func decide(slot: MockInterview.Slot, answer: String, followUp: String?, reaction: String? = nil,
+                        rubric: [ContentBundle.RubricItem], delay: TimeInterval) {
         if let followUp {
             pendingAnswer = answer
             pendingFollowUp = followUp
-            after(delay) { ask(followUp) }
+            after(delay) { ask(followUp, spoken: Self.joined(reaction, followUp)) }
         } else {
+            leadIn = reaction
             commit(slot: slot, answer: answer, followUp: nil, followUpAnswer: "", rubric: rubric)
         }
     }
 
-    /// `.some(nil)` means the AI chose to move on; `nil` means no decision within 4 seconds.
-    private static func aiFollowUp(slot: MockInterview.Slot, answer: String) async -> String?? {
+    /// The AI interviewer's turn, or nil when it gave none within 4 seconds.
+    private static func aiFollowUp(slot: MockInterview.Slot, answer: String, pressure: MockInterview.Pressure) async -> AIClient.InterviewerTurn? {
         let point = slot.point.id, question = slot.question.id
-        return await withTaskGroup(of: String??.self) { group in
+        return await first(within: 4) {
+            try? await AIClient.shared.followUp(pointID: point, questionID: question, answer: answer, pressure: pressure)
+        }
+    }
+
+    /// The interview's lines written for its questions, or nil offline or after 3 seconds.
+    private static func interviewLines(for slots: [MockInterview.Slot]) async -> AIClient.InterviewLines? {
+        guard AIClient.shared.isConfigured else { return nil }
+        let ids = slots.map { (pointID: $0.point.id, questionID: $0.question.id) }
+        return await first(within: 3) { try? await AIClient.shared.interviewLines(slots: ids) }
+    }
+
+    private static func first<T: Sendable>(within seconds: Double, _ work: @escaping @Sendable () async -> T?) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { await work() }
             group.addTask {
-                // Not `try?`: it would flatten "move on" (nil) into "no answer".
-                do { return .some(try await AIClient.shared.followUp(pointID: point, questionID: question, answer: answer)) }
-                catch { return nil }
-            }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(seconds))
                 return nil
             }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
         }
+    }
+
+    // Said only when the AI interviewer has no lines of its own (offline, or it didn't answer in time).
+    private static let fallbackOpening = "Hi, I'm Alex. Let's get started."
+    private static let fallbackLeads = ["Okay.", "Got it.", "Thanks.", "Alright, next one."]
+    private static let fallbackClosing = "That's all from me. Thanks for your time."
+
+    private static func joined(_ parts: String?...) -> String {
+        parts.compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// The line before question `index` (from 1): the AI's transition, else a fixed one.
+    private func transition(to index: Int) -> String {
+        if let lines, lines.transitions.indices.contains(index - 1) { return lines.transitions[index - 1] }
+        return Self.fallbackLeads[index % Self.fallbackLeads.count]
     }
 
     private func commit(slot: MockInterview.Slot, answer: String, followUp: String?, followUpAnswer: String,
@@ -465,8 +444,9 @@ struct MockRoomView: View {
         guard advance else { return }
         index += 1
         if let next = self.slot {
-            let lead = ["Okay. ", "Got it. ", "Thanks. ", "Alright, next one. "][index % 4]
-            after(0.7) { ask(next.question.prompt, spoken: lead + next.question.prompt) }
+            let spoken = Self.joined(leadIn, transition(to: index), next.question.prompt)
+            leadIn = nil
+            after(0.7) { ask(next.question.prompt, spoken: spoken) }
         } else {
             wrapUp(early: false)
         }
@@ -481,14 +461,16 @@ struct MockRoomView: View {
         voice.stop()
         let result = MockInterview.Report(turns: turns)
         report = result
-        if !turns.isEmpty { model.saveMock(result, length: length) }
+        if !turns.isEmpty { model.saveMock(result, setup: setup) }
         UIApplication.shared.isIdleTimerDisabled = false
         if early {
             phase = .report
         } else {
-            caption = "That's all from me. Thanks for your time."
+            caption = lines?.closing ?? Self.fallbackClosing
+            let spoken = Self.joined(leadIn, caption)
+            leadIn = nil
             phase = .speaking
-            voice.speak(caption) {
+            voice.speak(spoken) {
                 Haptics.success()
                 phase = .report
             }

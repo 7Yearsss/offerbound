@@ -14,7 +14,8 @@ final class LiveInterview {
         case question(index: Int)
         case answer(index: Int, text: String, followUp: Bool)
         case followUp(index: Int, text: String)
-        case done
+        /// The interviewer's closing line, as it said it.
+        case done(closing: String?)
         case dropped
     }
 
@@ -32,8 +33,8 @@ final class LiveInterview {
 
     /// Joins a room for these questions; throws if voice is off or the room can't be reached, and the caller then
     /// runs the interview on the phone instead.
-    static func start(slots: [MockInterview.Slot]) async throws -> LiveInterview {
-        let access = try await AIClient.shared.voiceSession(slots: slots.map { ($0.point.id, $0.question.id) })
+    static func start(slots: [MockInterview.Slot], pressure: MockInterview.Pressure) async throws -> LiveInterview {
+        let access = try await AIClient.shared.voiceSession(slots: slots.map { ($0.point.id, $0.question.id) }, pressure: pressure)
         let live = LiveInterview()
         try await live.join(url: access.url, token: access.token)
         return live
@@ -80,7 +81,7 @@ final class LiveInterview {
 
     private func receive(_ text: String) {
         guard !ended, let event = Self.event(from: text) else { return }
-        if event == .done { ended = true }
+        if case .done = event { ended = true }
         onEvent?(event)
     }
 
@@ -93,7 +94,7 @@ final class LiveInterview {
         case "question": return .question(index: index)
         case "answer": return .answer(index: index, text: object["text"] as? String ?? "", followUp: object["followUp"] as? Bool ?? false)
         case "followUp": return .followUp(index: index, text: object["text"] as? String ?? "")
-        case "done": return .done
+        case "done": return .done(closing: object["text"] as? String)
         default: return nil
         }
     }

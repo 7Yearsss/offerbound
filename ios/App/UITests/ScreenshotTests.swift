@@ -45,6 +45,16 @@ final class ScreenshotTests: XCTestCase {
 
         tab("Interview", app)
         snap("07-interview", app)
+        if app.buttons["mock-setup"].waitForExistence(timeout: 3) {
+            app.buttons["mock-setup"].tap()
+            settle()
+            app.buttons["Demanding"].firstMatch.tap()
+            settle(0.5)
+            snap("07a-interview-setup", app)
+            app.buttons["Done"].tap()
+            settle()
+            snap("07c-interview-demanding", app)
+        }
         let pastMock = app.buttons["past-mock"].firstMatch
         for _ in 0..<3 where !pastMock.isHittable { app.swipeUp(); settle(0.5) }
         if pastMock.isHittable {
@@ -270,7 +280,7 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func dismissCover(_ app: XCUIApplication) {
-        for label in ["Close", "Cancel", "Done", "xmark"] where app.buttons[label].exists {
+        for label in ["Close", "Cancel", "Done", "xmark", "End"] where app.buttons[label].exists {
             app.buttons[label].tap()
             settle()
             return

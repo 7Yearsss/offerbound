@@ -86,7 +86,7 @@ enum DemoSeed {
                 )
             }
             let date = calendar.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
-            context.insert(MockSession(report: MockInterview.Report(turns: turns), minutes: MockInterview.Length.short.rawValue, date: date))
+            context.insert(MockSession(report: MockInterview.Report(turns: turns), minutes: MockInterview.Length.short.rawValue, focus: .full, pressure: .standard, date: date))
         }
         try? context.save()
     }

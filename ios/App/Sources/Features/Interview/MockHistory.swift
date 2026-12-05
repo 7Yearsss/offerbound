@@ -41,7 +41,7 @@ struct MockHistory: View {
                         Text(session.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(Palette.ink)
-                        Text("\(session.questionIDs.count) questions · \(session.minutes) min")
+                        Text(([session.focus?.title, session.pressure?.title].compactMap { $0 } + ["\(session.minutes) min"]).joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(Palette.sub)
                     }

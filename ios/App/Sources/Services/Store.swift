@@ -46,11 +46,19 @@ final class MockSession {
     var gaps: [String]
     /// Every turn, so the full report can be opened again later. Nil for sessions saved before this existed.
     var turnsData: Data? = nil
+    /// `MockInterview.Focus` and `.Pressure` raw values; nil for sessions saved before they existed.
+    var focusRaw: String? = nil
+    var pressureRaw: String? = nil
 
-    init(report: MockInterview.Report, minutes: Int, date: Date = .now) {
+    var focus: MockInterview.Focus? { focusRaw.flatMap(MockInterview.Focus.init(rawValue:)) }
+    var pressure: MockInterview.Pressure? { pressureRaw.flatMap(MockInterview.Pressure.init(rawValue:)) }
+
+    init(report: MockInterview.Report, minutes: Int, focus: MockInterview.Focus? = nil, pressure: MockInterview.Pressure? = nil, date: Date = .now) {
         id = UUID()
         self.date = date
         self.minutes = minutes
+        focusRaw = focus?.rawValue
+        pressureRaw = pressure?.rawValue
         score = report.score
         duration = report.duration
         questionIDs = report.turns.map(\.slot.question.id)

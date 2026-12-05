@@ -2,7 +2,7 @@ import SwiftUI
 import Charts
 import OfferboundCore
 
-/// Progress: readiness over time (drag to scrub), the week in numbers, mastery mix and domains.
+/// Progress: readiness over time (drag to scrub), mock interviews, the week in numbers, mastery mix and domains.
 struct ProgressTabView: View {
     @Environment(AppModel.self) private var model
     @State private var range: Range = .month
@@ -38,6 +38,9 @@ struct ProgressTabView: View {
                             .entrance(1)
                             TrendCard(trend: planner.readinessTrend(days: range.days), target: model.profile?.targetReadiness ?? 75)
                                 .entrance(2)
+                            if !model.mocks.isEmpty {
+                                MockHistory(sessions: model.mocks).entrance(3)
+                            }
                             StatGrid(log: model.log, mocks: model.mocks.count).entrance(3)
                             MasteryBar(counts: planner.masteryCounts()).entrance(4)
                             DomainList(domains: model.path).entrance(5)
