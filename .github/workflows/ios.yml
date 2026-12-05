@@ -29,7 +29,8 @@ on:
         default: false
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # Pushes cancel older pushes, never a TestFlight upload started by hand.
+  group: ios-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
