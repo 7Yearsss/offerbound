@@ -70,6 +70,20 @@ questions:
       backoff on the bulk path shouldn't eat capacity from the urgent path either. And I'd alert
       on queue age for the high-priority queue, so this shows up before users complain.
 
+  - id: q3
+    prompt: "A retry bug sent some users the same push notification five times. How do you prevent duplicates?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4, r6]
+    reference_answer: >
+      Queues deliver at least once, and workers retry when a provider like APNs or FCM times out, so
+      duplicates will happen unless we design for them. Each notification gets an idempotency key from
+      the caller, say event id plus user plus channel.
+      Before sending, the worker records the key in a dedup store with a TTL; if it's already there,
+      skip. Track the delivery status per notification, so a retry after a successful send is a no-op.
+      Retries use backoff with a cap, and after that the message goes to a dead letter queue instead of
+      looping.
+
 sources:
   - "System Design Interview, Alex Xu, chapter 10: Design a Notification System"
   - "Apple: Sending notification requests to APNs — https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns"

@@ -72,6 +72,20 @@ questions:
       codes are sequential and guessable, so if links are private I'd use random codes with a
       unique constraint and retry on conflict, or shuffle the ID before encoding.
 
+  - id: q3
+    prompt: "A celebrity tweets one of your short links and it gets 50,000 clicks a second. What breaks first, and how do you handle it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r4, r6]
+    reference_answer: >
+      First I'd estimate: 50,000 reads per second on one key, all hitting the same database shard,
+      which would melt. The read to write ratio is already extreme, so redirects should never touch the
+      database on the hot path.
+      Serve the redirect from a CDN at the edge with a cache header, backed by Redis in front of the
+      database. A 301 lets browsers cache it, but then we lose click counts, so most shorteners use a
+      302 with a short CDN TTL. Click analytics go into a message queue like Kafka and are counted
+      async, so counting never slows the redirect.
+
 sources:
   - "System Design Interview, Alex Xu, chapter 8: Design a URL Shortener"
   - "Grokking the System Design Interview: Designing a URL Shortening Service — https://www.designgurus.io/course/grokking-the-system-design-interview"

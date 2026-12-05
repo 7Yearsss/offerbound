@@ -18379,6 +18379,18 @@
       "r3"
      ],
      "referenceAnswer": "The login codes are sitting in the same queue behind millions of campaign messages, and the workers are also probably hitting the provider's rate limit. I'd split queues by priority: a high-priority queue for transactional messages like codes, with its own workers and reserved provider capacity, and a bulk queue for campaigns that's throttled to a rate the provider allows. Campaigns can be sent gradually or batched. Retries with backoff on the bulk path shouldn't eat capacity from the urgent path either. And I'd alert on queue age for the high-priority queue, so this shows up before users complain."
+    },
+    {
+     "id": "q3",
+     "prompt": "A retry bug sent some users the same push notification five times. How do you prevent duplicates?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4",
+      "r6"
+     ],
+     "referenceAnswer": "Queues deliver at least once, and workers retry when a provider like APNs or FCM times out, so duplicates will happen unless we design for them. Each notification gets an idempotency key from the caller, say event id plus user plus channel. Before sending, the worker records the key in a dedup store with a TTL; if it's already there, skip. Track the delivery status per notification, so a retry after a successful send is a no-op. Retries use backoff with a cap, and after that the message goes to a dead letter queue instead of looping."
     }
    ]
   },
@@ -18527,6 +18539,18 @@
       "r3"
      ],
      "referenceAnswer": "A fixed window counts requests per clock minute. It's one counter with INCR and EXPIRE in Redis, but a client can send the full limit at the end of one minute and again at the start of the next, so twice the limit in a short time. A sliding window log keeps a timestamp per request and counts the last sixty seconds exactly, but memory grows with traffic. A sliding window counter blends the current and previous window weighted by time, which is nearly exact and cheap. A token bucket refills at a steady rate up to a capacity, so it allows controlled bursts and is easy to reason about; it's what most API gateways use. Whichever I pick, the update has to be atomic."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your limiter allows 100 requests a minute, but two gateway servers each let a client through 100. What happened, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "Each gateway kept its own count in memory, so the limit was per server, not per client. The counter has to be shared, usually in Redis, and the update must be atomic: an INCR with an expiry, or a Lua script for a token bucket, so two gateways can't race on read then write. That adds a network hop, so keep Redis close and shard it by key. Decide what happens when Redis is unavailable: most public APIs fail open with a local fallback limit, while a login endpoint might fail closed."
     }
    ]
   },
@@ -18683,6 +18707,18 @@
       "r5"
      ],
      "referenceAnswer": "One option is to hash the long URL, say MD5, and take the first seven base62 characters. It's stateless, but truncation causes collisions, so I'd have to check the database and retry, and the same URL always gets the same code, which may or may not be wanted. The other option is a unique counter encoded in base62. No collisions and very short codes, but a single counter is a bottleneck, so each server takes a range of IDs, a block of ten thousand, from a coordinator like a database sequence or ZooKeeper. The downside is the codes are sequential and guessable, so if links are private I'd use random codes with a unique constraint and retry on conflict, or shuffle the ID before encoding."
+    },
+    {
+     "id": "q3",
+     "prompt": "A celebrity tweets one of your short links and it gets 50,000 clicks a second. What breaks first, and how do you handle it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r6"
+     ],
+     "referenceAnswer": "First I'd estimate: 50,000 reads per second on one key, all hitting the same database shard, which would melt. The read to write ratio is already extreme, so redirects should never touch the database on the hot path. Serve the redirect from a CDN at the edge with a cache header, backed by Redis in front of the database. A 301 lets browsers cache it, but then we lose click counts, so most shorteners use a 302 with a short CDN TTL. Click analytics go into a message queue like Kafka and are counted async, so counting never slows the redirect."
     }
    ]
   },

@@ -70,6 +70,19 @@ questions:
       controlled bursts and is easy to reason about; it's what most API gateways use. Whichever
       I pick, the update has to be atomic.
 
+  - id: q3
+    prompt: "Your limiter allows 100 requests a minute, but two gateway servers each let a client through 100. What happened, and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r5, r6]
+    reference_answer: >
+      Each gateway kept its own count in memory, so the limit was per server, not per client. The
+      counter has to be shared, usually in Redis, and the update must be atomic: an INCR with an expiry,
+      or a Lua script for a token bucket, so two gateways can't race on read then write.
+      That adds a network hop, so keep Redis close and shard it by key. Decide what happens when Redis
+      is unavailable: most public APIs fail open with a local fallback limit, while a login endpoint
+      might fail closed.
+
 sources:
   - "System Design Interview, Alex Xu, chapter 4: Design a Rate Limiter"
   - "Stripe engineering: Scaling your API with rate limiters — https://stripe.com/blog/rate-limiters"
