@@ -241,12 +241,19 @@ final class SpeechSession {
 
     // MARK: Permissions
 
-    static func requestPermissions() async -> Bool {
+    /// Nonisolated on purpose: Speech calls the authorization handler on a background queue. Written inside this
+    /// main-actor class, the handler would be inferred as main-actor code and Swift 6 traps the moment it runs
+    /// off the main thread, which crashed the app on the first tap of Start answering.
+    nonisolated static func requestPermissions() async -> Bool {
         let speech = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0 == .authorized) }
+            SFSpeechRecognizer.requestAuthorization(Self.authorizationHandler(done))
         }
         guard speech else { return false }
         return await AVAudioApplication.requestRecordPermission()
+    }
+
+    nonisolated private static func authorizationHandler(_ done: CheckedContinuation<Bool, Never>) -> @Sendable (SFSpeechRecognizerAuthorizationStatus) -> Void {
+        { status in done.resume(returning: status == .authorized) }
     }
 
     enum SessionError: LocalizedError {

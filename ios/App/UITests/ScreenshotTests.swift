@@ -105,6 +105,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Start answering asks for speech and microphone access; the answers arrive on background queues.
+    /// This once crashed on device (a main-actor closure run off the main thread), so it's walked here.
+    func testSpokenAnswerStarts() {
+        continueAfterFailure = true
+        let app = launch(["-demo"])
+        tab("Practice", app)
+        let mic = app.buttons["Answer this question"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        mic.tap()
+        settle(1.5)
+        let start = app.buttons["Start answering"]
+        guard start.waitForExistence(timeout: 3) else { return XCTFail("No Start answering button") }
+        start.tap()
+
+        // Answer every system permission alert that appears (speech, then microphone).
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<3 {
+            let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK'}")).firstMatch
+            guard allow.waitForExistence(timeout: 4) else { break }
+            allow.tap()
+            settle(1)
+        }
+        settle(2)
+        XCTAssertEqual(app.state, .runningForeground, "The app quit after Start answering")
+        snap("25-speaking", app)
+        note("speaking", app)
+    }
+
     func testMockInterviewTyped() {
         continueAfterFailure = true
         let app = launch(["-demo"])
