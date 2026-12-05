@@ -443,7 +443,8 @@ final class MockSlotIdentityTests: XCTestCase {
 final class AIFeedbackTests: XCTestCase {
     private func events(_ raw: String) -> [ServerSentEvent] {
         var parser = EventStreamParser()
-        return raw.split(separator: "\n", omittingEmptySubsequences: false).compactMap { parser.feed(String($0)) }
+        // "\r\n" is one Character in Swift, so split on any newline, as `bytes.lines` does.
+        return raw.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).compactMap { parser.feed(String($0)) }
     }
 
     func testParsesEventsAndSkipsPings() {
