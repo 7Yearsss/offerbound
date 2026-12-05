@@ -1,6 +1,7 @@
 """POST /api/v1/mock/follow-up: the interviewer's next line after an answer, or null to move on.
 
-200 {"followUp": str | null, "targets": rubric id | null}. 404 `unknown_question`; 503 `ai_disabled` or
+200 {"reaction": str, "followUp": str | null, "targets": rubric id | null}: the interviewer reacts to the answer,
+then asks the follow-up or moves on. 404 `unknown_question`; 503 `ai_disabled` or
 `ai_unavailable` (the app then uses its offline rule); 429 `turns_exhausted` past the daily cap of interview turns.
 """
 
@@ -50,4 +51,4 @@ async def follow_up(
     except AiError as error:
         log.warning("Follow-up for %s/%s failed: %s", body.point_id, body.question_id, error)
         return JSONResponse({"code": "ai_unavailable"}, status_code=503)
-    return {"followUp": result.follow_up, "targets": result.targets}
+    return {"reaction": result.reaction, "followUp": result.follow_up, "targets": result.targets}

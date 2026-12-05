@@ -1,7 +1,11 @@
 import json
 
+import pytest
+
+from app.ai import AiError
 from app.catalog.questions import GradingSpec, RubricItem
 from app.mock.interviewer import FollowUp, Interviewer, problems
+from app.mock.lines import FALLBACK, interview_lines
 from tests.fakes import ScriptedModel
 
 SPEC = GradingSpec(
@@ -16,27 +20,64 @@ SPEC = GradingSpec(
 )
 
 
+def reply(reaction: str = "Redis in front, okay.", follow_up: str | None = None, targets: str | None = None):
+    return json.dumps({"reaction": reaction, "followUp": follow_up, "targets": targets})
+
+
 async def test_asks_with_the_rubric_and_suggestions_in_the_prompt():
-    reply = json.dumps({"followUp": "  Okay. How do you invalidate on write?  ", "targets": "r1"})
-    model = ScriptedModel(by_prompt={"mock/follow-up": [reply]})
+    model = ScriptedModel(
+        by_prompt={"mock/follow-up": [reply(follow_up="  How do you invalidate on write?  ", targets="r1")]}
+    )
     result = await Interviewer(model).follow_up(SPEC, "I'd put Redis in front.")
-    assert result.follow_up == "Okay. How do you invalidate on write?" and result.targets == "r1"
+    assert result.reaction == "Redis in front, okay."
+    assert result.follow_up == "How do you invalidate on write?" and result.targets == "r1"
     prompt = model.requests[0].messages[0].content
     assert "- r1 (core): Invalidation" in prompt and "- What if the cache goes down?" in prompt
     assert model.requests[0].temperature == 0.3
 
 
 async def test_moving_on_is_null():
-    model = ScriptedModel(by_prompt={"mock/follow-up": [json.dumps({"followUp": None, "targets": None})]})
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply()]})
     assert (await Interviewer(model).follow_up(SPEC, "A full answer.")).follow_up is None
 
 
-def test_long_or_empty_follow_ups_and_unknown_targets_are_problems():
-    long = FollowUp.model_validate({"followUp": "why " * 41, "targets": "r9"})
+async def test_the_streamed_reaction_arrives_before_the_follow_up_is_written():
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply('Redis in front, "okay".', "Why Redis?", "r1")]})
+    heard: list[str] = []
+    result = await Interviewer(model).follow_up_streaming(SPEC, "Redis.", heard.append)
+    assert heard == ['Redis in front, "okay".'] and result.follow_up == "Why Redis?"
+
+
+async def test_an_unusable_stream_is_an_error():
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply("", "Why?", "r7")]})
+    with pytest.raises(AiError):
+        await Interviewer(model).follow_up_streaming(SPEC, "Redis.", lambda _: None)
+
+
+def test_long_or_empty_lines_and_unknown_targets_are_problems():
+    long = FollowUp.model_validate({"reaction": "so " * 21, "followUp": "why " * 41, "targets": "r9"})
     assert problems(long, ["r1", "r2"]) == [
+        "reaction has more than 20 words",
         "followUp has more than 40 words",
         "\"r9\" is not one of the rubric ids ['r1', 'r2']",
     ]
-    assert problems(FollowUp.model_validate({"followUp": " ", "targets": None}), ["r1"]) == [
-        "followUp is empty; use null to move on"
+    assert problems(FollowUp.model_validate({"reaction": " ", "followUp": " ", "targets": None}), ["r1"]) == [
+        "reaction is empty",
+        "followUp is empty; use null to move on",
     ]
+
+
+async def test_interview_lines_are_written_for_the_questions():
+    specs = [SPEC, SPEC, SPEC]
+    lines = {
+        "opening": "Hi, today is caching.",
+        "transitions": ["Next, more caching.", "Last one."],
+        "closing": "Done.",
+    }
+    model = ScriptedModel(by_prompt={"mock/lines": [json.dumps(lines)]})
+    result = await interview_lines(model, specs)
+    assert result.opening == "Hi, today is caching." and result.transition(2) == "Last one." and result.generated
+    request = model.requests[0]
+    assert "exactly 2 lines" in request.messages[0].content
+    assert request.json_schema and request.json_schema["properties"]["transitions"]["minItems"] == 2
+    assert not FALLBACK.generated and FALLBACK.transition(1)

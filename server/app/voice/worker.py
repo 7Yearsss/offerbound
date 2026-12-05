@@ -8,9 +8,11 @@ Speech-to-text and the voice are ElevenLabs; the questions, follow-ups and rubri
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Any
 
 from livekit.agents import (
@@ -22,6 +24,8 @@ from livekit.agents import (
     JobProcess,
     ModelSettings,
     TurnHandlingOptions,
+    UserInputTranscribedEvent,
+    UserStateChangedEvent,
     cli,
     inference,
     llm,
@@ -34,12 +38,16 @@ from app.ai import AiError, ChatModel, Gateway
 from app.catalog import questions
 from app.catalog.questions import GradingSpec
 from app.mock.interviewer import Interviewer
+from app.mock.lines import FALLBACK, Lines, interview_lines
 from app.settings import Settings
 from app.voice.routes import AGENT_NAME, TOPIC
-from app.voice.script import InterviewScript, Say, Step, Tell
+from app.voice.script import Decision, InterviewScript, Say, Step, Tell
 
 log = logging.getLogger(__name__)
 FOLLOW_UP_TIMEOUT = 4.0
+LINES_TIMEOUT = 6.0
+# An answer this long is worth deciding on before the turn is over; shorter ones are still being started.
+SPECULATE_FROM_WORDS = 8
 # Without dispatch metadata (`console`, `lk agent debugger`) the interview runs these bank questions, unmetered.
 DEBUG_SLOTS = [
     {"pointId": "beh-tell-me-about-yourself", "questionId": "q1"},
@@ -54,23 +62,57 @@ def prewarm(proc: JobProcess) -> None:
 server = AgentServer(setup_fnc=prewarm)
 
 
-def follow_ups(chat: ChatModel, config: Settings, device_id: uuid.UUID | None):
-    interviewer = Interviewer(chat)
+def _key(index: int, answer: str) -> tuple[int, str]:
+    return index, " ".join(re.sub(r"[^\w]+", " ", answer.lower()).split())
 
-    async def ask(spec: GradingSpec, answer: str) -> str | None:
-        if device_id is not None and not await store.consume_turn(device_id, config.mock_turns_per_day):
-            return None
-        started = time.monotonic()
-        try:
-            result = await asyncio.wait_for(interviewer.follow_up(spec, answer), FOLLOW_UP_TIMEOUT)
-        except (AiError, TimeoutError) as error:
-            log.warning("Voice follow-up for %s/%s failed: %s", spec.point_id, spec.question_id, error)
-            return None
-        finally:
-            log.info("follow-up decision took %.0f ms", (time.monotonic() - started) * 1000)
-        return result.follow_up
 
-    return ask
+@dataclass
+class Pending:
+    key: tuple[int, str]
+    reaction: asyncio.Future[str | None]
+    decision: asyncio.Task[Decision | None]
+
+
+class Decider:
+    """Gets the model's decision on an answer. It can start early, from the transcript so far, so the model runs
+    during the pause in which the turn detector decides the candidate is done; if the final answer matches, that
+    run is used. Nothing here changes the interview, so an early run that goes unused is only a wasted call."""
+
+    def __init__(self, interviewer: Interviewer) -> None:
+        self._interviewer = interviewer
+        self._pending: Pending | None = None
+
+    def decide(self, index: int, spec: GradingSpec, answer: str) -> Pending:
+        key = _key(index, answer)
+        if self._pending is not None and self._pending.key == key:
+            log.debug("Decision for %r already running", key[1][:40])
+            return self._pending
+        if self._pending is not None:
+            self._pending.decision.cancel()
+        loop = asyncio.get_running_loop()
+        reaction: asyncio.Future[str | None] = loop.create_future()
+
+        def heard(text: str) -> None:
+            if not reaction.done():
+                reaction.set_result(text)
+
+        async def run() -> Decision | None:
+            started = time.monotonic()
+            try:
+                result = await asyncio.wait_for(
+                    self._interviewer.follow_up_streaming(spec, answer, heard), FOLLOW_UP_TIMEOUT
+                )
+                return Decision(result.reaction, result.follow_up)
+            except (AiError, TimeoutError) as error:
+                log.warning("Follow-up for %s/%s failed: %s", spec.point_id, spec.question_id, error)
+                return None
+            finally:
+                if not reaction.done():
+                    reaction.set_result(None)
+                log.info("follow-up decision took %.0f ms", (time.monotonic() - started) * 1000)
+
+        self._pending = Pending(key, reaction, asyncio.create_task(run()))
+        return self._pending
 
 
 class ScriptedModel(llm.LLM):
@@ -82,14 +124,42 @@ class ScriptedModel(llm.LLM):
 
 
 class InterviewerAgent(Agent):
-    def __init__(self, script: InterviewScript, ctx: JobContext) -> None:
+    def __init__(
+        self, script: InterviewScript, decider: Decider, ctx: JobContext, config: Settings, device_id: uuid.UUID | None
+    ) -> None:
         super().__init__(instructions="You are a calm, experienced interviewer.", allow_interruptions=False)
         self.script = script
+        self.decider = decider
         self.ctx = ctx
+        self.config = config
+        self.device_id = device_id
+        self.heard: list[str] = []
+        self.interim = ""
 
     async def on_enter(self) -> None:
+        self.session.on("user_input_transcribed", self._transcribed)
+        self.session.on("user_state_changed", self._stopped_speaking)
         for text in await self.perform(self.script.opening()):
             self.session.say(text, allow_interruptions=False)
+
+    def _transcribed(self, event: UserInputTranscribedEvent) -> None:
+        if not event.is_final:
+            self.interim = event.transcript
+            return
+        self.heard.append(event.transcript)
+        self.interim = ""
+        self._speculate()
+
+    def _stopped_speaking(self, event: UserStateChangedEvent) -> None:
+        # The candidate went quiet: the turn detector is now deciding whether they're done, which is the time to
+        # get the model going on what was said.
+        if event.old_state == "speaking" and event.new_state == "listening":
+            self._speculate()
+
+    def _speculate(self) -> None:
+        so_far = " ".join([*self.heard, self.interim]).strip()
+        if self.script.needs_decision(so_far) and len(so_far.split()) >= SPECULATE_FROM_WORDS:
+            self.decider.decide(self.script.index, self.script.spec, so_far)
 
     async def llm_node(
         self, chat_ctx: llm.ChatContext, tools: list[llm.Tool], model_settings: ModelSettings
@@ -102,12 +172,25 @@ class InterviewerAgent(Agent):
             ),
             "",
         )
-        # The acknowledgement goes to speech now; the model's decision (about a second) is heard after it.
-        if ack := self.script.acknowledgement(answer):
-            yield ack + " "
-            yield FlushSentinel()
-        for text in await self.perform(await self.script.answered(answer, acknowledged=ack is not None)):
+        self.heard.clear()
+        self.interim = ""
+        decision: Decision | None = None
+        if self.script.needs_decision(answer) and await self._may_ask():
+            turn_ended = time.monotonic()
+            pending = self.decider.decide(self.script.index, self.script.spec, answer)
+            # The reaction is spoken the moment the model has written it; the follow-up, if any, comes after it.
+            if reaction := await asyncio.shield(pending.reaction):
+                yield reaction + " "
+                yield FlushSentinel()
+            decision = await asyncio.shield(pending.decision)
+            log.info("decision ready %.0f ms after the turn ended", (time.monotonic() - turn_ended) * 1000)
+            if decision is None:
+                log.warning("Fallback: no reaction or follow-up for question %d", self.script.index)
+        for text in await self.perform(self.script.answered(answer, decision)):
             yield text + " "
+
+    async def _may_ask(self) -> bool:
+        return self.device_id is None or await store.consume_turn(self.device_id, self.config.mock_turns_per_day)
 
     async def perform(self, steps: list[Step]) -> list[str]:
         """Sends the app its events and returns the lines to speak."""
@@ -126,6 +209,14 @@ class InterviewerAgent(Agent):
         return lines
 
 
+async def _lines(chat: ChatModel, specs: list[GradingSpec]) -> Lines:
+    try:
+        return await asyncio.wait_for(interview_lines(chat, specs), LINES_TIMEOUT)
+    except (AiError, TimeoutError) as error:
+        log.warning("Fallback: fixed interview lines (%s)", error)
+        return FALLBACK
+
+
 @server.rtc_session(agent_name=AGENT_NAME)
 async def interview(ctx: JobContext) -> None:
     config = Settings()
@@ -138,22 +229,27 @@ async def interview(ctx: JobContext) -> None:
         for slot in metadata.get("slots", DEBUG_SLOTS)
         if (spec := await questions.grading_spec(slot["pointId"], slot["questionId"], device_id)) is not None
     ]
-    script = InterviewScript(specs, follow_ups(Gateway(config), config, device_id))
-
+    gateway = Gateway(config)
+    # The interviewer's own lines are written while the room connects.
+    lines = asyncio.create_task(_lines(gateway, specs))
     await ctx.connect()
+    script = InterviewScript(specs, await lines)
+
     session = AgentSession(
         stt=elevenlabs.STT(),
         llm=ScriptedModel(),
         tts=elevenlabs.TTS(voice_id=config.voice_id, model="eleven_flash_v2_5"),
         vad=ctx.proc.userdata["vad"],
         # Dynamic endpointing learns this candidate's pauses within 0.5-3 s; the turn detector keeps a thinking pause
-        # mid-answer from ending the turn. No preemptive generation: llm_node advances the script.
+        # mid-answer from ending the turn. LiveKit's preemptive generation stays off: llm_node advances the script,
+        # and the Decider starts the model early instead.
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(),
             endpointing={"mode": "dynamic", "min_delay": 0.5, "max_delay": 3.0},
         ),
     )
-    await session.start(agent=InterviewerAgent(script, ctx), room=ctx.room)
+    agent = InterviewerAgent(script, Decider(Interviewer(gateway)), ctx, config, device_id)
+    await session.start(agent=agent, room=ctx.room)
 
 
 if __name__ == "__main__":

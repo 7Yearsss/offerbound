@@ -6,9 +6,10 @@ import pytest
 
 from app.catalog.questions import GradingSpec, RubricItem
 from app.main import create_app
+from app.mock.lines import FALLBACK, Lines
 from app.settings import Settings
 from app.voice.routes import room_token
-from app.voice.script import CLOSING, OPENING, InterviewScript, Say, Tell
+from app.voice.script import Decision, InterviewScript, Say, Tell
 from tests.conftest import client_for
 from tests.fakes import ScriptedModel
 
@@ -17,53 +18,41 @@ def spec(n: int) -> GradingSpec:
     return GradingSpec("p", "P", f"q{n}", f"Question {n}?", "", False, (RubricItem("r1", "x", core=True),))
 
 
-async def test_the_script_asks_one_follow_up_then_moves_on():
-    asked: list[str] = []
-
-    async def follow_up(s: GradingSpec, answer: str) -> str | None:
-        asked.append(answer)
-        return "Why that?" if s.question_id == "q1" else None
-
-    script = InterviewScript([spec(1), spec(2)], follow_up)
+def test_the_script_follows_the_decision_then_moves_on():
+    lines = Lines("Hello.", ("On to question two.",), "Bye.")
+    script = InterviewScript([spec(1), spec(2)], lines)
     opening = script.opening()
-    assert opening[0] == Say(OPENING) and opening[-1] == Say("Question 1?")
+    assert opening[0] == Say("Hello.") and opening[-1] == Say("Question 1?")
     assert Tell({"type": "question", "index": 0, "pointId": "p", "questionId": "q1"}) in opening
 
-    first = await script.answered(" Because. ")
+    assert script.needs_decision(" Because. ")
+    first = script.answered(" Because. ", Decision("Because, okay.", "Why that?"))
     assert first == [
         Tell({"type": "answer", "index": 0, "text": "Because.", "followUp": False}),
         Tell({"type": "followUp", "index": 0, "text": "Why that?"}),
         Say("Why that?"),
     ]
-    second = await script.answered("Speed.")
+    assert not script.needs_decision("Speed.")
+    second = script.answered("Speed.", None)
     assert second[0] == Tell({"type": "answer", "index": 0, "text": "Speed.", "followUp": True})
-    assert second[-1] == Say("Question 2?") and asked == ["Because."]
+    assert [s for s in second if isinstance(s, Say)] == [Say("On to question two."), Say("Question 2?")]
 
-    last = await script.answered("Done.")
-    assert last[-2:] == [Say(CLOSING), Tell({"type": "done"})] and script.finished
-    assert await script.answered("more") == []
+    last = script.answered("Done.", Decision("Done, okay.", None))
+    assert last[-2:] == [Say("Bye."), Tell({"type": "done"})] and script.finished
+    assert script.answered("more", None) == []
 
 
-async def test_an_acknowledged_turn_skips_the_bridge():
-    async def never_follow_up(s: GradingSpec, answer: str) -> str | None:
-        return None
+def test_without_generated_lines_the_fallbacks_are_said():
+    script = InterviewScript([spec(1), spec(2)])
+    assert script.opening()[0] == Say(FALLBACK.opening)
+    assert script.answered("x", None)[1] == Say(FALLBACK.transition(1))
 
-    script = InterviewScript([spec(1), spec(2)], never_follow_up)
+
+def test_an_empty_answer_goes_without_the_model():
+    script = InterviewScript([spec(1)])
     script.opening()
-    ack = script.acknowledgement("Because.")
-    assert ack is not None
-    steps = await script.answered("Because.", acknowledged=True)
-    assert [s for s in steps if isinstance(s, Say)] == [Say("Question 2?")]
-    assert script.acknowledgement("  ") is None
-
-
-async def test_an_empty_answer_skips_the_follow_up():
-    async def never(s: GradingSpec, answer: str) -> str | None:
-        raise AssertionError("not asked")
-
-    script = InterviewScript([spec(1)], never)
-    script.opening()
-    assert (await script.answered("  "))[-1] == Tell({"type": "done"})
+    assert not script.needs_decision("  ")
+    assert script.answered("  ", None)[-1] == Tell({"type": "done"})
 
 
 def test_the_token_grants_one_room_and_dispatches_the_interviewer():

@@ -1,18 +1,26 @@
-"""Decides the follow-up after an answer in a mock interview: probe a missing or vague core point, or a claim worth a
-"why", or move on. Fast tier: the candidate is waiting in a live call."""
+"""The interviewer's turn after an answer in a mock interview: a short reaction to what the candidate said, then a
+follow-up that probes a missing or vague core point or a claim worth a "why", or none to move on. Fast tier: the
+candidate is waiting in a live call. In voice the reaction is spoken as soon as the model has written it."""
 
-from collections.abc import Sequence
+import json
+import re
+from collections.abc import Callable, Sequence
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from app.ai import ChatModel, ChatRequest, Message, PromptRegistry, Tier, structured_call
+from app.ai import AiError, AiErrorKind, ChatModel, ChatRequest, Message, PromptRegistry, Tier, structured_call
+from app.ai.structured import strip_fences
 from app.catalog.questions import GradingSpec
 
 PROMPT = "mock/follow-up"
 MAX_WORDS = 40
+MAX_REACTION_WORDS = 20
+# The reaction comes first in the schema, so a stream can hand it over before the rest is written.
+_REACTION = re.compile(r'"reaction"\s*:\s*"((?:[^"\\]|\\.)*)"')
 
 
 class FollowUp(BaseModel):
+    reaction: str = ""
     follow_up: str | None = Field(alias="followUp")
     targets: str | None = None
 
@@ -21,8 +29,9 @@ def schema(spec: GradingSpec) -> dict:
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["followUp", "targets"],
+        "required": ["reaction", "followUp", "targets"],
         "properties": {
+            "reaction": {"type": "string"},
             "followUp": {"type": ["string", "null"]},
             "targets": {"type": ["string", "null"], "enum": [*(r.id for r in spec.rubric), None]},
         },
@@ -31,6 +40,10 @@ def schema(spec: GradingSpec) -> dict:
 
 def problems(result: FollowUp, ids: Sequence[str]) -> list[str]:
     found = []
+    if not result.reaction.strip():
+        found.append("reaction is empty")
+    elif len(result.reaction.split()) > MAX_REACTION_WORDS:
+        found.append(f"reaction has more than {MAX_REACTION_WORDS} words")
     if result.follow_up is not None:
         if not result.follow_up.strip():
             found.append("followUp is empty; use null to move on")
@@ -50,7 +63,7 @@ class Interviewer:
         self._chat = chat
         self._prompts = prompts or PromptRegistry()
 
-    async def follow_up(self, spec: GradingSpec, answer: str) -> FollowUp:
+    def _request(self, spec: GradingSpec, answer: str) -> ChatRequest:
         prompt = self._prompts.get(PROMPT)
         text = prompt.render(
             question=spec.prompt,
@@ -58,9 +71,35 @@ class Interviewer:
             suggestions="\n".join(f"- {f}" for f in spec.follow_ups) or "(none)",
             answer=answer.strip() or "(silence)",
         )
-        request = ChatRequest(Tier.FAST, PROMPT, prompt.version, (Message.user(text),), 0.3, 200, schema(spec))
+        return ChatRequest(Tier.FAST, PROMPT, prompt.version, (Message.user(text),), 0.3, 250, schema(spec))
+
+    async def follow_up(self, spec: GradingSpec, answer: str) -> FollowUp:
         ids = [r.id for r in spec.rubric]
-        result = await structured_call(self._chat, request, FollowUp, lambda r: problems(r, ids))
-        if result.follow_up is not None:
-            result.follow_up = result.follow_up.strip()
-        return result
+        result = await structured_call(self._chat, self._request(spec, answer), FollowUp, lambda r: problems(r, ids))
+        return _tidy(result)
+
+    async def follow_up_streaming(self, spec: GradingSpec, answer: str, on_reaction: Callable[[str], None]) -> FollowUp:
+        """Like `follow_up`, but calls `on_reaction` the moment the reaction is written, and gets no second try:
+        the reaction may already be on its way to the candidate."""
+        text, sent = "", False
+        async for chunk in self._chat.stream(self._request(spec, answer)):
+            text += chunk
+            if not sent and (match := _REACTION.search(text)):
+                sent = True
+                reaction = json.loads(f'"{match.group(1)}"').strip()
+                if reaction and len(reaction.split()) <= MAX_REACTION_WORDS:
+                    on_reaction(reaction)
+        try:
+            result = FollowUp.model_validate_json(strip_fences(text))
+        except ValidationError as error:
+            raise AiError(AiErrorKind.INVALID_OUTPUT, f"follow-up stream: {error.error_count()} problems") from error
+        if found := problems(result, [r.id for r in spec.rubric]):
+            raise AiError(AiErrorKind.INVALID_OUTPUT, "; ".join(found))
+        return _tidy(result)
+
+
+def _tidy(result: FollowUp) -> FollowUp:
+    result.reaction = result.reaction.strip()
+    if result.follow_up is not None:
+        result.follow_up = result.follow_up.strip()
+    return result

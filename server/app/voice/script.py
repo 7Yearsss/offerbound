@@ -1,19 +1,11 @@
-"""The interview, turn by turn: what the interviewer says and what the app is told. No LiveKit here."""
+"""The interview, turn by turn: what the interviewer says and what the app is told. No LiveKit and no model calls
+here: the worker gets the follow-up decision (and speaks its reaction) before handing the turn to `answered`."""
 
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.catalog.questions import GradingSpec
-
-# Asks the AI interviewer for a follow-up; None to move on (also on any failure).
-FollowUp = Callable[[GradingSpec, str], Awaitable[str | None]]
-
-OPENING = "Hi, thanks for making the time. Let's get started."
-BRIDGES = ("Okay. Next one.", "Got it. Moving on.", "Thanks. Here's the next question.", "Alright.")
-# Said the moment a turn ends while the model decides on a follow-up, so the candidate isn't left in silence.
-ACKNOWLEDGEMENTS = ("Mm-hm, got it.", "Okay, thanks.", "Right, I see.", "Okay.")
-CLOSING = "That's everything I wanted to ask. Thanks — your report is ready."
+from app.mock.lines import FALLBACK, Lines
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,46 +23,52 @@ class Tell:
 Step = Say | Tell
 
 
+@dataclass(frozen=True, slots=True)
+class Decision:
+    """The model's call on the last answer. The reaction has already been spoken by the time the script sees it."""
+
+    reaction: str | None
+    follow_up: str | None
+
+
 @dataclass
 class InterviewScript:
     specs: list[GradingSpec]
-    follow_up: FollowUp
+    lines: Lines = FALLBACK
     index: int = 0
     asked_follow_up: bool = False
     finished: bool = False
-    _answers: list[str] = field(default_factory=list)
+
+    @property
+    def spec(self) -> GradingSpec:
+        return self.specs[self.index]
 
     def opening(self) -> list[Step]:
         if not self.specs:
             self.finished = True
-            return [Say(CLOSING), Tell({"type": "done"})]
-        return [Say(OPENING), *self._ask(0)]
+            return [Say(self.lines.closing), Tell({"type": "done"})]
+        return [Say(self.lines.opening), *self._ask(0)]
 
-    def acknowledgement(self, text: str) -> str | None:
-        """A short line to say at once when `answered` will wait on the model; None when it won't."""
-        if self.finished or self.asked_follow_up or not text.strip():
-            return None
-        return ACKNOWLEDGEMENTS[self.index % len(ACKNOWLEDGEMENTS)]
+    def needs_decision(self, text: str) -> bool:
+        """Whether this answer goes to the model: the first answer to each question, when there is one."""
+        return not self.finished and not self.asked_follow_up and bool(text.strip())
 
-    async def answered(self, text: str, acknowledged: bool = False) -> list[Step]:
-        """The candidate finished a turn. Returns what happens next; after an acknowledgement, without a bridge."""
+    def answered(self, text: str, decision: Decision | None) -> list[Step]:
+        """The candidate finished a turn. Returns what happens next."""
         if self.finished:
             return []
         text = text.strip()
-        spec = self.specs[self.index]
         steps: list[Step] = [
             Tell({"type": "answer", "index": self.index, "text": text, "followUp": self.asked_follow_up})
         ]
-        if not self.asked_follow_up and text:
-            line = await self.follow_up(spec, text)
-            if line:
-                self.asked_follow_up = True
-                return [*steps, Tell({"type": "followUp", "index": self.index, "text": line}), Say(line)]
+        if decision is not None and decision.follow_up and not self.asked_follow_up:
+            self.asked_follow_up = True
+            follow_up = decision.follow_up
+            return [*steps, Tell({"type": "followUp", "index": self.index, "text": follow_up}), Say(follow_up)]
         if self.index + 1 >= len(self.specs):
             self.finished = True
-            return [*steps, Say(CLOSING), Tell({"type": "done"})]
-        bridge = [] if acknowledged else [Say(BRIDGES[self.index % len(BRIDGES)])]
-        return [*steps, *bridge, *self._ask(self.index + 1)]
+            return [*steps, Say(self.lines.closing), Tell({"type": "done"})]
+        return [*steps, Say(self.lines.transition(self.index + 1)), *self._ask(self.index + 1)]
 
     def _ask(self, index: int) -> list[Step]:
         self.index = index

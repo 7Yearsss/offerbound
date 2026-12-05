@@ -126,9 +126,11 @@ async def test_mock_follow_up(config: Settings):
     async for client in client_for(create_app(capped, model)):
         point_id, _, question = await first_question(client)
         body = {"pointId": point_id, "questionId": question["id"], "answer": "I'd add a cache."}
-        model.by_prompt["mock/follow-up"] = [json.dumps({"followUp": "Why there?", "targets": None})]
+        model.by_prompt["mock/follow-up"] = [
+            json.dumps({"reaction": "A queue, okay.", "followUp": "Why there?", "targets": None})
+        ]
         ok = await client.post("/api/v1/mock/follow-up", json=body)
-        assert ok.json() == {"followUp": "Why there?", "targets": None}
+        assert ok.json() == {"reaction": "A queue, okay.", "followUp": "Why there?", "targets": None}
 
         model.by_prompt["mock/follow-up"] = [AiError(AiErrorKind.UNAVAILABLE, "down")]
         down = await client.post("/api/v1/mock/follow-up", json=body)

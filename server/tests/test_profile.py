@@ -148,12 +148,18 @@ async def test_personal_questions_are_graded_for_their_device_only(config: Setti
         assert (await client.get("/api/v1/profile")).json()["questions"] == state["questions"]
 
         model.by_prompt["mock/follow-up"] = [
-            json.dumps({"followUp": "Why not CDC?", "targets": f"{question['id']}.r2"})
+            json.dumps(
+                {"reaction": "Dual writes, okay.", "followUp": "Why not CDC?", "targets": f"{question['id']}.r2"}
+            )
         ]
         turn = await client.post(
             "/api/v1/mock/follow-up", json={"pointId": "personal", "questionId": question["id"], "answer": "Audit."}
         )
-        assert turn.json() == {"followUp": "Why not CDC?", "targets": f"{question['id']}.r2"}
+        assert turn.json() == {
+            "reaction": "Dual writes, okay.",
+            "followUp": "Why not CDC?",
+            "targets": f"{question['id']}.r2",
+        }
 
     async for other in client_for(app):
         missing = await other.post(
