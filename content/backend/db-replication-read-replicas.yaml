@@ -68,6 +68,21 @@ questions:
       trip, and if the synchronous replica is down, writes can stall. A common middle ground
       is one synchronous replica nearby for durability and the rest asynchronous for reads.
 
+  - id: q3
+    prompt: "Your primary database fails at 3 a.m. and a replica is promoted. What can go wrong, and how do you limit the damage?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r4, r6]
+    reference_answer: >
+      With asynchronous replication the replica is a little behind the primary's log, so when we
+      promote it, any writes it hadn't applied yet are lost. If the old primary comes back and still
+      accepts writes we get split brain, two primaries diverging, so failover has to fence the old one
+      first, for example with a consensus-based tool like Patroni.
+      Clients have to reconnect to the new primary, so they should use a stable endpoint, not a host name.
+      To avoid losing critical writes I'd use synchronous replication to at least one replica:
+      a commit waits for that replica to confirm, which costs a round trip on every write,
+      but nothing acknowledged is lost on failover.
+
 sources:
   - "PostgreSQL documentation: High Availability, Load Balancing, and Replication — https://www.postgresql.org/docs/current/high-availability.html"
   - "MySQL 8.0 Reference Manual: Replication — https://dev.mysql.com/doc/refman/8.0/en/replication.html"

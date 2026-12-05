@@ -65,6 +65,20 @@ questions:
       read a random one, and update all of them on writes. Read replicas for that shard also
       spread the reads. And I'd look at why one key is that hot, maybe the data can be split.
 
+  - id: q3
+    prompt: "Lots of requests ask for product IDs that don't exist, and every one goes straight through to the database. What's happening, and what would you do?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r6]
+    reference_answer: >
+      That's cache penetration: the cache only stores things that exist, so every lookup for a
+      missing ID is a miss that hits the database. First, cache negative results: store a not found
+      marker for that ID with a short TTL, so repeats are answered from the cache.
+      If the IDs are random, say someone scanning, negative entries fill memory, so I'd put a Bloom
+      filter of all valid IDs in front: if it says the ID can't exist, return 404 without touching
+      the database. For bursts on the same missing key I'd coalesce concurrent lookups with single
+      flight, so only one query runs. And I'd rate limit the client doing the scanning.
+
 sources:
   - "Vattani, Chierichetti, Lowenstein: Optimal Probabilistic Cache Stampede Prevention (VLDB 2015) — https://www.vldb.org/pvldb/vol8/p886-vattani.pdf"
   - "Redis documentation: SET with NX and PX — https://redis.io/docs/latest/commands/set/"

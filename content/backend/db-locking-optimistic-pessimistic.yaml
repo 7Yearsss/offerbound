@@ -70,6 +70,20 @@ questions:
       decrement and reconcile. If an order touches several SKUs, I'd lock them in a fixed
       order, say sorted by SKU, to avoid deadlocks.
 
+  - id: q3
+    prompt: "Two people edit the same wiki page at once, and the second save silently overwrites the first. How would you stop that?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      I'd use optimistic locking. Each page row has a version column. The editor loads version 7,
+      and on save we run an UPDATE where id matches and version = 7, bumping it to 8.
+      If zero rows are updated, someone beat me to it, so instead of overwriting we tell the user
+      there's a conflict and show both versions to merge.
+      Pessimistic locking with SELECT FOR UPDATE doesn't fit here: an edit can take minutes, and
+      holding a row lock that long would block everyone else. Conflicts are rare and edits are long,
+      so checking at write time is the right trade.
+
 sources:
   - "PostgreSQL documentation: Explicit Locking — https://www.postgresql.org/docs/current/explicit-locking.html"
   - "Jakarta Persistence specification: Optimistic and pessimistic locking (@Version, LockModeType)"

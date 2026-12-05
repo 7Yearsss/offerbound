@@ -3791,6 +3791,19 @@
       "r6"
      ],
      "referenceAnswer": "Here the cache is really the working store. I'd keep the leaderboard in a Redis sorted set, updating scores with ZINCRBY and reading the top N with ZREVRANGE, which is exactly what sorted sets are for. That's effectively write-behind: Redis takes the writes, and a background job persists scores to the database every few seconds, or I write an event log so nothing is lost. The risk is losing recent updates if Redis dies before the flush, so I'd enable Redis persistence or replication and make sure the job can rebuild the set from the database. Write-through to Postgres on every update would be far too slow at this rate."
+    },
+    {
+     "id": "q3",
+     "prompt": "Product prices change a few times a day but are read millions of times. How would you cache them, and how do you make sure nobody pays a stale price?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "This is read heavy with rare writes, so cache-aside fits: check the cache, and on a miss load the price from the database and store it. When a price changes, the service that writes it should delete the key right after the database commit, so the next read loads the new value. I'd add a TTL of a few minutes as a safety net in case an invalidation is lost. On freshness: the product page can tolerate a few seconds of staleness, but checkout should read the price from the database, or check a price version, so nobody is charged a stale price."
     }
    ]
   },
@@ -3936,6 +3949,17 @@
       "r4"
      ],
      "referenceAnswer": "That's a hot key, and adding shards won't help because one key lives on one shard. The first fix is a small in-process cache in the application with a short TTL, a second or a few seconds, so most reads never reach Redis. If it must stay in Redis, I can replicate the key: store copies under key:1 to key:N, which hash to different shards, read a random one, and update all of them on writes. Read replicas for that shard also spread the reads. And I'd look at why one key is that hot, maybe the data can be split."
+    },
+    {
+     "id": "q3",
+     "prompt": "Lots of requests ask for product IDs that don't exist, and every one goes straight through to the database. What's happening, and what would you do?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r6"
+     ],
+     "referenceAnswer": "That's cache penetration: the cache only stores things that exist, so every lookup for a missing ID is a miss that hits the database. First, cache negative results: store a not found marker for that ID with a short TTL, so repeats are answered from the cache. If the IDs are random, say someone scanning, negative entries fill memory, so I'd put a Bloom filter of all valid IDs in front: if it says the ID can't exist, return 404 without touching the database. For bursts on the same missing key I'd coalesce concurrent lookups with single flight, so only one query runs. And I'd rate limit the client doing the scanning."
     }
    ]
   },
@@ -4639,6 +4663,19 @@
       "r6"
      ],
      "referenceAnswer": "Overselling means two requests read the same stock, both think there's one left, and both write. The simplest fix is to make it one atomic statement: UPDATE inventory SET stock = stock - 1 WHERE sku = ? AND stock > 0, and check that one row was updated. That needs no explicit locks. If the logic is more complex and I have to read first, I'd lock the row with SELECT FOR UPDATE and keep the transaction tiny, or use a version column and retry a few times. For a really hot SKU, like a flash sale, optimistic retries would mostly fail, so I'd lock, or move the counter somewhere like Redis with an atomic decrement and reconcile. If an order touches several SKUs, I'd lock them in a fixed order, say sorted by SKU, to avoid deadlocks."
+    },
+    {
+     "id": "q3",
+     "prompt": "Two people edit the same wiki page at once, and the second save silently overwrites the first. How would you stop that?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I'd use optimistic locking. Each page row has a version column. The editor loads version 7, and on save we run an UPDATE where id matches and version = 7, bumping it to 8. If zero rows are updated, someone beat me to it, so instead of overwriting we tell the user there's a conflict and show both versions to merge. Pessimistic locking with SELECT FOR UPDATE doesn't fit here: an edit can take minutes, and holding a row lock that long would block everyone else. Conflicts are rare and edits are long, so checking at write time is the right trade."
     }
    ]
   },
@@ -4781,6 +4818,18 @@
       "r6"
      ],
      "referenceAnswer": "With asynchronous replication the primary commits and returns right away, and replicas catch up afterwards. Writes are fast, but replicas lag, and if the primary dies, any writes that hadn't shipped are lost when you promote a replica. With synchronous replication the primary waits until at least one replica confirms before acknowledging, so a confirmed write survives losing the primary, but every write pays a network round trip, and if the synchronous replica is down, writes can stall. A common middle ground is one synchronous replica nearby for durability and the rest asynchronous for reads."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your primary database fails at 3 a.m. and a replica is promoted. What can go wrong, and how do you limit the damage?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r4",
+      "r6"
+     ],
+     "referenceAnswer": "With asynchronous replication the replica is a little behind the primary's log, so when we promote it, any writes it hadn't applied yet are lost. If the old primary comes back and still accepts writes we get split brain, two primaries diverging, so failover has to fence the old one first, for example with a consensus-based tool like Patroni. Clients have to reconnect to the new primary, so they should use a stable endpoint, not a host name. To avoid losing critical writes I'd use synchronous replication to at least one replica: a commit waits for that replica to confirm, which costs a round trip on every write, but nothing acknowledged is lost on failover."
     }
    ]
   },

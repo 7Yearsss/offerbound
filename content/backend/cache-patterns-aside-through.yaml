@@ -67,6 +67,19 @@ questions:
       the set from the database. Write-through to Postgres on every update would be far too
       slow at this rate.
 
+  - id: q3
+    prompt: "Product prices change a few times a day but are read millions of times. How would you cache them, and how do you make sure nobody pays a stale price?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      This is read heavy with rare writes, so cache-aside fits: check the cache, and on a miss load
+      the price from the database and store it. When a price changes, the service that writes it
+      should delete the key right after the database commit, so the next read loads the new value.
+      I'd add a TTL of a few minutes as a safety net in case an invalidation is lost.
+      On freshness: the product page can tolerate a few seconds of staleness, but checkout should read
+      the price from the database, or check a price version, so nobody is charged a stale price.
+
 sources:
   - "AWS whitepaper: Database Caching Strategies Using Redis — https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/caching-patterns.html"
   - "Microsoft Azure Architecture Center: Cache-Aside pattern — https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside"
