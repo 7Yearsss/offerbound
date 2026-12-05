@@ -15,6 +15,10 @@ from app.catalog.questions import GradingSpec
 PROMPT = "mock/follow-up"
 MAX_WORDS = 40
 MAX_REACTION_WORDS = 20
+# The reaction shows it heard the answer; it never judges it. Checked in code because models slip.
+_PRAISE = re.compile(
+    r"\b(great|good|nice|impressive|excellent|solid|awesome|perfect|well done|love|smart|clever|strong)\b", re.I
+)
 # The reaction comes first in the schema, so a stream can hand it over before the rest is written.
 _REACTION = re.compile(r'"reaction"\s*:\s*"((?:[^"\\]|\\.)*)"')
 
@@ -42,6 +46,8 @@ def problems(result: FollowUp, ids: Sequence[str]) -> list[str]:
     found = []
     if not result.reaction.strip():
         found.append("reaction is empty")
+    elif _PRAISE.search(result.reaction):
+        found.append("reaction judges the answer; only show you heard it, without praise")
     elif len(result.reaction.split()) > MAX_REACTION_WORDS:
         found.append(f"reaction has more than {MAX_REACTION_WORDS} words")
     if result.follow_up is not None:
@@ -63,7 +69,7 @@ class Interviewer:
         self._chat = chat
         self._prompts = prompts or PromptRegistry()
 
-    def _request(self, spec: GradingSpec, answer: str) -> ChatRequest:
+    def _request(self, spec: GradingSpec, answer: str, tier: Tier = Tier.FAST) -> ChatRequest:
         prompt = self._prompts.get(PROMPT)
         text = prompt.render(
             question=spec.prompt,
@@ -71,7 +77,8 @@ class Interviewer:
             suggestions="\n".join(f"- {f}" for f in spec.follow_ups) or "(none)",
             answer=answer.strip() or "(silence)",
         )
-        return ChatRequest(Tier.FAST, PROMPT, prompt.version, (Message.user(text),), 0.3, 250, schema(spec))
+        # Reasoning models spend tokens thinking before the JSON: leave room for both.
+        return ChatRequest(tier, PROMPT, prompt.version, (Message.user(text),), 0.3, 800, schema(spec))
 
     async def follow_up(self, spec: GradingSpec, answer: str) -> FollowUp:
         ids = [r.id for r in spec.rubric]
@@ -82,18 +89,20 @@ class Interviewer:
         """Like `follow_up`, but calls `on_reaction` the moment the reaction is written, and gets no second try:
         the reaction may already be on its way to the candidate."""
         text, sent = "", False
-        async for chunk in self._chat.stream(self._request(spec, answer)):
+        async for chunk in self._chat.stream(self._request(spec, answer, Tier.REALTIME)):
             text += chunk
             if not sent and (match := _REACTION.search(text)):
                 sent = True
                 reaction = json.loads(f'"{match.group(1)}"').strip()
-                if reaction and len(reaction.split()) <= MAX_REACTION_WORDS:
+                if reaction and len(reaction.split()) <= MAX_REACTION_WORDS and not _PRAISE.search(reaction):
                     on_reaction(reaction)
         try:
             result = FollowUp.model_validate_json(strip_fences(text))
         except ValidationError as error:
             raise AiError(AiErrorKind.INVALID_OUTPUT, f"follow-up stream: {error.error_count()} problems") from error
-        if found := problems(result, [r.id for r in spec.rubric]):
+        if _PRAISE.search(result.reaction):
+            result.reaction = ""  # Not said; the follow-up still stands.
+        elif found := problems(result, [r.id for r in spec.rubric]):
             raise AiError(AiErrorKind.INVALID_OUTPUT, "; ".join(found))
         return _tidy(result)
 

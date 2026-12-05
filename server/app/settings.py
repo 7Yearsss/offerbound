@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # Per tier, the models to try in order (comma-separated); the first is the primary, the rest are fallbacks.
     ai_models_fast: Annotated[list[str], NoDecode] = Field(default_factory=list)
     ai_models_strong: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # The REALTIME tier (live voice turns): a low-latency OpenAI-compatible provider, e.g. Groq. Without a key the
+    # tier uses the FAST models above.
+    realtime_gateway_url: str = "https://api.groq.com/openai/v1"
+    realtime_gateway_key: str = ""
+    ai_models_realtime: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["openai/gpt-oss-120b"])
+    realtime_request_timeout: float = 2.5
+    # Reasoning models (gpt-oss) think before answering; "low" keeps a turn well under a second. Empty: not sent.
+    realtime_reasoning_effort: str = "low"
     ai_connect_timeout: float = 3.0
     ai_request_timeout: float = 30.0
 
@@ -51,7 +59,7 @@ class Settings(BaseSettings):
     # ElevenLabs voice for the interviewer; ELEVEN_API_KEY is read by the agent's plugins.
     voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
 
-    @field_validator("ai_models_fast", "ai_models_strong", mode="before")
+    @field_validator("ai_models_fast", "ai_models_strong", "ai_models_realtime", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
         if isinstance(value, str):

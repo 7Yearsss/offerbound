@@ -23,6 +23,9 @@ from app.settings import Settings
 class Tier(StrEnum):
     FAST = "fast"
     STRONG = "strong"
+    # A live voice turn: first-token latency is what counts. Served by its own provider when one is configured,
+    # falling back to the FAST models.
+    REALTIME = "realtime"
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +112,9 @@ class Gateway:
     def __init__(self, settings: Settings, recorder: UsageRecorder | None = None, transport: Any = None) -> None:
         """`transport` replaces the HTTP transport (tests pass a mock one)."""
         self._models = {Tier.FAST: list(settings.ai_models_fast), Tier.STRONG: list(settings.ai_models_strong)}
+        self._realtime_models = list(settings.ai_models_realtime)
+        self._realtime_timeout = settings.realtime_request_timeout
+        self._realtime_reasoning = settings.realtime_reasoning_effort
         self._recorder = recorder or DbUsageRecorder()
         self._timeout = settings.ai_request_timeout
         self._connect_timeout = settings.ai_connect_timeout
@@ -121,15 +127,34 @@ class Gateway:
                 timeout=openai.Timeout(settings.ai_request_timeout, connect=settings.ai_connect_timeout),
                 http_client=openai.DefaultAsyncHttpx2Client(transport=transport) if transport else None,
             )
+        self._realtime: AsyncOpenAI | None = None
+        if settings.realtime_gateway_url and settings.realtime_gateway_key:
+            self._realtime = AsyncOpenAI(
+                base_url=_base_url(settings.realtime_gateway_url),
+                api_key=settings.realtime_gateway_key,
+                max_retries=0,
+                timeout=openai.Timeout(settings.realtime_request_timeout, connect=settings.ai_connect_timeout),
+                http_client=openai.DefaultAsyncHttpx2Client(transport=transport) if transport else None,
+            )
 
     def available(self) -> bool:
         return self._client is not None and any(self._models.values())
 
-    def _models_for(self, request: ChatRequest) -> list[str]:
-        models = self._models.get(request.tier, [])
-        if self._client is None or not models:
+    def _routes(self, request: ChatRequest) -> list[tuple[AsyncOpenAI, str, openai.Timeout, dict[str, Any]]]:
+        """(client, model, timeout, extra request fields) to try in order."""
+        routes: list[tuple[AsyncOpenAI, str, openai.Timeout, dict[str, Any]]] = []
+        tier = request.tier
+        if tier is Tier.REALTIME:
+            if self._realtime is not None:
+                quick = openai.Timeout(self._realtime_timeout, connect=self._connect_timeout)
+                extra = {"reasoning_effort": self._realtime_reasoning} if self._realtime_reasoning else {}
+                routes += [(self._realtime, model, quick, extra) for model in self._realtime_models]
+            tier = Tier.FAST
+        if self._client is not None:
+            routes += [(self._client, model, self._timeout_for(request), {}) for model in self._models.get(tier, [])]
+        if not routes:
             raise AiError(AiErrorKind.DISABLED, f"AI is not configured for tier {request.tier}")
-        return models
+        return routes
 
     def _timeout_for(self, request: ChatRequest) -> openai.Timeout:
         """Long generations (a set of personal questions is a few thousand tokens) need longer than a grade does;
@@ -142,7 +167,6 @@ class Gateway:
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
-            "timeout": self._timeout_for(request),
         }
         if request.json_schema is not None:
             payload["response_format"] = {
@@ -182,13 +206,13 @@ class Gateway:
         return latency
 
     async def complete(self, request: ChatRequest) -> Completion:
-        models = self._models_for(request)
-        assert self._client is not None
         failures: list[str] = []
-        for model in models:
+        for client, model, timeout, extra in self._routes(request):
             started = time.monotonic()
             try:
-                response = await self._client.chat.completions.create(**self._payload(request, model))
+                response = await client.chat.completions.create(
+                    **self._payload(request, model), timeout=timeout, extra_body=extra or None
+                )
             except Exception as error:
                 await self._record(request, model, started, False, _describe(error))
                 failures.append(f"{model}: {_describe(error)}")
@@ -203,16 +227,18 @@ class Gateway:
         raise AiError(AiErrorKind.UNAVAILABLE, "; ".join(failures))
 
     async def stream(self, request: ChatRequest) -> AsyncIterator[str]:
-        models = self._models_for(request)
-        assert self._client is not None
         failures: list[str] = []
-        for model in models:
+        for client, model, timeout, extra in self._routes(request):
             started = time.monotonic()
             sent = False
             tokens_in = tokens_out = 0
             try:
-                chunks = await self._client.chat.completions.create(
-                    **self._payload(request, model), stream=True, stream_options={"include_usage": True}
+                chunks = await client.chat.completions.create(
+                    **self._payload(request, model),
+                    stream=True,
+                    stream_options={"include_usage": True},
+                    timeout=timeout,
+                    extra_body=extra or None,
                 )
                 async for chunk in chunks:
                     if chunk.usage:

@@ -81,3 +81,11 @@ async def test_interview_lines_are_written_for_the_questions():
     assert "exactly 2 lines" in request.messages[0].content
     assert request.json_schema and request.json_schema["properties"]["transitions"]["minItems"] == 2
     assert not FALLBACK.generated and FALLBACK.transition(1)
+
+
+async def test_a_reaction_that_praises_is_not_said_but_the_follow_up_stands():
+    model = ScriptedModel(by_prompt={"mock/follow-up": [reply("Redis, impressive work.", "Why Redis?", "r1")]})
+    heard: list[str] = []
+    result = await Interviewer(model).follow_up_streaming(SPEC, "Redis.", heard.append)
+    assert heard == [] and result.reaction == "" and result.follow_up == "Why Redis?"
+    assert model.requests[0].tier == "realtime"

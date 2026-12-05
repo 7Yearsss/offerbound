@@ -169,3 +169,19 @@ def test_long_generations_get_a_longer_timeout() -> None:
     long = ChatRequest(Tier.STRONG, "p", None, (Message.user("hi"),), max_tokens=4000)
     assert gateway._timeout_for(short).read == 30
     assert gateway._timeout_for(long).read == 80
+
+
+def test_realtime_turns_try_their_own_provider_then_the_fast_models() -> None:
+    settings = Settings(
+        ai_gateway_url="http://gateway",
+        ai_gateway_key="k",
+        ai_models_fast=["fast-a"],
+        realtime_gateway_key="rk",
+        ai_models_realtime=["quick"],
+    )
+    gateway = Gateway(settings)
+    request = ChatRequest(Tier.REALTIME, "p", None, (Message.user("hi"),))
+    routes = [(model, extra) for _, model, _, extra in gateway._routes(request)]
+    assert routes == [("quick", {"reasoning_effort": "low"}), ("fast-a", {})]
+    without = Gateway(Settings(ai_gateway_url="http://gateway", ai_gateway_key="k", ai_models_fast=["fast-a"]))
+    assert [model for _, model, _, _ in without._routes(request)] == ["fast-a"]
