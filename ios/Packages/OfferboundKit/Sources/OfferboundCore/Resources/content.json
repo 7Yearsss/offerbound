@@ -2128,6 +2128,20 @@
       "r4"
      ],
      "referenceAnswer": "I try to find the part that won't change. On a reporting project where the requirements shifted weekly, I asked the stakeholders what decision the reports were meant to support, which was stable even when the details weren't. I built the data pipeline first, since every version needed it, and shipped a basic report in two weeks as an MVP. Each change after that was a small iteration on real feedback instead of a rewrite."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you had to make a decision without enough information.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was the engineer on a two-person team asked to pick a search provider for our help center within a week, with no usage data. First I clarified the goal with our support lead: what success meant was fewer tickets, not perfect search. I wrote down my assumptions and which ones would change the choice. Then I ran a small experiment: a two-day prototype with the cheapest option on last month's real queries, and checked the top 50 by hand. It was good enough, and I picked it with a written note on when we'd revisit. In the end tickets about finding articles dropped 20 percent in the first month. I learned that naming the assumptions makes a decision easy to revisit instead of a gamble."
     }
    ]
   },
@@ -2284,6 +2298,20 @@
       "r5"
      ],
      "referenceAnswer": "A senior engineer on a partner team kept rejecting our pull requests to a shared library with short comments, and it was slowing my team down. Instead of escalating, I asked him for thirty minutes to understand his concerns. It turned out he'd been paged several times for bugs other teams introduced, so from his side every change was a risk. We agreed on a compromise: we'd add contract tests and a short design note for bigger changes, and he'd review within a day. Review time went from about a week down to a day, and he started suggesting improvements instead of just blocking. What I learned is that 'difficult' usually means someone is protecting something; understanding what makes the conversation easy."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you disagreed with a decision but went along with it.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was on a team rebuilding our mobile app, and my manager decided to write it in a cross-platform framework. I would have stayed native. Before arguing I asked why, and to understand his reasoning: we had two iOS engineers and no Android engineers, so one codebase was the only way to ship Android this year. I shared my concern with data about performance on older phones, we agreed on a check after the first screen, and then I chose to disagree and commit. The prototype was fine, and we launched on Android four months later, on time. I learned that committing fully after disagreeing is what makes people listen next time, and now I separate voicing a concern from blocking a decision."
     }
    ]
   },
@@ -2433,6 +2461,20 @@
       "r5"
      ],
      "referenceAnswer": "I led a small project to replace our internal search, and I estimated four weeks. It took ten. I should have built a prototype before committing to a date; instead I discovered the data quality problems halfway through. Once I saw we'd slip, I told my manager and the teams waiting on it right away, re-planned with a smaller first release, and shipped that in week seven. What I learned is to spend the first days de-risking the unknowns and to give ranges instead of single dates, which I've done on every project since."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you missed a deadline.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was the only engineer on a billing export a customer needed by month end. I underestimated it: I assumed their accounting format was standard, and I didn't ask for a sample until week three. It wasn't, and I missed the date by a week. As soon as I knew, I told my manager and the account owner, communicated a new date with a daily status, and shipped a manual export so the customer could still close their books. In the end the real export shipped a week late and the customer renewed. Since then I ask for real sample data in the first two days, and I changed how I estimate: unknowns get their own line instead of being hidden in a number."
     }
    ]
   },
@@ -2570,6 +2612,19 @@
       "r5"
      ],
      "referenceAnswer": "A teammate kept missing standup updates and the team was blocked waiting on his work. I talked to him privately, soon after a sprint where it had caused a slip. I kept it specific: in the last two weeks his status was unclear three times, and the impact was that two people waited a day each. Then I asked what was going on. He was overwhelmed by an unclear task. We split it into smaller pieces and he started posting a short update each afternoon. The next sprint went out on time, and he later said he was glad I'd raised it directly."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about feedback you got that surprised you.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was a mid-level engineer, and in a review my manager said people found me hard to approach in code review. It surprised me, because I thought I was being thorough. I didn't get defensive; I thanked her and asked for specific examples, and she showed me comments where I'd listed ten nits with no context. I changed how I review: I started labeling comments as blocking or optional and leading with what was good, and I now I go and talk for anything big. I checked in with two teammates a month later, and they said reviews felt much easier. I learned that the impact of my words matters more than my intent."
     }
    ]
   },
@@ -2717,6 +2772,20 @@
       "r3"
      ],
      "referenceAnswer": "Our incident reviews were informal and the same issues kept coming back. I talked to the engineering managers and on-call engineers to understand the resistance, which was mostly that postmortems felt like blame and took too long. I wrote a short blameless template and ran a pilot on two incidents, doing the write-ups myself to show it took under an hour. Managers saw the action items actually get done, so they agreed to make it standard. Over the next six months repeat incidents dropped by about half."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you got another team to prioritize something they didn't care about.",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was on the checkout team, and we needed the platform team to upgrade a shared database driver that caused our timeouts. It wasn't on their roadmap. I talked to their lead to learn what they cared about: fewer pages for their on-call. So I pulled data showing the driver bug also caused a third of their own alerts. I also offered to do the upgrade myself if they reviewed it, and showed a pilot on one service first. They agreed. In the end their alerts dropped by half and our timeouts went away. I learned that framing a request around the other team's goals works far better than escalating."
     }
    ]
   },
@@ -2859,6 +2928,19 @@
       "r5"
      ],
      "referenceAnswer": "Our team needed to migrate three services off an old message broker, and nobody owned it. I wrote a short plan with the order of migration and a rollback path, and organized a weekly half-hour sync. I split the work so each service owner did their own migration, paired with the first team to build a checklist, and spent my time unblocking people. We finished in six weeks with no downtime, and the checklist became the team's standard for migrations."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you helped a struggling teammate.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was a senior engineer, and a new teammate who had joined three months earlier was struggling: his pull requests sat for weeks. I asked what was hard, and I wanted to understand the gaps rather than guess. It turned out he didn't know our codebase's testing setup and was afraid to ask. We paired twice a week for a month, I taught him how our test fixtures work, and then I let him own a small feature end to end. He finished it on his own, and two quarters later he became the go-to person for our payment tests. What I took from it is to ask early instead of waiting for someone to speak up."
     }
    ]
   },
@@ -3006,6 +3088,20 @@
       "r4"
      ],
      "referenceAnswer": "I make the trade-off visible instead of quietly picking a side. Last year two product managers each needed a different API change in the same sprint. I wrote down both requests with the impact, effort and deadline for each, and brought them together with my manager. Seeing them side by side, they agreed the payments change was more urgent because of a contract date, and the other could wait two weeks. I told both teams the plan and the dates, so there were no surprises."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a time you had to say no to a request.",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "At the time I was the tech lead for our onboarding flow, two weeks from a launch, when sales asked for a custom import for one large prospect. I ranked it against our launch work by impact: one deal versus every new user. I said no to doing it now, but told the sales manager early and offered options: a manual import by our support team for that customer, and a proper import next quarter if two more customers asked. They agreed, and stakeholders knew what to expect. In the end we launched on time and the prospect still signed. I learned that a no with options lands much better than a flat no."
     }
    ]
   },
@@ -3153,6 +3249,20 @@
       "r3"
      ],
      "referenceAnswer": "Our billing system double-charged a small number of customers when payment provider calls timed out, which damaged trust and created support work. The challenge was that a timeout doesn't tell you whether the charge happened. I proposed and built idempotency keys for every charge, plus a reconciliation job that checked the provider's records for unknown outcomes. I considered distributed transactions instead, but the provider didn't support them, so idempotency was the realistic choice. Duplicate charges went from about forty a month down to zero, and support tickets about billing dropped by a third."
+    },
+    {
+     "id": "q3",
+     "prompt": "Tell me about a project where you had to make a big technical trade-off.",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "The problem was that our search was slow, around two seconds, and users were leaving. I led the redesign. The hard part was choosing between a dedicated search engine and tuning Postgres full-text search. I chose Postgres instead of a new system, because we had a small team and no one to run another cluster, and I considered the trade-off of weaker relevance. I designed the indexes and a ranking query, and kept the interface so we could swap later. Search went from two seconds down to 150 milliseconds and the result was more searches per session. I learned that the right choice depends on who will run it, not just on what's fastest."
     }
    ]
   },
@@ -3291,6 +3401,19 @@
       "r4"
      ],
      "referenceAnswer": "Right now I'm a mid-level engineer on the platform team at a SaaS company, working mostly on our API and data pipeline. My best work there was redesigning how we ingest customer events: I built a queue-based pipeline that handles ten times the volume with fewer incidents. Before that I did a computer science degree and an internship where I built internal tools. Over time I've found I enjoy the backend and reliability side most, and I'm looking for a team where that's the core of the job, which is why this role stood out."
+    },
+    {
+     "id": "q3",
+     "prompt": "Give me your two-minute pitch: who are you as an engineer?",
+     "difficulty": 1,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Right now I'm a backend engineer at a logistics company, where I own the services that plan delivery routes. Over four years I've built most of our routing API and led a migration from a monolith to three services, which cut deploy time from an hour down to ten minutes. The work I like most is making slow systems fast and reliable: last year I reduced planning time by 40 percent. I'm looking for a team where reliability at scale is the core problem, and that's why this role, on your infrastructure team, is exciting to me."
     }
    ]
   },
@@ -3408,6 +3531,18 @@
       "r3"
      ],
      "referenceAnswer": "The job post talks about owning the reliability of your payments platform end to end, and that's specifically the kind of ownership I'm looking for. In my current role I've built the on-call process and cut our incident count, but the systems are small. You're building for millions of transactions a day, so I'd learn a lot about doing that at scale, and I think my experience with incident response would help the team from day one."
+    },
+    {
+     "id": "q3",
+     "prompt": "Why are you leaving your current job?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "I've had a good run at my current company. I've done most of what I wanted there: I built our payments integration and my experience leading the migration taught me a lot. The reason I'm looking now is specifically growth: the company has moved to maintenance mode, and I want to work on systems at a larger scale and go deeper into distributed systems. Your team is building exactly that kind of platform, which is why this felt like the right next step rather than just a change."
     }
    ]
   },
