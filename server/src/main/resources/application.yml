@@ -16,6 +16,16 @@ offerbound:
     # The bundle built by tools/content, copied in at build time (see pom.xml).
     source: classpath:catalog/content.json
     import-on-startup: true
+  # Model gateway (docs/12-ai-integration.md §4.5). Without a URL and key, AI is off and features keep their offline results.
+  ai:
+    base-url: ${AI_GATEWAY_URL:}
+    api-key: ${AI_GATEWAY_KEY:}
+    # Per tier, the models to try in order; the rest are fallbacks. Names are whatever the gateway exposes.
+    models:
+      fast: ${AI_MODELS_FAST:}
+      strong: ${AI_MODELS_STRONG:}
+    connect-timeout: 3s
+    request-timeout: 30s
 
 management:
   endpoints:
