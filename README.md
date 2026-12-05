@@ -41,6 +41,6 @@
 ```
 /docs      规划与设计文档
 /ios       SwiftUI 客户端（待建）
-/server    Java 21 + Spring Boot 后端（待建）
+/server    Python 3.12 + FastAPI 后端（题库 API、AI 评分）
 /content   技能树、题库、评分标准（YAML，进版本控制）
 ```

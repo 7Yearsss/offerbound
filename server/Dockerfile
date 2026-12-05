@@ -1,17 +1,19 @@
 # Built from the repository root so the question bank is available: docker build -f server/Dockerfile .
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /src
-COPY server/pom.xml server/pom.xml
-RUN apt-get update && apt-get install -y --no-install-recommends maven && rm -rf /var/lib/apt/lists/*
-RUN cd server && mvn -q -B dependency:go-offline
-COPY server server
-COPY ios/Packages/OfferboundKit/Sources/OfferboundCore/Resources/content.json ios/Packages/OfferboundKit/Sources/OfferboundCore/Resources/content.json
-RUN cd server && mvn -q -B package -DskipTests
-
-FROM eclipse-temurin:21-jre
-RUN useradd --system --uid 10001 app
-USER app
+FROM python:3.12-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
-COPY --from=build /src/server/target/offerbound-server-*.jar app.jar
+COPY server/pyproject.toml server/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY server/ ./
+RUN uv sync --frozen --no-dev
+
+FROM python:3.12-slim
+RUN useradd --system --uid 10001 app
+WORKDIR /app
+COPY --from=build /app /app
+COPY ios/Packages/OfferboundKit/Sources/OfferboundCore/Resources/content.json /app/content.json
+ENV PATH="/app/.venv/bin:$PATH" CATALOG_SOURCE=/app/content.json PYTHONUNBUFFERED=1
+USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers"]

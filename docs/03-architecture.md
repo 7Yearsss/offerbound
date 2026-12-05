@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────┐        WebSocket (音频流/事件)        ┌──────────────────────────────┐
-│  iOS App (SwiftUI)   │ ───────────────────────────────────▶ │  Backend (Spring Boot 3)     │
+│  iOS App (SwiftUI)   │ ───────────────────────────────────▶ │  Backend (Python / FastAPI)  │
 │  - 录音 / 播放        │ ◀─────────────────────────────────── │  - Interview Orchestrator    │
 │  - 学习路径 / 面板    │            REST (业务接口)            │  - Content / Mastery / Billing│
 │  - StoreKit 2        │ ───────────────────────────────────▶ │                              │
@@ -22,7 +22,7 @@
                                          └───────────────┘  └───────────┘
 ```
 
-原则：**后端用自己最熟的 Java 栈；前端用 SwiftUI + AI 辅助开发；模型层可插拔，按价格和延迟路由。**
+原则：**后端用 AI 应用最主流的 Python 栈（生态、示例、评测工具最全）；前端用 SwiftUI + AI 辅助开发；模型层可插拔，按价格和延迟路由。**
 
 ## 2. iOS 客户端
 
@@ -52,11 +52,11 @@
 
 | 项 | 选型 |
 |---|---|
-| 语言 / 框架 | Java 21 + Spring Boot 3（虚拟线程处理大量长连接） |
-| 架构 | **模块化单体**（Spring Modulith），按领域拆模块，先不上微服务 |
+| 语言 / 框架 | Python 3.12 + FastAPI（asyncio 处理大量长连接和 SSE），uv 管理依赖 |
+| 架构 | **模块化单体**，按领域拆包，import-linter 检查模块边界，先不上微服务 |
 | 数据库 | PostgreSQL 16 + pgvector（题目去重、语义检索相似题） |
 | 缓存 | Redis（面试会话状态、限流、额度计数） |
-| 迁移 | Flyway |
+| 数据访问 / 迁移 | SQLAlchemy 2（async + psycopg 3）/ Alembic |
 | 接口 | REST（业务）+ WebSocket（面试实时链路） |
 | 鉴权 | JWT（App 登录后签发），WebSocket 握手时校验 |
 

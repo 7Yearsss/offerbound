@@ -126,12 +126,12 @@ struct AnswerShape {
 
 ## 4. 云端（L2）
 
-### 4.1 服务端结构（Spring Boot 模块化单体里新增）
+### 4.1 服务端结构（Python / FastAPI 模块化单体）
 
 ```
-server/src/main/java/com/offerbound/
-├── ai/          模型端口：ChatModel（流式 / 结构化），经 new-api 网关；prompt 注册表；token 和成本记账
-├── feedback/    Judge + Coach，POST /v1/feedback（SSE）
+server/app/
+├── ai/          模型协议：ChatModel（流式 / 结构化），经 new-api 网关；prompt 注册表；token 和成本记账
+├── feedback/    Judge（已完成）+ Coach，POST /api/v1/feedback（SSE）
 ├── mock/        Interviewer，POST /v1/mock/turn；报告 POST /v1/mock/report（SSE）
 ├── account/     设备登录、Sign in with Apple、额度
 └── catalog/     已有：题库（评分要点从这里取，不信任客户端传的 rubric）
@@ -188,10 +188,10 @@ server/src/main/java/com/offerbound/
 
 ### 4.6 接入方式：自己写薄客户端，不用 SDK
 
-- **Vercel AI SDK**：TypeScript 库，服务端是 Java，用它就得多起一个 Node 服务，不值。
-- **厂商 SDK**（OpenAI / Anthropic 的 Java SDK）：各自只懂自家协议。我们经 new-api 网关统一成 OpenAI 兼容协议，一个客户端就能调所有厂商。
-- **框架**（Spring AI、LangChain4j）：抽象层厚、版本变化快。我们需要的只有对话、流式、JSON schema 三样，而失败切换、超时、证据校验、调用记账这些关键行为必须自己掌控。
-- **所以**：`ai` 模块是约 250 行的直连 HTTP 客户端（D1 已完成），走 OpenAI 兼容的 `/v1/chat/completions`。
+- **Vercel AI SDK**：TypeScript 库，服务端是 Python，用不上。
+- **厂商 SDK**（Anthropic、Google 等各家 SDK）：各自只懂自家协议。我们经 new-api 网关统一成 OpenAI 兼容协议，一个客户端就能调所有厂商。
+- **框架**（LangChain、LlamaIndex）：抽象层厚、版本变化快。我们需要的只有对话、流式、JSON schema 三样，而失败切换、超时、证据校验、调用记账这些关键行为必须自己掌控。
+- **所以**：`ai` 包是约 200 行的薄客户端（D1 已完成），走 OpenAI 兼容的 `/v1/chat/completions`；`openai` 包只当 HTTP 客户端用（关掉它的重试），失败切换、记账、结构化校验都是自己的。
   - 什么时候再引入 SDK：需要网关透传不了的厂商专属能力时，例如实时语音 WebSocket，或某家特有的缓存 / 推理参数。届时只为那一个功能在 `ai` 模块里加一个适配器，业务代码不变。
 - **App 端不直连模型**：密钥不能放进 App，所有调用都经我们的服务端。
 

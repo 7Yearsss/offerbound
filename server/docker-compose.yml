@@ -1,4 +1,4 @@
-# Local development: docker compose -f server/docker-compose.yml up -d, then mvn spring-boot:run in server/.
+# Local development: docker compose -f server/docker-compose.yml up -d, then `uv run uvicorn app.main:app --reload` in server/
 services:
   postgres:
     image: pgvector/pgvector:pg16

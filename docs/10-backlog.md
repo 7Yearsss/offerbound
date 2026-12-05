@@ -10,7 +10,7 @@
 - [x] A1 iOS 壳子 + TestFlight 流水线
 - [x] A2 题库校验脚本（schema 检查 + 来源 + 引用的 rubric id 存在）并加入 CI
 - [x] A3 题库打包：YAML → JSON，打进 App（离线可用，后端没好之前 App 就能跑）
-- [x] A4 后端骨架：Spring Boot 3 + Java 21 模块化单体，Postgres + Flyway，健康检查，CI 构建镜像
+- [x] A4 后端骨架：Python 3.12 + FastAPI 模块化单体，Postgres + Alembic，健康检查，CI 构建镜像（2026-12 从 Java 迁移）
 - [x] A5 后端 catalog：启动时导入题库
 
 ## B. 题库（content/）
@@ -45,7 +45,7 @@
 
 施工顺序和细节以 [12 AI 接入设计](12-ai-integration.md) §10 为准；下面是原始条目。
 
-- [x] D1 ai 模块：ChatModel 端口 + new-api 适配器（档位、失败切换、流式）、结构化输出校验与重试、prompt 注册表、调用记账（STT / TTS 随实时语音阶段）
+- [x] D1 ai 包：ChatModel 协议 + new-api 网关客户端（档位、失败切换、流式）、结构化输出校验与重试、prompt 注册表、调用记账（STT / TTS 随实时语音阶段）
 - [ ] D2 单题评分 Judge：带锚点、证据、3 次采样中位数
 - [ ] D3 实时面试 WebSocket：流式 STT、轮次判断、Speaker 流式 TTS、打断
 - [ ] D4 面试官大脑：Planner / Listener / Conductor / Speaker

@@ -1,0 +1,69 @@
+[project]
+name = "offerbound-server"
+version = "0.2.0"
+description = "API behind the Offerbound app: question bank and AI grading (docs/03-architecture.md, docs/12-ai-integration.md)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.7",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "openai>=3.60",
+    "sse-starlette>=2.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.28",
+    "testcontainers[postgres]>=4.8",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+    "import-linter>=2.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["integration: needs Postgres (TEST_DATABASE_URL or Docker for a testcontainer)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+
+[tool.pyright]
+include = ["app"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+
+# Module boundaries (the Python counterpart of the old Spring Modulith check): features may use the catalog's
+# published questions API and the ai package, but the catalog and ai never depend on features.
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Layers: features on top of catalog and ai"
+type = "layers"
+layers = ["app.main", "app.feedback", "app.catalog | app.ai", "app.db | app.settings"]
+
+[[tool.importlinter.contracts]]
+name = "Features use only the catalog's published API"
+type = "forbidden"
+source_modules = ["app.feedback"]
+forbidden_modules = ["app.catalog.importer", "app.catalog.routes", "app.catalog.bundle"]

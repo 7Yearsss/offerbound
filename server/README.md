@@ -1,19 +1,28 @@
 # Offerbound server
 
-Spring Boot 3.4 · Java 21 · Spring Modulith · PostgreSQL + Flyway.
+Python 3.12 · FastAPI · SQLAlchemy 2 (async, psycopg 3) · Alembic · PostgreSQL. Managed with [uv](https://docs.astral.sh/uv/).
 
 ```
 docker compose -f server/docker-compose.yml up -d
-cd server && mvn spring-boot:run
+cd server && uv sync && uv run uvicorn app.main:app --reload
 ```
+
+Startup migrates the schema and imports the question bank (the same `content.json` the app ships), skipping the import
+when its checksum is unchanged.
 
 - `GET /api/v1/catalog/tracks`: every track, with written and planned point counts
 - `GET /api/v1/catalog/tracks/{id}`: domains and points of one track
 - `GET /api/v1/catalog/points/{id}`: one point with its full content (404 while it is only planned)
-- `GET /actuator/health`
+- `POST /api/v1/feedback`: grades one answer, streamed as server-sent events (`item`… `overall`, `done`, or `error`)
+- `GET /health`
 
-The question bank is the same `content.json` the app ships. The build copies it in, and startup imports it, skipping the import when its checksum is unchanged. Catalog responses carry ETags.
+Catalog responses carry ETags. AI is off until `AI_GATEWAY_URL`, `AI_GATEWAY_KEY` and `AI_MODELS_FAST` /
+`AI_MODELS_STRONG` (comma-separated, in failover order) are set; see `app/settings.py`.
 
-Tests: `mvn verify`. The Postgres tests need Docker and are skipped without it; CI always runs them.
+Layout: `app/catalog` (question bank), `app/ai` (gateway client, structured output, prompts in `app/prompts`, call log),
+`app/feedback` (Judge). Module boundaries are checked by `lint-imports`.
+
+Checks: `uv run ruff check . && uv run pyright && uv run lint-imports && uv run pytest`. Postgres tests use
+`TEST_DATABASE_URL` when set, else start a testcontainer (needs Docker).
 
 Image, built from the repository root: `docker build -f server/Dockerfile .`
