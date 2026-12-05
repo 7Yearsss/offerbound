@@ -63,6 +63,20 @@ questions:
       contention, Java's LongAdder spreads the counts across cells and sums them when read,
       which scales better.
 
+  - id: q3
+    prompt: "Two users try to book the last seat on a flight at the same moment, and both get a confirmation. How would you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      It's a check-then-act race: both requests read one seat left, both see it free, and both insert
+      a booking. The requests run on multiple servers, so an in-process lock or synchronized block
+      doesn't help; the database has to enforce it.
+      The simplest fix is an atomic conditional update: increment booked where booked is still below
+      capacity, and only confirm if one row changed. Or give each seat a row with a unique constraint on
+      its booking, so the second insert fails. A row lock with SELECT FOR UPDATE also works but holds the
+      lock longer.
+
 sources:
   - "Brian Goetz et al., Java Concurrency in Practice, chapters 2 and 3"
   - "Java SE documentation: java.util.concurrent.atomic — https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"

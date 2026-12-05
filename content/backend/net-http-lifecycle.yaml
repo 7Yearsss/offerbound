@@ -66,6 +66,20 @@ questions:
       multiplex over one connection. I'd also check DNS caching, and measure with timing
       breakdowns, connect time versus time to first byte, so I'm not guessing.
 
+  - id: q3
+    prompt: "Why is HTTP/2 faster than HTTP/1.1 for a page that loads 80 small files?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      With HTTP/1.1 a connection carries one request at a time. Browsers open about six connections per
+      host and reuse them with keep-alive, but 80 files still queue, a slow response blocks the ones
+      behind it, and every new connection costs TCP and TLS round trips.
+      HTTP/2 multiplexes all requests over one connection as interleaved streams, so the files load in
+      parallel with a single handshake and compressed headers. It still has head-of-line blocking in TCP:
+      one lost packet stalls every stream. HTTP/3 runs over QUIC, where streams are independent, which
+      helps most on lossy mobile networks.
+
 sources:
   - "MDN: An overview of HTTP — https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview"
   - "High Performance Browser Networking (Ilya Grigorik) — https://hpbn.co/"

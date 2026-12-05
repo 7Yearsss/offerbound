@@ -1531,6 +1531,18 @@
       "r2"
      ],
      "referenceAnswer": "Because the key has to identify the user's intent, the same across retries. If the server generated it, the client would only learn it from the response, and the whole problem is that the response can get lost. A retry would then arrive without the key, or with a new one, and look like a new request. When the client creates the key before the first attempt and resends it on every retry, the server can recognise them as the same operation."
+    },
+    {
+     "id": "q3",
+     "prompt": "A client reuses yesterday's idempotency key for a new order with a different amount. What should the server do?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "That's a client bug, and the server must not quietly return yesterday's result for a new order. When we store an idempotency key we also store a fingerprint of the request, a hash of the method, path and body. A repeat with the same key and the same fingerprint gets the stored response. The same key with a different amount is rejected with a 422 saying the key was used for a different request. Keys also don't live forever: we keep them for a retention window, say 24 hours, then they expire. Clients should generate a fresh UUID per checkout, not reuse one per user."
     }
    ]
   },
@@ -4113,6 +4125,19 @@
       "r5"
      ],
      "referenceAnswer": "Four: resources are exclusive, a thread holds one resource while waiting for another, resources can't be taken away, and there's a circular chain of waiting. Breaking any one prevents deadlock. The easiest in practice is the circular wait: define a global order for locks and always acquire them in that order. Another practical one is hold-and-wait: acquire everything you need at once, or use tryLock with a timeout, release what you have and retry if you can't get the rest."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your logs show PostgreSQL 'deadlock detected' errors a few times an hour. How do you investigate and fix them?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Postgres found a cycle: two transactions each waiting for a row the other holds, so it aborted one. First I'd read the deadlock log on the server, which shows both statements and the rows they were waiting for. Usually two code paths touch the same tables in a different order, one updating orders then items, the other items then orders. The fix is to take locks in the same order everywhere, for example always the lower id first. Since an occasional deadlock can still happen, the aborted transaction should retry automatically, and keeping transactions short makes them rarer."
     }
    ]
   },
@@ -4249,6 +4274,18 @@
       "r5"
      ],
      "referenceAnswer": "count plus plus looks like one step but it's three: read the value, add one, write it back. If both threads read 41, both write 42, and one increment is lost. Marking it volatile doesn't help, it only makes writes visible, not the three steps atomic. I'd use an AtomicLong, which does a compare-and-swap, or a lock around the increment. Under heavy contention, Java's LongAdder spreads the counts across cells and sums them when read, which scales better."
+    },
+    {
+     "id": "q3",
+     "prompt": "Two users try to book the last seat on a flight at the same moment, and both get a confirmation. How would you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "It's a check-then-act race: both requests read one seat left, both see it free, and both insert a booking. The requests run on multiple servers, so an in-process lock or synchronized block doesn't help; the database has to enforce it. The simplest fix is an atomic conditional update: increment booked where booked is still below capacity, and only confirm if one row changed. Or give each seat a row with a unique constraint on its booking, so the second insert fails. A row lock with SELECT FOR UPDATE also works but holds the lock longer."
     }
    ]
   },
@@ -14171,6 +14208,17 @@
       "r4"
      ],
      "referenceAnswer": "My first suspicion is that we're opening a new connection for each call. Then every request pays DNS, the TCP handshake and the TLS handshake before the 10 ms of real work, and across data centres that's several round trips. I'd check whether the HTTP client keeps connections alive and uses a connection pool, and whether the pool is big enough or requests are queueing for a free connection. Switching to HTTP/2 lets many requests multiplex over one connection. I'd also check DNS caching, and measure with timing breakdowns, connect time versus time to first byte, so I'm not guessing."
+    },
+    {
+     "id": "q3",
+     "prompt": "Why is HTTP/2 faster than HTTP/1.1 for a page that loads 80 small files?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "With HTTP/1.1 a connection carries one request at a time. Browsers open about six connections per host and reuse them with keep-alive, but 80 files still queue, a slow response blocks the ones behind it, and every new connection costs TCP and TLS round trips. HTTP/2 multiplexes all requests over one connection as interleaved streams, so the files load in parallel with a single handshake and compressed headers. It still has head-of-line blocking in TCP: one lost packet stalls every stream. HTTP/3 runs over QUIC, where streams are independent, which helps most on lossy mobile networks."
     }
    ]
   },

@@ -63,6 +63,20 @@ questions:
       acquire everything you need at once, or use tryLock with a timeout, release what you have
       and retry if you can't get the rest.
 
+  - id: q3
+    prompt: "Your logs show PostgreSQL 'deadlock detected' errors a few times an hour. How do you investigate and fix them?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Postgres found a cycle: two transactions each waiting for a row the other holds, so it aborted one.
+      First I'd read the deadlock log on the server, which shows both statements and the rows they were
+      waiting for. Usually two code paths touch the same tables in a different order, one updating orders
+      then items, the other items then orders.
+      The fix is to take locks in the same order everywhere, for example always the lower id first.
+      Since an occasional deadlock can still happen, the aborted transaction should retry automatically,
+      and keeping transactions short makes them rarer.
+
 sources:
   - "Coffman, Elphick, Shoshani: System Deadlocks (ACM Computing Surveys, 1971)"
   - "PostgreSQL documentation: Explicit Locking, Deadlocks — https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS"

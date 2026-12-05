@@ -63,6 +63,19 @@ questions:
       one, and look like a new request. When the client creates the key before the first attempt
       and resends it on every retry, the server can recognise them as the same operation.
 
+  - id: q3
+    prompt: "A client reuses yesterday's idempotency key for a new order with a different amount. What should the server do?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r4, r5]
+    reference_answer: >
+      That's a client bug, and the server must not quietly return yesterday's result for a new order.
+      When we store an idempotency key we also store a fingerprint of the request, a hash of the method,
+      path and body. A repeat with the same key and the same fingerprint gets the stored response.
+      The same key with a different amount is rejected with a 422 saying the key was used for a different request.
+      Keys also don't live forever: we keep them for a retention window, say 24 hours, then they expire.
+      Clients should generate a fresh UUID per checkout, not reuse one per user.
+
 sources:
   - "Stripe API reference: Idempotent requests — https://docs.stripe.com/api/idempotent_requests"
   - "Brandur Leach: Implementing Stripe-like Idempotency Keys in Postgres — https://brandur.org/idempotency-keys"
