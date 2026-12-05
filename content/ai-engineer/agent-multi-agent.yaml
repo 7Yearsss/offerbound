@@ -63,6 +63,20 @@ questions:
       report. I'd cap the number of workers and the tokens per worker to control cost, and trace
       every call so a bad section can be traced to the worker that produced it.
 
+  - id: q3
+    prompt: "A multi-agent system costs ten times more than you expected. Where would you look?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4, r5]
+    reference_answer: >
+      Multi-agent systems multiply tokens: the orchestrator sends each sub-agent a long brief, every
+      worker rebuilds its own context, and results flow back up in full. I'd read the traces to see
+      where the tokens go per step.
+      Common fixes: shorter briefs with only what each worker needs, workers returning summaries
+      instead of raw output, a cheaper model for simple workers, and caps on how many sub-agents can be
+      spawned. And ask whether it needs multiple agents at all: a single agent with good tools often does
+      the same job at a fraction of the cost and latency.
+
 sources:
   - "Anthropic: How we built our multi-agent research system — https://www.anthropic.com/engineering/built-multi-agent-research-system"
   - "Anthropic: Building effective agents — https://www.anthropic.com/research/building-effective-agents"

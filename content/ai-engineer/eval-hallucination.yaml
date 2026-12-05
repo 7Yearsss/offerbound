@@ -62,6 +62,19 @@ questions:
       faithfulness, checking every claim against the sources with a judge model, so we know the
       fix works and catch regressions.
 
+  - id: q3
+    prompt: "Your RAG bot answers correctly, but sometimes cites a document that doesn't support the claim. How do you catch and fix that?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4]
+    reference_answer: >
+      The answer may be right from the model's own knowledge while the citation is decoration. To
+      measure it, check faithfulness: for each claim, is it supported by the cited sources? An LLM judge
+      can label that against a small human-labeled set.
+      To fix it, ground the answer: ask the model to quote the supporting sentence for each claim, and
+      only cite chunks it actually quoted. Drop citations a cheap check finds unsupported, and track the
+      rate in the eval set.
+
 sources:
   - "Ji et al., Survey of Hallucination in Natural Language Generation (2022) — https://arxiv.org/abs/2202.03629"
   - "Anthropic: Reduce hallucinations — https://docs.anthropic.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"

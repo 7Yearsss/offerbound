@@ -67,6 +67,18 @@ questions:
       track agreement, swap the order in pairwise comparisons, and keep code-based checks for
       anything that can be checked exactly.
 
+  - id: q3
+    prompt: "You have no eval set yet for a new summarization feature. How do you build one in a week?"
+    difficulty: 2
+    time_sec: 150
+    rubric: [r1, r2, r6]
+    reference_answer: >
+      Start with real examples: 50 to 100 documents from production or beta users, chosen to cover edge
+      cases like very long, very short and messy documents, plus any known failures.
+      Write a rubric: covers the key points, no invented facts, right length. Have humans grade a few
+      dozen outputs, then use an LLM as judge with that rubric, and calibrate it by checking its
+      agreement with the human labels. Watch for verbosity bias, where judges prefer longer summaries.
+
 sources:
   - "Anthropic documentation: Create strong empirical evaluations — https://docs.anthropic.com/en/docs/test-and-evaluate/develop-tests"
   - "Zheng et al., Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023) — https://arxiv.org/abs/2306.05685"

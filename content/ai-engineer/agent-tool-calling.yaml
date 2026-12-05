@@ -66,6 +66,19 @@ questions:
       tools can run freely. And I'd ask whether this needs an open-ended agent at all: a fixed
       workflow that gathers the facts and then asks for approval is often safer.
 
+  - id: q3
+    prompt: "Your agent keeps calling the wrong tool, using search_orders when it should use get_order. How do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4]
+    reference_answer: >
+      The model picks tools from their names, descriptions and JSON schema, so the problem is usually
+      there. I'd give them clear names and a description that says when to use each one: get_order when
+      you have an order id, search_orders when you only have a customer or a date.
+      Fewer, more distinct tools help, as do examples in the description. When the wrong tool is called,
+      return a helpful error saying which tool to use, so the model can recover on retry. Then add the
+      confusing cases to the eval set to check tool choice.
+
 sources:
   - "Anthropic documentation: Tool use — https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
   - "Anthropic: Building effective agents — https://www.anthropic.com/research/building-effective-agents"

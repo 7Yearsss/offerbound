@@ -64,6 +64,19 @@ questions:
       fresh. If the tone is off after that, a small fine-tune for style can sit on top. I'd build
       an eval set of real customer questions first so we can measure both options.
 
+  - id: q3
+    prompt: "Your app calls a large model for a simple classification task, and the bill is huge. What are your options?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4, r5]
+    reference_answer: >
+      First build an eval set with labeled examples, so any change is measured against the current
+      baseline. Then try a cheaper, smaller model with a good prompt and a few-shot set of examples; for
+      classification it's often enough.
+      If not, fine-tune a small model on labels produced by the large model, which is distillation: the
+      small model learns the behavior and format, at a fraction of the cost and latency. Also cache
+      repeated inputs and send only the text it needs.
+
 sources:
   - "OpenAI: Optimizing LLM accuracy — https://platform.openai.com/docs/guides/optimizing-llm-accuracy"
   - "Anthropic: Prompt engineering overview — https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview"

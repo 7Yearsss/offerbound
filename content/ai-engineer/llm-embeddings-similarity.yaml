@@ -65,6 +65,18 @@ questions:
       a model that's better on benchmarks isn't always better on our data. And I'd budget for the
       cost of re-embedding the whole corpus.
 
+  - id: q3
+    prompt: "Semantic search can't find a document when users type an exact error code like E4012. Why, and how do you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3]
+    reference_answer: >
+      An embedding turns text into a vector so that similar meaning ends up close together. An error code
+      has no meaning to the model, so E4012 lands near E4013 or random codes, and exact match is lost.
+      Keyword search with BM25 is great at exact tokens like codes and names. Use hybrid search: run both,
+      merge the results with reciprocal rank fusion, so semantic search handles paraphrases and synonyms
+      while BM25 handles codes.
+
 sources:
   - "OpenAI: Embeddings guide — https://platform.openai.com/docs/guides/embeddings"
   - "Pinecone: What is a vector database — https://www.pinecone.io/learn/vector-database/"

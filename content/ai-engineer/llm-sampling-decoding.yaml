@@ -65,6 +65,19 @@ questions:
       failure. I'd set a sensible max tokens so it doesn't get cut off mid-object, which is a
       common cause of broken JSON, and pin the model version.
 
+  - id: q3
+    prompt: "Users say your writing assistant gives bland, repetitive suggestions. Which decoding settings would you look at?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      The model picks each next token from a probability distribution. With low temperature it nearly
+      always takes the most likely token, which gives safe, bland, repetitive text. That's right for
+      extraction, wrong for creative writing.
+      For suggestions, raise the temperature a bit, say 0.8 to 1, and use top-p around 0.9 so it samples
+      from the plausible tokens without going off the rails. Generate a few candidates and show varied
+      ones, and check the prompt isn't asking for something generic.
+
 sources:
   - "Anthropic documentation: Messages API parameters (temperature, top_p) — https://docs.anthropic.com/en/api/messages"
   - "Holtzman et al., The Curious Case of Neural Text Degeneration (nucleus sampling) — https://arxiv.org/abs/1904.09751"

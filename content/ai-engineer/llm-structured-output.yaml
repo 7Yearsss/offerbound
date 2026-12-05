@@ -60,6 +60,18 @@ questions:
       calling constrains decoding so the result follows the schema, and I still validate it in
       code and retry with the parse error, because valid JSON can still contain wrong values.
 
+  - id: q3
+    prompt: "Your extraction model fills in a due date even when the invoice has none. How do you stop it from inventing values?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4]
+    reference_answer: >
+      If the schema makes the field required with a date type, the model has to put something there, so
+      it will invent a value. Make it nullable and say in the prompt to use null when the value isn't in
+      the document.
+      For categories, add an enum value like unknown rather than forcing a guess. Then test with invoices
+      that lack the field, and check that the null rate in production looks sensible.
+
 sources:
   - "OpenAI: Structured Outputs — https://platform.openai.com/docs/guides/structured-outputs"
   - "Anthropic: Tool use — https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview"

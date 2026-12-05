@@ -1129,6 +1129,18 @@
       "r4"
      ],
      "referenceAnswer": "First a hard stop: a maximum number of steps and a cost budget, so it can never loop forever. Then I look at traces to see why it repeats. Often the tool result isn't useful, like an empty result or an error the model can't read, so I make results and errors clearer. I can detect a repeated call with the same arguments and feed back a note saying so, and tell the model in the prompt to stop and answer or ask the user when search isn't helping."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your coding agent works on 20-step tasks but loses track of the goal halfway through. How do you help it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "The agent works in a loop: act, observe the tool result, feed it back, repeat. After 20 steps the context is full of raw tool output, and the goal at the top gets diluted. I'd have it write a plan first, a short checklist, and keep that plan near the end of the context, updated each step. Old tool results get summarized instead of kept verbatim, keeping only what matters, like file paths and errors. Prompting it to reason briefly before each action, in the ReAct style, also keeps steps tied to the plan."
     }
    ]
   },
@@ -1260,6 +1272,19 @@
       "r3"
      ],
      "referenceAnswer": "An orchestrator agent breaks the topic into sub-questions and delegates each to a worker agent, so the searches run in parallel and each worker has a focused context with only search and fetch tools. Each worker gets a brief with its question and must return notes with source citations in a fixed format. A writer agent then merges the notes into the report. I'd cap the number of workers and the tokens per worker to control cost, and trace every call so a bad section can be traced to the worker that produced it."
+    },
+    {
+     "id": "q3",
+     "prompt": "A multi-agent system costs ten times more than you expected. Where would you look?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Multi-agent systems multiply tokens: the orchestrator sends each sub-agent a long brief, every worker rebuilds its own context, and results flow back up in full. I'd read the traces to see where the tokens go per step. Common fixes: shorter briefs with only what each worker needs, workers returning summaries instead of raw output, a cheaper model for simple workers, and caps on how many sub-agents can be spawned. And ask whether it needs multiple agents at all: a single agent with good tools often does the same job at a fraction of the cost and latency."
     }
    ]
   },
@@ -1397,6 +1422,17 @@
       "r5"
      ],
      "referenceAnswer": "The model only proposes; code decides. Every tool call's arguments are validated against the schema and business rules, like the refund can't exceed the order total, and permissions are enforced in code for the specific customer, never by trusting the model. Refunds are a side effect with real money, so above a small threshold the agent prepares the refund and a human confirms it, and every action is logged. I'd bound the loop with a maximum number of steps, timeouts and a cost budget, and detect repeated calls. Read-only tools can run freely. And I'd ask whether this needs an open-ended agent at all: a fixed workflow that gathers the facts and then asks for approval is often safer."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your agent keeps calling the wrong tool, using search_orders when it should use get_order. How do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "The model picks tools from their names, descriptions and JSON schema, so the problem is usually there. I'd give them clear names and a description that says when to use each one: get_order when you have an order id, search_orders when you only have a customer or a date. Fewer, more distinct tools help, as do examples in the description. When the wrong tool is called, return a helpful error saying which tool to use, so the model can recover on retry. Then add the confusing cases to the eval set to check tool choice."
     }
    ]
   },
@@ -8221,6 +8257,17 @@
       "r4"
      ],
      "referenceAnswer": "Policy answers must be grounded, so I'd retrieve the actual policy documents and require the answer to cite them. If nothing relevant is retrieved, the model should say it doesn't know and hand off to a human. Then I'd add this case and similar ones to an eval set and measure faithfulness, checking every claim against the sources with a judge model, so we know the fix works and catch regressions."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your RAG bot answers correctly, but sometimes cites a document that doesn't support the claim. How do you catch and fix that?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "The answer may be right from the model's own knowledge while the citation is decoration. To measure it, check faithfulness: for each claim, is it supported by the cited sources? An LLM judge can label that against a small human-labeled set. To fix it, ground the answer: ask the model to quote the supporting sentence for each claim, and only cite chunks it actually quoted. Drop citations a cheap check finds unsupported, and track the rate in the eval set."
     }
    ]
   },
@@ -8369,6 +8416,18 @@
       "r6"
      ],
      "referenceAnswer": "It means using a model to grade another model's output, which scales open-ended evaluation like helpfulness or faithfulness to a source. It works best with a specific rubric, clear pass or fail criteria rather than a vague one to ten score, and a reference answer or the source documents to compare against. The pitfalls are biases: judges tend to prefer longer answers, the first option in a comparison, and their own style, and they can be confidently wrong on facts. So I'd calibrate it against human labels on a sample and track agreement, swap the order in pairwise comparisons, and keep code-based checks for anything that can be checked exactly."
+    },
+    {
+     "id": "q3",
+     "prompt": "You have no eval set yet for a new summarization feature. How do you build one in a week?",
+     "difficulty": 2,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r6"
+     ],
+     "referenceAnswer": "Start with real examples: 50 to 100 documents from production or beta users, chosen to cover edge cases like very long, very short and messy documents, plus any known failures. Write a rubric: covers the key points, no invented facts, right length. Have humans grade a few dozen outputs, then use an LLM as judge with that rubric, and calibrate it by checking its agreement with the human labels. Watch for verbosity bias, where judges prefer longer summaries."
     }
    ]
   },
@@ -13667,6 +13726,17 @@
       "r1"
      ],
      "referenceAnswer": "Vectors from different models live in different spaces, so you can't compare a query embedded with the new model to documents embedded with the old one. Everything has to be re-embedded and the index rebuilt. I'd build the new index alongside the old one, backfill it, and switch queries over once it's complete, so search never mixes the two. Dimensions may change, which affects storage and the vector index settings, like HNSW parameters. Before switching I'd run our retrieval evaluation set on both and compare recall, because a model that's better on benchmarks isn't always better on our data. And I'd budget for the cost of re-embedding the whole corpus."
+    },
+    {
+     "id": "q3",
+     "prompt": "Semantic search can't find a document when users type an exact error code like E4012. Why, and how do you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3"
+     ],
+     "referenceAnswer": "An embedding turns text into a vector so that similar meaning ends up close together. An error code has no meaning to the model, so E4012 lands near E4013 or random codes, and exact match is lost. Keyword search with BM25 is great at exact tokens like codes and names. Use hybrid search: run both, merge the results with reciprocal rank fusion, so semantic search handles paraphrases and synonyms while BM25 handles codes."
     }
    ]
   },
@@ -13799,6 +13869,19 @@
       "r5"
      ],
      "referenceAnswer": "I'd push back gently. Fine-tuning changes the weights and is good for behavior like tone or format, but it's unreliable for facts: the docs change, the model can't cite where an answer came from, and we'd retrain every release. RAG fits better: index the documents, retrieve the relevant sections for each question, and answer from them with links, so knowledge stays fresh. If the tone is off after that, a small fine-tune for style can sit on top. I'd build an eval set of real customer questions first so we can measure both options."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your app calls a large model for a simple classification task, and the bill is huge. What are your options?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First build an eval set with labeled examples, so any change is measured against the current baseline. Then try a cheaper, smaller model with a good prompt and a few-shot set of examples; for classification it's often enough. If not, fine-tune a small model on labels produced by the large model, which is distillation: the small model learns the behavior and format, at a fraction of the cost and latency. Also cache repeated inputs and send only the text it needs."
     }
    ]
   },
@@ -13931,6 +14014,18 @@
       "r5"
      ],
      "referenceAnswer": "Temperature 0 makes the model pick the top token, but it's still not fully deterministic: batching on the provider's side and floating point differences can change which token wins when two are close, and the model can change between versions. So I wouldn't rely on sampling settings for correctness. I'd use the provider's structured output or JSON schema mode so the output has to match the schema, validate it in code, and retry or repair on failure. I'd set a sensible max tokens so it doesn't get cut off mid-object, which is a common cause of broken JSON, and pin the model version."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users say your writing assistant gives bland, repetitive suggestions. Which decoding settings would you look at?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "The model picks each next token from a probability distribution. With low temperature it nearly always takes the most likely token, which gives safe, bland, repetitive text. That's right for extraction, wrong for creative writing. For suggestions, raise the temperature a bit, say 0.8 to 1, and use top-p around 0.9 so it samples from the plausible tokens without going off the rails. Generate a few candidates and show varied ones, and check the prompt isn't asking for something generic."
     }
    ]
   },
@@ -14060,6 +14155,17 @@
       "r3"
      ],
      "referenceAnswer": "Because it's only a request. The model can add prose around the JSON, miss a required field, use the wrong types, or cut off mid-object at the token limit. Structured output or tool calling constrains decoding so the result follows the schema, and I still validate it in code and retry with the parse error, because valid JSON can still contain wrong values."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your extraction model fills in a due date even when the invoice has none. How do you stop it from inventing values?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4"
+     ],
+     "referenceAnswer": "If the schema makes the field required with a date type, the model has to put something there, so it will invent a value. Make it nullable and say in the prompt to use null when the value isn't in the document. For categories, add an enum value like unknown rather than forcing a guess. Then test with invoices that lack the field, and check that the null rate in production looks sensible."
     }
    ]
   },
