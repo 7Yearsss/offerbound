@@ -13537,6 +13537,18 @@
       "r2"
      ],
      "referenceAnswer": "To avoid loss I'd use acks=all, so the leader waits for the in-sync replicas, with min.insync.replicas set to two and replication factor three. Then an acknowledged write survives a broker failure. Retries handle transient errors, but a retry after a lost ack can duplicate, so I'd turn on the idempotent producer, which lets the broker drop those duplicates using producer IDs and sequence numbers. That covers the broker hop. If the event is tied to a database change, the bigger risk is writing the database but crashing before publishing, and for that I'd use the transactional outbox pattern."
+    },
+    {
+     "id": "q3",
+     "prompt": "Click events for analytics go through a queue. Would you choose at-most-once or at-least-once? What changes if the same events drive billing?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "referenceAnswer": "At-most-once means the consumer commits the offset before processing, so a crash loses the message. At-least-once commits after processing, so a crash means it's redelivered and handled twice. For click analytics I'd use at-most-once or a cheap at-least-once: losing a few clicks out of millions is acceptable, and a small double count doesn't matter. Once clicks drive billing, losing them is unacceptable, so I'd switch to at-least-once and make the consumer idempotent: each click carries an event ID and we deduplicate on it before counting, which gives exactly once results even though delivery isn't."
     }
    ]
   },
@@ -13680,6 +13692,19 @@
       "r5"
      ],
      "referenceAnswer": "Over a network you can't guarantee a message is delivered exactly once; you get at-most-once or at-least-once. What people call exactly-once is really exactly-once effect: deliver at least once, and make processing idempotent so duplicates do nothing. Kafka transactions give you that within Kafka, for consume-transform-produce. As soon as you touch a database or an external API, you need your own dedup, like a processed-IDs table in the same transaction, or idempotency keys on the external call."
+    },
+    {
+     "id": "q3",
+     "prompt": "A consumer sends a welcome email for every 'user signed up' event. After a deploy, some users got the same email three times. How would you fix it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "The queue is at-least-once: the deploy killed consumers after they sent the email but before the ack, so the events were redelivered and each duplicate sent again. I'd dedup on the event ID: record it in a processed table and skip any event that's already there. The email goes to a third-party provider, so it can't be in the same database transaction. I'd pass the event ID as an idempotency key if the provider supports one, or record the send in an outbox first and have one sender deliver it. Dedup records don't need to live forever: I'd expire them after a retention window longer than the queue's maximum redelivery time."
     }
    ]
   },
@@ -17557,6 +17582,19 @@
       "r5"
      ],
      "referenceAnswer": "This is a retry storm. The database slows, requests time out, and every client retries. If the API gateway, the service and the data layer each retry three times, one user request can become up to 27 database calls, exactly when the database has the least capacity. Without jitter the retries also arrive in synchronised waves, so it never gets a quiet moment to recover. The fix is to retry in one layer only, use capped exponential backoff with jitter, and add a retry budget, for example retries can be at most 10 percent of requests, plus a circuit breaker that fails fast once error rates spike. Load shedding at the database side helps too."
+    },
+    {
+     "id": "q3",
+     "prompt": "A user taps Pay, and the payment provider returns 503. Your client library retries automatically. What could go wrong, and how do you make it safe?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r3",
+      "r5",
+      "r6"
+     ],
+     "referenceAnswer": "A 503 is usually transient, but a payment isn't naturally idempotent: if the first request reached the provider before the error, a retry can charge the customer twice. So every payment request carries an idempotency key created once per checkout, and the provider returns the original result for a repeat. Then retries are safe, but still bounded: three attempts with exponential backoff and jitter, within the time the user will wait, and honouring Retry-After if the provider sends it. When retries are exhausted we give up with a clear error, show the order as pending rather than failed, and reconcile with the provider later."
     }
    ]
   },
@@ -17687,6 +17725,18 @@
       "r4"
      ],
      "referenceAnswer": "Each inner call has to finish within what's left of the outer budget, otherwise B keeps calling C after A has already returned an error. So A passes its deadline down, either an absolute time or the remaining milliseconds in a header, like gRPC does. B checks how much is left, subtracts a small margin for its own work, and uses that as the timeout for C. If B wants to retry C, the retry only happens if there's still enough budget. And every service checks the deadline before doing expensive work, so nothing computes answers no one will read."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your HTTP client has a 30-second default timeout, and the service it calls has a p99 of 200 ms. Is that a problem? How would you choose the values?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "Yes. If that service hangs, each request holds a thread and a connection for 30 seconds, so the pool fills up and everything else stalls: a cascading failure. I'd set timeouts from real latency. With a p99 of 200 ms, a read timeout around 500 ms leaves headroom, and the connect timeout should be much shorter, around 100 ms, since a connect that slow means the host is down. And a timeout doesn't mean it failed: the request may still complete on the other side, so the outcome is unknown, and I'd only retry operations that are idempotent."
     }
    ]
   },

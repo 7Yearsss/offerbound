@@ -70,6 +70,21 @@ questions:
       a retry budget, for example retries can be at most 10 percent of requests, plus a circuit
       breaker that fails fast once error rates spike. Load shedding at the database side helps too.
 
+  - id: q3
+    prompt: "A user taps Pay, and the payment provider returns 503. Your client library retries automatically. What could go wrong, and how do you make it safe?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r3, r5, r6]
+    reference_answer: >
+      A 503 is usually transient, but a payment isn't naturally idempotent: if the first request
+      reached the provider before the error, a retry can charge the customer twice.
+      So every payment request carries an idempotency key created once per checkout, and the provider
+      returns the original result for a repeat. Then retries are safe, but still bounded: three attempts
+      with exponential backoff and jitter, within the time the user will wait, and honouring Retry-After
+      if the provider sends it.
+      When retries are exhausted we give up with a clear error, show the order as pending rather than
+      failed, and reconcile with the provider later.
+
 sources:
   - "AWS Builders' Library: Timeouts, retries, and backoff with jitter — https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
   - "AWS Architecture Blog: Exponential Backoff And Jitter — https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"

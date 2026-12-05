@@ -64,6 +64,20 @@ questions:
       event is tied to a database change, the bigger risk is writing the database but crashing
       before publishing, and for that I'd use the transactional outbox pattern.
 
+  - id: q3
+    prompt: "Click events for analytics go through a queue. Would you choose at-most-once or at-least-once? What changes if the same events drive billing?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r3]
+    reference_answer: >
+      At-most-once means the consumer commits the offset before processing, so a crash loses the
+      message. At-least-once commits after processing, so a crash means it's redelivered and handled twice.
+      For click analytics I'd use at-most-once or a cheap at-least-once: losing a few clicks out of
+      millions is acceptable, and a small double count doesn't matter.
+      Once clicks drive billing, losing them is unacceptable, so I'd switch to at-least-once and make
+      the consumer idempotent: each click carries an event ID and we deduplicate on it before counting,
+      which gives exactly once results even though delivery isn't.
+
 sources:
   - "Apache Kafka documentation: Message Delivery Semantics — https://kafka.apache.org/documentation/#semantics"
   - "Confluent: Exactly-once Semantics Are Possible: Here's How Kafka Does It — https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/"

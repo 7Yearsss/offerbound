@@ -68,6 +68,21 @@ questions:
       you touch a database or an external API, you need your own dedup, like a processed-IDs
       table in the same transaction, or idempotency keys on the external call.
 
+  - id: q3
+    prompt: "A consumer sends a welcome email for every 'user signed up' event. After a deploy, some users got the same email three times. How would you fix it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r5, r6]
+    reference_answer: >
+      The queue is at-least-once: the deploy killed consumers after they sent the email but before
+      the ack, so the events were redelivered and each duplicate sent again.
+      I'd dedup on the event ID: record it in a processed table and skip any event that's already there.
+      The email goes to a third-party provider, so it can't be in the same database transaction.
+      I'd pass the event ID as an idempotency key if the provider supports one, or record the send in
+      an outbox first and have one sender deliver it.
+      Dedup records don't need to live forever: I'd expire them after a retention window longer than
+      the queue's maximum redelivery time.
+
 sources:
   - "Chris Richardson, microservices.io: Idempotent Consumer pattern — https://microservices.io/patterns/communication-style/idempotent-consumer.html"
   - "Apache Kafka documentation: Message Delivery Semantics — https://kafka.apache.org/documentation/#semantics"

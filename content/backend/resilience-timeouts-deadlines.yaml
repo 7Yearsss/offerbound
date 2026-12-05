@@ -65,6 +65,20 @@ questions:
       service checks the deadline before doing expensive work, so nothing computes answers no
       one will read.
 
+  - id: q3
+    prompt: "Your HTTP client has a 30-second default timeout, and the service it calls has a p99 of 200 ms. Is that a problem? How would you choose the values?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      Yes. If that service hangs, each request holds a thread and a connection for 30 seconds,
+      so the pool fills up and everything else stalls: a cascading failure.
+      I'd set timeouts from real latency. With a p99 of 200 ms, a read timeout around 500 ms leaves headroom,
+      and the connect timeout should be much shorter, around 100 ms, since a connect that slow means
+      the host is down.
+      And a timeout doesn't mean it failed: the request may still complete on the other side,
+      so the outcome is unknown, and I'd only retry operations that are idempotent.
+
 sources:
   - "gRPC documentation: Deadlines — https://grpc.io/docs/guides/deadlines/"
   - "AWS Builders' Library: Timeouts, retries, and backoff with jitter — https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
