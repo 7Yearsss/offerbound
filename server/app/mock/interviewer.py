@@ -21,7 +21,7 @@ MAX_REACTION_WORDS = 20
 MAX_REPLY_WORDS = 50
 Intent = Literal["answer", "clarify", "repeat", "pass"]
 # The reaction shows it heard the answer; it never judges it. Checked in code because models slip.
-_PRAISE = re.compile(
+PRAISE = re.compile(
     r"\b(great|good|nice|impressive|excellent|solid|awesome|perfect|well done|love|smart|clever|strong)\b", re.I
 )
 # Intent and reaction come first in the schema, so a stream can hand the reaction over before the rest is written.
@@ -55,7 +55,7 @@ def reaction_problem(intent: str, reaction: str) -> str | None:
         return "reaction is empty"
     if intent == "clarify":
         return f"reaction has more than {MAX_REPLY_WORDS} words" if len(reaction.split()) > MAX_REPLY_WORDS else None
-    if _PRAISE.search(reaction):
+    if PRAISE.search(reaction):
         return "reaction judges the answer; only show you heard it, without praise"
     if len(reaction.split()) > MAX_REACTION_WORDS:
         return f"reaction has more than {MAX_REACTION_WORDS} words"
@@ -127,7 +127,7 @@ class Interviewer:
             result = FollowUp.model_validate_json(strip_fences(text))
         except ValidationError as error:
             raise AiError(AiErrorKind.INVALID_OUTPUT, f"follow-up stream: {error.error_count()} problems") from error
-        if result.intent == "answer" and _PRAISE.search(result.reaction):
+        if result.intent == "answer" and PRAISE.search(result.reaction):
             result.reaction = ""  # Not said; the follow-up still stands.
         elif found := problems(result, [r.id for r in spec.rubric]):
             raise AiError(AiErrorKind.INVALID_OUTPUT, "; ".join(found))

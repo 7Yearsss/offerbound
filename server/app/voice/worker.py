@@ -40,6 +40,7 @@ from app.catalog.questions import GradingSpec
 from app.mock.interviewer import Interviewer
 from app.mock.lines import FALLBACK, Lines, interview_lines
 from app.settings import Settings
+from app.voice import tasked
 from app.voice.routes import AGENT_NAME, TOPIC
 from app.voice.script import Decision, InterviewScript, Say, Step, Tell
 
@@ -239,11 +240,12 @@ async def interview(ctx: JobContext) -> None:
     # The interviewer's own lines are written while the room connects.
     lines = asyncio.create_task(_lines(gateway, specs))
     await ctx.connect()
-    script = InterviewScript(specs, await lines)
+    mode = metadata.get("mode", config.interview_mode)
+    log.info("Interview mode: %s", mode)
 
     session = AgentSession(
         stt=elevenlabs.STT(),
-        llm=ScriptedModel(),
+        llm=tasked.model(config) if mode == "task" else ScriptedModel(),
         tts=elevenlabs.TTS(voice_id=config.voice_id, model="eleven_flash_v2_5"),
         vad=ctx.proc.userdata["vad"],
         # Dynamic endpointing learns this candidate's pauses within 0.8-3 s; the turn detector keeps a thinking pause
@@ -260,7 +262,12 @@ async def interview(ctx: JobContext) -> None:
             interruption={"enabled": True, "mode": "adaptive", "resume_false_interruption": True},
         ),
     )
-    agent = InterviewerAgent(script, Decider(Interviewer(gateway)), ctx, config, device_id)
+    if mode == "task":
+        agent: Agent = tasked.TaskInterviewer(specs, await lines, ctx, config, device_id)
+    else:
+        agent = InterviewerAgent(
+            InterviewScript(specs, await lines), Decider(Interviewer(gateway)), ctx, config, device_id
+        )
     await session.start(agent=agent, room=ctx.room)
 
 

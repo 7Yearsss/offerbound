@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     livekit_api_key: str = ""
     livekit_api_secret: str = ""
     voice_sessions_per_day: int = 3
+    # "script": the code runs the interview and the model decides each turn. "task": an experiment where the model
+    # runs each question as a LiveKit AgentTask (app/voice/tasked.py). Dispatch metadata can pick one per room.
+    interview_mode: str = "script"
     # ElevenLabs voice for the interviewer; ELEVEN_API_KEY is read by the agent's plugins.
     voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
 

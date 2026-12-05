@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 voice = [
-    "livekit-agents[elevenlabs,silero,turn-detector]>=1.2",
+    "livekit-agents[elevenlabs,openai,silero,turn-detector]>=1.2",
 ]
 
 [dependency-groups]
