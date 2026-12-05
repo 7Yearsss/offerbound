@@ -92,7 +92,7 @@ struct FeedbackView: View {
         HStack(spacing: 8) {
             StatPill(value: "\(feedback.wordCount)", label: "words")
             if let pace = feedback.pace { StatPill(value: "\(pace)", label: "wpm", warn: pace > 190 || pace < 100) }
-            StatPill(value: "\(feedback.fillerCount)", label: "fillers", warn: feedback.fillerCount > 4)
+            StatPill(value: "\(feedback.fillerCount)", label: feedback.fillerCount == 1 ? "filler" : "fillers", warn: feedback.fillerCount > 4)
         }
     }
 

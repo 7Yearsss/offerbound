@@ -89,8 +89,9 @@ struct MockReportView: View {
             }
             HStack(spacing: 8) {
                 if let pace = report.pace { Pill(value: "\(pace)", label: "wpm", warn: pace > 190 || pace < 100) }
-                Pill(value: "\(report.fillers)", label: "fillers", warn: report.fillers > report.turns.count * 3)
-                Pill(value: "\(report.turns.filter { $0.followUp != nil }.count)", label: "follow-ups")
+                Pill(value: "\(report.fillers)", label: report.fillers == 1 ? "filler" : "fillers", warn: report.fillers > report.turns.count * 3)
+                let followUps = report.turns.filter { $0.followUp != nil }.count
+                Pill(value: "\(followUps)", label: followUps == 1 ? "follow-up" : "follow-ups")
             }
         }
         .padding(20)
