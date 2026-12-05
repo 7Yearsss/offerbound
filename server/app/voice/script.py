@@ -11,6 +11,8 @@ FollowUp = Callable[[GradingSpec, str], Awaitable[str | None]]
 
 OPENING = "Hi, thanks for making the time. Let's get started."
 BRIDGES = ("Okay. Next one.", "Got it. Moving on.", "Thanks. Here's the next question.", "Alright.")
+# Said the moment a turn ends while the model decides on a follow-up, so the candidate isn't left in silence.
+ACKNOWLEDGEMENTS = ("Mm-hm, got it.", "Okay, thanks.", "Right, I see.", "Okay.")
 CLOSING = "That's everything I wanted to ask. Thanks — your report is ready."
 
 
@@ -44,8 +46,14 @@ class InterviewScript:
             return [Say(CLOSING), Tell({"type": "done"})]
         return [Say(OPENING), *self._ask(0)]
 
-    async def answered(self, text: str) -> list[Step]:
-        """The candidate finished a turn. Returns what happens next."""
+    def acknowledgement(self, text: str) -> str | None:
+        """A short line to say at once when `answered` will wait on the model; None when it won't."""
+        if self.finished or self.asked_follow_up or not text.strip():
+            return None
+        return ACKNOWLEDGEMENTS[self.index % len(ACKNOWLEDGEMENTS)]
+
+    async def answered(self, text: str, acknowledged: bool = False) -> list[Step]:
+        """The candidate finished a turn. Returns what happens next; after an acknowledgement, without a bridge."""
         if self.finished:
             return []
         text = text.strip()
@@ -61,8 +69,8 @@ class InterviewScript:
         if self.index + 1 >= len(self.specs):
             self.finished = True
             return [*steps, Say(CLOSING), Tell({"type": "done"})]
-        bridge = BRIDGES[self.index % len(BRIDGES)]
-        return [*steps, Say(bridge), *self._ask(self.index + 1)]
+        bridge = [] if acknowledged else [Say(BRIDGES[self.index % len(BRIDGES)])]
+        return [*steps, *bridge, *self._ask(self.index + 1)]
 
     def _ask(self, index: int) -> list[Step]:
         self.index = index

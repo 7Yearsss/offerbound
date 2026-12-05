@@ -44,6 +44,19 @@ async def test_the_script_asks_one_follow_up_then_moves_on():
     assert await script.answered("more") == []
 
 
+async def test_an_acknowledged_turn_skips_the_bridge():
+    async def never_follow_up(s: GradingSpec, answer: str) -> str | None:
+        return None
+
+    script = InterviewScript([spec(1), spec(2)], never_follow_up)
+    script.opening()
+    ack = script.acknowledgement("Because.")
+    assert ack is not None
+    steps = await script.answered("Because.", acknowledged=True)
+    assert [s for s in steps if isinstance(s, Say)] == [Say("Question 2?")]
+    assert script.acknowledgement("  ") is None
+
+
 async def test_an_empty_answer_skips_the_follow_up():
     async def never(s: GradingSpec, answer: str) -> str | None:
         raise AssertionError("not asked")

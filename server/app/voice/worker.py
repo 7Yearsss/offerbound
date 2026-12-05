@@ -13,7 +13,19 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
-from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, ModelSettings, cli, inference, llm
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    FlushSentinel,
+    JobContext,
+    JobProcess,
+    ModelSettings,
+    TurnHandlingOptions,
+    cli,
+    inference,
+    llm,
+)
 from livekit.plugins import elevenlabs, silero
 
 from app import db
@@ -81,7 +93,7 @@ class InterviewerAgent(Agent):
 
     async def llm_node(
         self, chat_ctx: llm.ChatContext, tools: list[llm.Tool], model_settings: ModelSettings
-    ) -> AsyncIterator[str]:
+    ) -> AsyncIterator[str | FlushSentinel]:
         answer = next(
             (
                 item.text_content or ""
@@ -90,7 +102,11 @@ class InterviewerAgent(Agent):
             ),
             "",
         )
-        for text in await self.perform(await self.script.answered(answer)):
+        # The acknowledgement goes to speech now; the model's decision (about a second) is heard after it.
+        if ack := self.script.acknowledgement(answer):
+            yield ack + " "
+            yield FlushSentinel()
+        for text in await self.perform(await self.script.answered(answer, acknowledged=ack is not None)):
             yield text + " "
 
     async def perform(self, steps: list[Step]) -> list[str]:
@@ -130,9 +146,12 @@ async def interview(ctx: JobContext) -> None:
         llm=ScriptedModel(),
         tts=elevenlabs.TTS(voice_id=config.voice_id, model="eleven_flash_v2_5"),
         vad=ctx.proc.userdata["vad"],
-        turn_detection=inference.TurnDetector(),
-        min_endpointing_delay=0.8,
-        max_endpointing_delay=4.0,
+        # Dynamic endpointing learns this candidate's pauses within 0.5-3 s; the turn detector keeps a thinking pause
+        # mid-answer from ending the turn. No preemptive generation: llm_node advances the script.
+        turn_handling=TurnHandlingOptions(
+            turn_detection=inference.TurnDetector(),
+            endpointing={"mode": "dynamic", "min_delay": 0.5, "max_delay": 3.0},
+        ),
     )
     await session.start(agent=InterviewerAgent(script, ctx), room=ctx.room)
 
