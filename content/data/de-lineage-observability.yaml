@@ -58,6 +58,19 @@ questions:
       job that reads it. Then contact each owner from the catalog, agree on a migration, mark the
       column deprecated with a date, and only drop it once lineage shows nothing reads it any more.
 
+  - id: q3
+    prompt: "Your team owns 400 tables and doesn't know which ones are still used. How do you find out and clean up?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r4, r5]
+    reference_answer: >
+      Build lineage automatically rather than by hand: parse the warehouse query log for which tables
+      are read and by whom, and combine it with the dbt graph and OpenLineage events from pipelines.
+      That gives every table's upstream and downstream users.
+      Tables with no downstream reads in 90 days are candidates. Record an owner for each in the data
+      catalog, tell the downstream teams for anything still read rarely, then deprecate: stop updating,
+      watch for an alert or complaints, and drop after a grace period.
+
 sources:
   - "OpenLineage documentation — https://openlineage.io/docs/"
   - "Barr Moses: What is data observability? — https://www.montecarlodata.com/blog-what-is-data-observability/"

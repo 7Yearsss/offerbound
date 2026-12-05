@@ -60,6 +60,20 @@ questions:
       2: a new row per change, and facts joined on the surrogate key of the version valid at the
       time of each order.
 
+  - id: q3
+    prompt: "How do you build a type 2 history table for customers in a warehouse, step by step?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r4]
+    reference_answer: >
+      Type 2 keeps history: when a tracked attribute changes, we close the old row and insert a new row
+      instead of overwriting. Each version gets its own surrogate key, plus valid_from, valid_to and an
+      is_current flag.
+      Each load compares the incoming customers with current rows. With MERGE, changed customers get
+      their current row closed, valid_to set to the change date, and a new version inserted; new
+      customers are inserted. dbt snapshot does this for you. Facts store the surrogate key of the
+      version valid at the time of the sale.
+
 sources:
   - "Kimball Group: Slowly Changing Dimensions — https://www.kimballgroup.com/2008/08/slowly-changing-dimensions/"
   - "dbt: Snapshots — https://docs.getdbt.com/docs/build/snapshots"

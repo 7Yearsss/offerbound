@@ -61,6 +61,19 @@ questions:
       time travel to compare. Then fix the job and rerun it. That only works if snapshots haven't
       been expired yet, so retention should cover a few days.
 
+  - id: q3
+    prompt: "Users ask you to delete their data for GDPR. Your events live in Parquet files on S3 under an Iceberg table. How do you do it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4, r5]
+    reference_answer: >
+      With plain Parquet you'd rewrite files by hand. Iceberg supports DELETE: the engine finds the files
+      containing those users and commits new files or delete files in one atomic snapshot, so readers
+      never see a half-written state.
+      But the old data still exists in older snapshots for time travel, so it isn't truly gone. Expire
+      snapshots older than the retention window, remove orphan files, and run compaction to merge the
+      delete files. Only then is the data physically deleted.
+
 sources:
   - "Apache Iceberg: Specification — https://iceberg.apache.org/spec/"
   - "Delta Lake documentation — https://docs.delta.io/latest/index.html"

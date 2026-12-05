@@ -61,6 +61,19 @@ questions:
       simpler and cheaper to operate than streaming. If a decision truly needs seconds of latency,
       like stopping fraud, then streaming is worth the complexity.
 
+  - id: q3
+    prompt: "In a streaming job counting clicks per minute, events from phones arrive up to ten minutes late. How do you handle that?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r5]
+    reference_answer: >
+      Phones go offline, so events arrive late and out of order. Count by event time, the time the
+      click happened, not the time it arrived, otherwise a late click lands in the wrong minute.
+      A watermark tells the job how long to wait: with a watermark of ten minutes, each window stays
+      open in state until the stream has passed that point, then it's emitted. Events later than that
+      either go to a side output for a correction batch or update an already emitted result. Longer
+      watermarks mean fresher accuracy but more state and later results.
+
 sources:
   - "Tyler Akidau, The world beyond batch: Streaming 101 — https://www.oreilly.com/radar/the-world-beyond-batch-streaming-101/"
   - "Martin Kleppmann, Designing Data-Intensive Applications, ch. 10–11 — https://dataintensive.net/"

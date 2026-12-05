@@ -5800,6 +5800,17 @@
       "r1"
      ],
      "referenceAnswer": "I'd ask what decision they'd make faster with real-time data and how fresh it really needs to be. Often fifteen minutes or hourly is enough, and a frequent batch or micro-batch is far simpler and cheaper to operate than streaming. If a decision truly needs seconds of latency, like stopping fraud, then streaming is worth the complexity."
+    },
+    {
+     "id": "q3",
+     "prompt": "In a streaming job counting clicks per minute, events from phones arrive up to ten minutes late. How do you handle that?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "Phones go offline, so events arrive late and out of order. Count by event time, the time the click happened, not the time it arrived, otherwise a late click lands in the wrong minute. A watermark tells the job how long to wait: with a watermark of ten minutes, each window stays open in state until the stream has passed that point, then it's emitted. Events later than that either go to a side output for a correction batch or update an already emitted result. Longer watermarks mean fresher accuracy but more state and later results."
     }
    ]
   },
@@ -5927,6 +5938,18 @@
       "r4"
      ],
      "referenceAnswer": "Probably partition pruning isn't happening. Common causes: the filter isn't on the partition column, or it wraps the column in a function like DATE() or a cast so the engine can't prune. Or the table is partitioned on something queries don't use. I'd check the query plan for partitions scanned, rewrite the filter on the raw partition column, and also check for too many small files."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your table is partitioned by user_id and the lake now holds two million tiny files. What went wrong and how do you fix it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "user_id has very high cardinality, so every partition gets a few kilobytes and too many small files. Listing and opening them dominates query time, and partition pruning helps little because queries usually filter by date anyway. Repartition by date, which matches the filters and gives files of a sensible size, around 128 MB to 1 GB. Compact the existing small files in a rewrite job. If queries also filter by user, sort or cluster by user_id within each date partition, or use z-order, so file statistics still let the engine skip most files."
     }
    ]
   },
@@ -6061,6 +6084,19 @@
       "r4"
      ],
      "referenceAnswer": "Two layers. Upstream, a data contract with the producing team: the schema is versioned and a breaking change like a rename fails a check in their CI before merge. In our pipeline, tests on the staging models, like not null and row count ranges on revenue, so the run fails and blocks publishing instead of showing zero, with an alert to the owner."
+    },
+    {
+     "id": "q3",
+     "prompt": "Yesterday's orders table loaded with half the usual rows and nobody noticed for a week. What would you put in place?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "That's a completeness and freshness problem that no test was watching. Add automated tests on every load: a row count check against the last few weeks, not null and unique on keys, and a freshness check on the latest timestamp, using dbt tests or Great Expectations. Critical checks should block the pipeline, so bad data stops before it reaches the dashboard instead of quietly flowing on. Add anomaly monitoring on volume that alerts the table's owner, and treat a failure like an incident with a short write-up."
     }
    ]
   },
@@ -6185,6 +6221,19 @@
       "r2"
      ],
      "referenceAnswer": "A fact table records events at a declared grain, one row per order line for example, with numeric measures like amount and quantity and keys to dimensions. It's long and narrow. A dimension table describes the context of those events, like customer, product or date, with attributes you filter and group by. It's shorter and wider."
+    },
+    {
+     "id": "q3",
+     "prompt": "Analysts complain that 'monthly active customers' gives different numbers in three dashboards. How would you fix it in the model?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Each dashboard computes it from different tables, at different grain, with its own definition of a customer. Fix it in the model: one conformed customer dimension with a surrogate key, shared by every fact table, so \"customer\" means the same thing everywhere. Then define the metric once, on a fact table whose grain is clear, like one row per customer per day of activity, with active defined as an attribute or a measure. Analysts and every BI dashboard query that, ideally through a semantic layer, instead of rewriting the logic in each report."
     }
    ]
   },
@@ -6318,6 +6367,18 @@
       "r4"
      ],
      "referenceAnswer": "With a modern cloud warehouse I prefer ELT: load the raw data first, then transform it inside the warehouse. The raw layer is kept, so we can rebuild when logic changes, and the warehouse scales the compute. ETL still makes sense when data must be cleaned or masked before it can be loaded at all, like removing personal data."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your nightly pipeline takes six hours and sometimes misses the 8 a.m. deadline. How would you speed it up and make it reliable?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "First look at the DAG in the orchestrator, Airflow or Dagster, for the critical path: tasks often run in sequence when their dependencies allow them to run in parallel. The biggest win is usually incremental loads: process only new and changed rows instead of rebuilding whole tables, which dbt supports with incremental models. Add an SLA on the final tables with an alert well before 8, timeouts on each task, and retries for flaky sources, so a failure at 2 a.m. pages someone instead of being found at 9."
     }
    ]
   },
@@ -6448,6 +6509,20 @@
       "r1"
      ],
      "referenceAnswer": "The job isn't idempotent: it appends rows, so the first partial run's rows stayed and the retry appended them again. I'd delete the duplicates for that day, then change the job to overwrite the date partition, or delete and insert in one transaction, or merge on a unique key, so the same run can happen any number of times with the same result."
+    },
+    {
+     "id": "q3",
+     "prompt": "You need to recompute two years of a daily table after fixing a bug. How do you run the backfill?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "The job must be idempotent first: each run overwrites its own date partition, so a rerun gives the same result instead of appending duplicates. It must use the logical date it's given, not now(), so running it today for a date in 2024 produces 2024's numbers. Then backfill in parallel batches of days, limited so we don't overload the warehouse, starting from the raw data, which stays immutable. Validate each day afterwards: row counts and key totals compared with the old version, and a check that only the expected days changed."
     }
    ]
   },
@@ -6575,6 +6650,18 @@
       "r2"
      ],
      "referenceAnswer": "That's at-least-once delivery working as designed: the consumer wrote the events but crashed before committing the offset, so after the restart it read them again. The fix isn't to commit earlier, which would lose data; it's to make the write idempotent, for example an upsert keyed by event ID, or dedup in the same transaction as the write."
+    },
+    {
+     "id": "q3",
+     "prompt": "A consumer group is falling hours behind on a busy topic. What do you look at and how do you catch up?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "Check consumer lag per partition. If one partition is far behind, a hot message key is sending most traffic to it; if all are behind, the consumers are simply too slow. A consumer group can use at most one consumer per partition, so if consumers already equal partitions, adding more doesn't help: add partitions, keeping in mind that changes key ordering, or make processing faster with batching and async writes. Commit offsets after processing. Retention must be longer than the lag, or unread messages are deleted before you catch up."
     }
    ]
   },
@@ -6701,6 +6788,18 @@
       "r5"
      ],
      "referenceAnswer": "First impact analysis: use column-level lineage to find every downstream model, dashboard and job that reads it. Then contact each owner from the catalog, agree on a migration, mark the column deprecated with a date, and only drop it once lineage shows nothing reads it any more."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your team owns 400 tables and doesn't know which ones are still used. How do you find out and clean up?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Build lineage automatically rather than by hand: parse the warehouse query log for which tables are read and by whom, and combine it with the dbt graph and OpenLineage events from pipelines. That gives every table's upstream and downstream users. Tables with no downstream reads in 90 days are candidates. Record an owner for each in the data catalog, tell the downstream teams for anything still read rarely, then deprecate: stop updating, watch for an alert or complaints, and drop after a grace period."
     }
    ]
   },
@@ -6829,6 +6928,19 @@
       "r3"
      ],
      "referenceAnswer": "The customer dimension uses Type 1, overwrite, so the address change rewrote history and all their past orders now show the new region. If reports need history, the region should be Type 2: a new row per change, and facts joined on the surrogate key of the version valid at the time of each order."
+    },
+    {
+     "id": "q3",
+     "prompt": "How do you build a type 2 history table for customers in a warehouse, step by step?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r1",
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Type 2 keeps history: when a tracked attribute changes, we close the old row and insert a new row instead of overwriting. Each version gets its own surrogate key, plus valid_from, valid_to and an is_current flag. Each load compares the incoming customers with current rows. With MERGE, changed customers get their current row closed, valid_to set to the change date, and a new version inserted; new customers are inserted. dbt snapshot does this for you. Facts store the surrogate key of the version valid at the time of the sale."
     }
    ]
   },
@@ -6954,6 +7066,18 @@
       "r3"
      ],
      "referenceAnswer": "A shuffle redistributes data so rows with the same key end up in the same partition, needed for wide transformations like groupBy, join and distinct. Narrow ones like filter don't need it. It's expensive because data is serialized, written to disk and sent across the network between executors. To avoid it, filter early, and use a broadcast join when one table is small."
+    },
+    {
+     "id": "q3",
+     "prompt": "A Spark join between a 2 TB events table and a 50 MB countries table is slow. How would you speed it up?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r5"
+     ],
+     "referenceAnswer": "By default a join can shuffle both sides over the network so matching keys meet, which for 2 TB is the expensive wide part. The countries table is a small table, so broadcast it: every executor gets a copy and the join happens locally, without shuffling the big side. Spark does it automatically below the broadcast threshold, or with a broadcast hint. Then confirm in the Spark UI that the stage has no shuffle and task durations are even."
     }
    ]
   },
@@ -7083,6 +7207,18 @@
       "r2"
      ],
      "referenceAnswer": "First aggregate revenue per day with GROUP BY date. Then on that result use LAG(revenue) OVER (ORDER BY day) to get the previous day's revenue on each row, and compute revenue minus the lagged value, or the ratio for a percentage. If there are several stores, add PARTITION BY store so each store compares with its own previous day."
+    },
+    {
+     "id": "q3",
+     "prompt": "How would you compute a 7-day moving average of daily signups in SQL?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "First aggregate signups per day with GROUP BY. Then apply a window function over that result, which keeps every row instead of collapsing them: AVG of signups OVER, ORDER BY day, with a frame of ROWS BETWEEN 6 PRECEDING AND CURRENT ROW. Add PARTITION BY if you want it per country. Days with no signups must exist as rows with zero, from a date spine, otherwise the frame of seven rows covers more than seven days."
     }
    ]
   },
@@ -7215,6 +7351,18 @@
       "r1"
      ],
      "referenceAnswer": "With Iceberg or Delta, every write creates a new snapshot in the metadata, so I'd find the snapshot before the bad job and roll back to it, or query the table as of that snapshot with time travel to compare. Then fix the job and rerun it. That only works if snapshots haven't been expired yet, so retention should cover a few days."
+    },
+    {
+     "id": "q3",
+     "prompt": "Users ask you to delete their data for GDPR. Your events live in Parquet files on S3 under an Iceberg table. How do you do it?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "With plain Parquet you'd rewrite files by hand. Iceberg supports DELETE: the engine finds the files containing those users and commits new files or delete files in one atomic snapshot, so readers never see a half-written state. But the old data still exists in older snapshots for time travel, so it isn't truly gone. Expire snapshots older than the retention window, remove orphan files, and run compaction to merge the delete files. Only then is the data physically deleted."
     }
    ]
   },
@@ -7345,6 +7493,19 @@
       "r5"
      ],
      "referenceAnswer": "Move rarely queried raw events to the lake as Parquet in object storage, which is much cheaper, managed as Iceberg tables so they stay queryable with ACID and schema evolution. Keep curated, frequently used marts in the warehouse. Many warehouses can query Iceberg tables directly, so analysts still reach old data when needed, and cost drops for the bulk."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your data science team wants to train models on the same data analysts query in the warehouse. What architecture would you suggest?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "Pulling terabytes out of the warehouse for ML is slow and costly. A lakehouse fits: keep the data once in object storage like S3 as Parquet, in an open table format such as Iceberg or Delta, which adds ACID and schema control. Because storage and compute are separate, analysts use a SQL engine for BI while data scientists read the same tables from Spark or Python for machine learning, each scaling independently. It also reduces lock-in, since several engines read the same format."
     }
    ]
   },

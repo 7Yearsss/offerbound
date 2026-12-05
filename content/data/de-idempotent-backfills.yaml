@@ -61,6 +61,19 @@ questions:
       overwrite the date partition, or delete and insert in one transaction, or merge on a unique
       key, so the same run can happen any number of times with the same result.
 
+  - id: q3
+    prompt: "You need to recompute two years of a daily table after fixing a bug. How do you run the backfill?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r1, r2, r3, r4, r5]
+    reference_answer: >
+      The job must be idempotent first: each run overwrites its own date partition, so a rerun gives the
+      same result instead of appending duplicates. It must use the logical date it's given, not now(),
+      so running it today for a date in 2024 produces 2024's numbers.
+      Then backfill in parallel batches of days, limited so we don't overload the warehouse, starting
+      from the raw data, which stays immutable. Validate each day afterwards: row counts and key totals
+      compared with the old version, and a check that only the expected days changed.
+
 sources:
   - "Maxime Beauchemin: Functional Data Engineering — https://maximebeauchemin.medium.com/functional-data-engineering-a-modern-paradigm-for-batch-data-processing-2327ec32c42a"
   - "Apache Airflow: Best practices — https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"

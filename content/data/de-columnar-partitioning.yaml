@@ -62,6 +62,20 @@ questions:
       partitions scanned, rewrite the filter on the raw partition column, and also check for too
       many small files.
 
+  - id: q3
+    prompt: "Your table is partitioned by user_id and the lake now holds two million tiny files. What went wrong and how do you fix it?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r3, r4, r5]
+    reference_answer: >
+      user_id has very high cardinality, so every partition gets a few kilobytes and too many small
+      files. Listing and opening them dominates query time, and partition pruning helps little because
+      queries usually filter by date anyway.
+      Repartition by date, which matches the filters and gives files of a sensible size, around 128 MB
+      to 1 GB. Compact the existing small files in a rewrite job. If queries also filter by user, sort
+      or cluster by user_id within each date partition, or use z-order, so file statistics still let
+      the engine skip most files.
+
 sources:
   - "Apache Parquet documentation — https://parquet.apache.org/docs/"
   - "BigQuery: Introduction to partitioned tables — https://cloud.google.com/bigquery/docs/partitioned-tables"

@@ -61,6 +61,19 @@ questions:
       on the staging models, like not null and row count ranges on revenue, so the run fails and
       blocks publishing instead of showing zero, with an alert to the owner.
 
+  - id: q3
+    prompt: "Yesterday's orders table loaded with half the usual rows and nobody noticed for a week. What would you put in place?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      That's a completeness and freshness problem that no test was watching. Add automated tests on
+      every load: a row count check against the last few weeks, not null and unique on keys, and a
+      freshness check on the latest timestamp, using dbt tests or Great Expectations.
+      Critical checks should block the pipeline, so bad data stops before it reaches the dashboard
+      instead of quietly flowing on. Add anomaly monitoring on volume that alerts the table's owner, and
+      treat a failure like an incident with a short write-up.
+
 sources:
   - "dbt: Data tests — https://docs.getdbt.com/docs/build/data-tests"
   - "Great Expectations documentation — https://docs.greatexpectations.io/docs/"

@@ -61,6 +61,19 @@ questions:
       earlier, which would lose data; it's to make the write idempotent, for example an upsert keyed
       by event ID, or dedup in the same transaction as the write.
 
+  - id: q3
+    prompt: "A consumer group is falling hours behind on a busy topic. What do you look at and how do you catch up?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r5]
+    reference_answer: >
+      Check consumer lag per partition. If one partition is far behind, a hot message key is sending
+      most traffic to it; if all are behind, the consumers are simply too slow.
+      A consumer group can use at most one consumer per partition, so if consumers already equal
+      partitions, adding more doesn't help: add partitions, keeping in mind that changes key ordering,
+      or make processing faster with batching and async writes. Commit offsets after processing.
+      Retention must be longer than the lag, or unread messages are deleted before you catch up.
+
 sources:
   - "Apache Kafka documentation: Design — https://kafka.apache.org/documentation/#design"
   - "Confluent: Exactly-once semantics are possible — https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/"

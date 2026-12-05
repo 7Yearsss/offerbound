@@ -61,6 +61,19 @@ questions:
       scales the compute. ETL still makes sense when data must be cleaned or masked before it can
       be loaded at all, like removing personal data.
 
+  - id: q3
+    prompt: "Your nightly pipeline takes six hours and sometimes misses the 8 a.m. deadline. How would you speed it up and make it reliable?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r5]
+    reference_answer: >
+      First look at the DAG in the orchestrator, Airflow or Dagster, for the critical path: tasks often
+      run in sequence when their dependencies allow them to run in parallel.
+      The biggest win is usually incremental loads: process only new and changed rows instead of
+      rebuilding whole tables, which dbt supports with incremental models. Add an SLA on the final tables
+      with an alert well before 8, timeouts on each task, and retries for flaky sources, so a failure at
+      2 a.m. pages someone instead of being found at 9.
+
 sources:
   - "dbt: What is ELT? — https://www.getdbt.com/analytics-engineering/elt/"
   - "Apache Airflow: Core concepts — https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/index.html"

@@ -61,6 +61,19 @@ questions:
       dimension table describes the context of those events, like customer, product or date, with
       attributes you filter and group by. It's shorter and wider.
 
+  - id: q3
+    prompt: "Analysts complain that 'monthly active customers' gives different numbers in three dashboards. How would you fix it in the model?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4, r5]
+    reference_answer: >
+      Each dashboard computes it from different tables, at different grain, with its own definition of
+      a customer. Fix it in the model: one conformed customer dimension with a surrogate key, shared by
+      every fact table, so "customer" means the same thing everywhere.
+      Then define the metric once, on a fact table whose grain is clear, like one row per customer per
+      day of activity, with active defined as an attribute or a measure. Analysts and every BI dashboard
+      query that, ideally through a semantic layer, instead of rewriting the logic in each report.
+
 sources:
   - "Kimball & Ross, The Data Warehouse Toolkit (3rd ed.) — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/"
   - "Kimball Group: Dimensional modeling techniques — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/"

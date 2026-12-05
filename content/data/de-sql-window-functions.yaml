@@ -61,6 +61,18 @@ questions:
       the lagged value, or the ratio for a percentage. If there are several stores, add PARTITION
       BY store so each store compares with its own previous day.
 
+  - id: q3
+    prompt: "How would you compute a 7-day moving average of daily signups in SQL?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r2, r4]
+    reference_answer: >
+      First aggregate signups per day with GROUP BY. Then apply a window function over that result, which
+      keeps every row instead of collapsing them: AVG of signups OVER, ORDER BY day, with a frame of ROWS
+      BETWEEN 6 PRECEDING AND CURRENT ROW.
+      Add PARTITION BY if you want it per country. Days with no signups must exist as rows with zero, from
+      a date spine, otherwise the frame of seven rows covers more than seven days.
+
 sources:
   - "PostgreSQL documentation: Window functions — https://www.postgresql.org/docs/current/tutorial-window.html"
   - "Mode: SQL window functions tutorial — https://mode.com/sql-tutorial/sql-window-functions"

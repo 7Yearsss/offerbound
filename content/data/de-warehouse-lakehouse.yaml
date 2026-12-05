@@ -60,6 +60,19 @@ questions:
       Keep curated, frequently used marts in the warehouse. Many warehouses can query Iceberg
       tables directly, so analysts still reach old data when needed, and cost drops for the bulk.
 
+  - id: q3
+    prompt: "Your data science team wants to train models on the same data analysts query in the warehouse. What architecture would you suggest?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4, r5]
+    reference_answer: >
+      Pulling terabytes out of the warehouse for ML is slow and costly. A lakehouse fits: keep the data
+      once in object storage like S3 as Parquet, in an open table format such as Iceberg or Delta, which
+      adds ACID and schema control.
+      Because storage and compute are separate, analysts use a SQL engine for BI while data scientists
+      read the same tables from Spark or Python for machine learning, each scaling independently. It
+      also reduces lock-in, since several engines read the same format.
+
 sources:
   - "Armbrust et al., Lakehouse: A New Generation of Open Platforms (CIDR 2021) — https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf"
   - "Apache Iceberg documentation — https://iceberg.apache.org/docs/latest/"
