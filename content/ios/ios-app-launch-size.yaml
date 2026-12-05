@@ -61,6 +61,19 @@ questions:
       dynamic frameworks slow the first part, and work in initializers or launch callbacks slows
       the second, so it should be deferred.
 
+  - id: q3
+    prompt: "Your app's download size grew from 60 MB to 200 MB in a year. How do you find and cut what's bloating it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r4, r5]
+    reference_answer: >
+      First measure app size by what's inside: an App Store Connect size report or the app thinning
+      size report from an export, then look at the biggest files. Usually it's an asset problem:
+      uncompressed images, videos, or fonts nobody uses.
+      Remove unused assets, compress images, and move rarely used content to on-demand resources or a
+      download. Many dynamic frameworks also add size and slow launch, so merge them or use static
+      linking. Then add a size check to CI so it can't grow quietly.
+
 sources:
   - "Apple: Reducing your app's launch time — https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time"
   - "WWDC22: Improve app size and runtime performance — https://developer.apple.com/videos/play/wwdc2022/110363/"

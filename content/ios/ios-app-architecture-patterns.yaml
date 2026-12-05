@@ -62,6 +62,19 @@ questions:
       controllers for distinct sections. Each step ships on its own, so the massive view controller
       shrinks while the logic gains tests.
 
+  - id: q3
+    prompt: "A SwiftUI screen's view model has grown to 1,500 lines. How do you split it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      It's the old massive view controller problem again, moved into a view model. I'd separate by
+      responsibility: business rules go into plain services or use cases, injected through a protocol,
+      so they are testable without the UI.
+      Child views get their own small view models or just plain values. Navigation moves out into a
+      router or coordinator, so the view model doesn't decide which screen comes next. I'd add unit
+      tests around the current behavior first, then move pieces one at a time.
+
 sources:
   - "Apple: Model-View-Controller — https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html"
   - "Point-Free: The Composable Architecture — https://github.com/pointfreeco/swift-composable-architecture"

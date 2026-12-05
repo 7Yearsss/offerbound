@@ -61,6 +61,18 @@ questions:
       cheap 304 when nothing changed. I'd also cancel the refresh if the user leaves, and show a
       small inline indicator rather than a full-screen spinner.
 
+  - id: q3
+    prompt: "The same profile request is sent five times when a screen appears. How do you stop duplicate requests?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Several views ask for the same data at once and each starts a request. Dedup in-flight requests
+      in the client: keep a dictionary from URL to the running task, so a second caller awaits the same
+      task instead of starting another, and remove it when it finishes.
+      Add a cache on top: a short in-memory cache, or URLCache honoring Cache-Control and ETag, so a
+      request a second later is served locally. And cancel requests when the screen goes away.
+
 sources:
   - "Apple: URLSession — https://developer.apple.com/documentation/foundation/urlsession"
   - "Apple: Accessing cached data — https://developer.apple.com/documentation/foundation/url_loading_system/accessing_cached_data"

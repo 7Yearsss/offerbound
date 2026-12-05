@@ -60,6 +60,19 @@ questions:
       clock or a fixed date into the code, so the test controls time and is deterministic, and set
       the calendar and time zone explicitly.
 
+  - id: q3
+    prompt: "How would you unit test a view model that calls the network and shows the date of the last sync?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r1, r3, r4]
+    reference_answer: >
+      Inject both dependencies through the initializer instead of creating them inside. The network
+      client is a protocol, so the test passes a fake that returns fixed data or an error, with no real
+      requests.
+      The date comes from an injected clock, a closure returning now, so the test sets a fixed date and
+      the expected text is deterministic. Then the test calls load, awaits it, and checks the view
+      model's state, for both the success and the failure case.
+
 sources:
   - "Apple: Swift Testing — https://developer.apple.com/documentation/testing"
   - "Point-Free: swift-dependencies — https://github.com/pointfreeco/swift-dependencies"

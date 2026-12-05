@@ -60,6 +60,19 @@ questions:
       draw, so it freezes. I'd confirm with Instruments, then move the decoding and processing to
       the background and only assign the finished result on the main actor.
 
+  - id: q3
+    prompt: "Decoding a 5 MB JSON response makes scrolling stutter. How do you move the work off the main thread in Swift 6?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Decoding on the main thread blocks it, so frames are dropped while it runs. The view model is
+      MainActor, so any synchronous work in it runs on the main thread.
+      Move the decoding into a nonisolated async function or a separate actor, so it runs in the
+      background on the cooperative pool, and return a Sendable model. Then the view model awaits it and
+      assigns the result back on the main actor. Task.detached also works but loses priority and
+      cancellation, so I'd prefer a nonisolated function.
+
 sources:
   - "Apple: Main Thread Checker — https://developer.apple.com/documentation/xcode/diagnosing-memory-thread-and-crash-issues-early"
   - "Apple: MainActor — https://developer.apple.com/documentation/swift/mainactor"

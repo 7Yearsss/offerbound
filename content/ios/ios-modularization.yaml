@@ -62,6 +62,19 @@ questions:
       and what depends on it. Keeping dependencies one-directional matters, or a change in a core
       module still rebuilds everything.
 
+  - id: q3
+    prompt: "Two feature modules need to open each other's screens. How do you do that without a circular dependency?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r4]
+    reference_answer: >
+      If each feature module imports the other, the dependency graph has a cycle and Swift packages
+      won't build. Dependencies must point one way, so features don't import each other.
+      Put a small interface module between them with public protocols or route values, like an enum
+      of destinations. Each feature depends on it, and the app target, which depends on everything,
+      wires the real screens in. The implementations stay internal, so the boundary is enforced by
+      access control.
+
 sources:
   - "Apple: Organizing your code with local packages — https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages"
   - "Point-Free: Modularization — https://www.pointfree.co/collections/modularization"

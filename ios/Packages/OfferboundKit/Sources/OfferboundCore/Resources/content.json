@@ -10633,6 +10633,17 @@
       "r5"
      ],
      "referenceAnswer": "That's likely a data race: many tasks read and write the cache dictionary at the same time. I'd make the cache an actor so access is isolated and serialized. Because of reentrancy, two requests for the same URL could both miss and download across the await, so I'd store the in-flight Task in the actor and have later callers await that task instead of starting another download."
+    },
+    {
+     "id": "q3",
+     "prompt": "Inside an actor method you check a cache, await a download, then store the result. Two calls download the same image. Why?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r5"
+     ],
+     "referenceAnswer": "An actor runs one call at a time, but only between suspension points. Actors are reentrant: while the first call is suspended at the await, the actor is free to run the second call, which also sees an empty cache and starts its own download. State checked before an await may be stale after the await. The fix is to store the in-flight Task in a dictionary before awaiting, so the second call finds it and awaits the same task. And after the await, re-check the state instead of assuming nothing changed while isolated work paused."
     }
    ]
   },
@@ -10763,6 +10774,18 @@
       "r1"
      ],
      "referenceAnswer": "I'd go incrementally, not rewrite. First I'd add tests around current behavior where possible. Then I separate responsibilities step by step: networking and persistence into injected services behind protocols, presentation logic and state into a view model, and child views or controllers for distinct sections. Each step ships on its own, so the massive view controller shrinks while the logic gains tests."
+    },
+    {
+     "id": "q3",
+     "prompt": "A SwiftUI screen's view model has grown to 1,500 lines. How do you split it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "It's the old massive view controller problem again, moved into a view model. I'd separate by responsibility: business rules go into plain services or use cases, injected through a protocol, so they are testable without the UI. Child views get their own small view models or just plain values. Navigation moves out into a router or coordinator, so the view model doesn't decide which screen comes next. I'd add unit tests around the current behavior first, then move pieces one at a time."
     }
    ]
   },
@@ -10895,6 +10918,17 @@
       "r3"
      ],
      "referenceAnswer": "On a cold launch the system creates the process, then dyld loads the app and its dynamic frameworks and runs static initializers, the pre-main phase. Then the app's main runs: the app and scene are set up, the first view is built and the first frame is rendered. Many dynamic frameworks slow the first part, and work in initializers or launch callbacks slows the second, so it should be deferred."
+    },
+    {
+     "id": "q3",
+     "prompt": "Your app's download size grew from 60 MB to 200 MB in a year. How do you find and cut what's bloating it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r4",
+      "r5"
+     ],
+     "referenceAnswer": "First measure app size by what's inside: an App Store Connect size report or the app thinning size report from an export, then look at the biggest files. Usually it's an asset problem: uncompressed images, videos, or fonts nobody uses. Remove unused assets, compress images, and move rarely used content to on-demand resources or a download. Many dynamic frameworks also add size and slow launch, so merge them or use static linking. Then add a size check to CI so it can't grow quietly."
     }
    ]
   },
@@ -11022,6 +11056,17 @@
       "r3"
      ],
      "referenceAnswer": "They're probably awaited one after another, so total time is the sum. Since they're independent I'd start them in parallel with async let, or a task group if the number varies, and await all results together, so time is roughly the slowest call. Because it's structured, if one throws or the screen's task is cancelled, the other child tasks are cancelled too."
+    },
+    {
+     "id": "q3",
+     "prompt": "A search screen fires a request on every keystroke, and old results sometimes replace newer ones. How do you fix it with Swift concurrency?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Each keystroke starts an unstructured task, and they finish in any order. Keep the current task and cancel it when the text changes, then start a new one. Inside, sleep briefly as a debounce and check Task.isCancelled before showing results, so a cancelled search never overwrites newer ones. In SwiftUI the simplest version is the task modifier with id set to the query: when the query changes, SwiftUI cancels the old task and starts a new one. Avoid Task.detached here, because it isn't cancelled with the view."
     }
    ]
   },
@@ -11150,6 +11195,18 @@
       "r1"
      ],
      "referenceAnswer": "The code probably reads the current date directly, so the result depends on when the test runs and in which time zone, and around midnight the day changes. The fix is to inject a clock or a fixed date into the code, so the test controls time and is deterministic, and set the calendar and time zone explicitly."
+    },
+    {
+     "id": "q3",
+     "prompt": "How would you unit test a view model that calls the network and shows the date of the last sync?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r1",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Inject both dependencies through the initializer instead of creating them inside. The network client is a protocol, so the test passes a fake that returns fixed data or an error, with no real requests. The date comes from an injected clock, a closure returning now, so the test sets a fixed date and the expected text is deterministic. Then the test calls load, awaits it, and checks the view model's state, for both the success and the failure case."
     }
    ]
   },
@@ -11278,6 +11335,18 @@
       "r5"
      ],
      "referenceAnswer": "Something heavy runs on the main thread and blocks it, probably decoding a large JSON response or building view data synchronously. While it runs, the app can't handle touches or draw, so it freezes. I'd confirm with Instruments, then move the decoding and processing to the background and only assign the finished result on the main actor."
+    },
+    {
+     "id": "q3",
+     "prompt": "Decoding a 5 MB JSON response makes scrolling stutter. How do you move the work off the main thread in Swift 6?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Decoding on the main thread blocks it, so frames are dropped while it runs. The view model is MainActor, so any synchronous work in it runs on the main thread. Move the decoding into a nonisolated async function or a separate actor, so it runs in the background on the cooperative pool, and return a Sendable model. Then the view model awaits it and assigns the result back on the main actor. Task.detached also works but loses priority and cancellation, so I'd prefer a nonisolated function."
     }
    ]
   },
@@ -11406,6 +11475,18 @@
       "r3"
      ],
      "referenceAnswer": "Something still holds a strong reference, likely a retain cycle. I'd open the memory graph debugger after popping and see what points to the view controller. Usual suspects: a closure stored on self or on a long-lived object that captures self strongly, a timer or notification observer, or a strong delegate. Fixes: capture [weak self] in the closure, make the delegate weak, invalidate timers, and confirm deinit now runs."
+    },
+    {
+     "id": "q3",
+     "prompt": "Should you always write [weak self] in closures? When is it needed and when isn't it?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r2",
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Not always. A retain cycle needs two objects holding each other: self stores a closure, and the closure captures self strongly, so neither is freed and it leaks. Use weak self when self keeps the closure, like a stored callback, a timer, or a long-lived subscription. A closure that runs once and isn't stored by self, like an animation block or a network completion, only extends the lifetime briefly. Unowned is for when the closure can't outlive self, and crashes if it does."
     }
    ]
   },
@@ -11539,6 +11620,17 @@
       "r2"
      ],
      "referenceAnswer": "First measure with the build timeline to see which targets and files dominate. Usually it's one big target, so every change recompiles a lot. Splitting into Swift packages by feature and shared layers gives incremental builds: changing one feature rebuilds only that module and what depends on it. Keeping dependencies one-directional matters, or a change in a core module still rebuilds everything."
+    },
+    {
+     "id": "q3",
+     "prompt": "Two feature modules need to open each other's screens. How do you do that without a circular dependency?",
+     "difficulty": 3,
+     "timeSec": 150,
+     "rubric": [
+      "r2",
+      "r4"
+     ],
+     "referenceAnswer": "If each feature module imports the other, the dependency graph has a cycle and Swift packages won't build. Dependencies must point one way, so features don't import each other. Put a small interface module between them with public protocols or route values, like an enum of destinations. Each feature depends on it, and the app target, which depends on everything, wires the real screens in. The implementations stay internal, so the boundary is enforced by access control."
     }
    ]
   },
@@ -11669,6 +11761,17 @@
       "r4"
      ],
      "referenceAnswer": "Cache the last response, on disk or through URLCache, and show it immediately, then refresh in the background and update the list, stale-while-revalidate. With an ETag the refresh is a cheap 304 when nothing changed. I'd also cancel the refresh if the user leaves, and show a small inline indicator rather than a full-screen spinner."
+    },
+    {
+     "id": "q3",
+     "prompt": "The same profile request is sent five times when a screen appears. How do you stop duplicate requests?",
+     "difficulty": 2,
+     "timeSec": 120,
+     "rubric": [
+      "r3",
+      "r4"
+     ],
+     "referenceAnswer": "Several views ask for the same data at once and each starts a request. Dedup in-flight requests in the client: keep a dictionary from URL to the running task, so a second caller awaits the same task instead of starting another, and remove it when it finishes. Add a cache on top: a short in-memory cache, or URLCache honoring Cache-Control and ETag, so a request a second later is served locally. And cancel requests when the screen goes away."
     }
    ]
   },

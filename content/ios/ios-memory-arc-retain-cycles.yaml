@@ -63,6 +63,19 @@ questions:
       observer, or a strong delegate. Fixes: capture [weak self] in the closure, make the delegate
       weak, invalidate timers, and confirm deinit now runs.
 
+  - id: q3
+    prompt: "Should you always write [weak self] in closures? When is it needed and when isn't it?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r2, r3, r4]
+    reference_answer: >
+      Not always. A retain cycle needs two objects holding each other: self stores a closure, and the
+      closure captures self strongly, so neither is freed and it leaks.
+      Use weak self when self keeps the closure, like a stored callback, a timer, or a long-lived
+      subscription. A closure that runs once and isn't stored by self, like an animation block or a
+      network completion, only extends the lifetime briefly. Unowned is for when the closure can't
+      outlive self, and crashes if it does.
+
 sources:
   - "The Swift Programming Language: Automatic Reference Counting — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/"
   - "Apple: Gathering information about memory use — https://developer.apple.com/documentation/xcode/gathering-information-about-memory-use"

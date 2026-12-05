@@ -62,6 +62,19 @@ questions:
       in-flight Task in the actor and have later callers await that task instead of starting
       another download.
 
+  - id: q3
+    prompt: "Inside an actor method you check a cache, await a download, then store the result. Two calls download the same image. Why?"
+    difficulty: 3
+    time_sec: 150
+    rubric: [r2, r5]
+    reference_answer: >
+      An actor runs one call at a time, but only between suspension points. Actors are reentrant: while
+      the first call is suspended at the await, the actor is free to run the second call, which also
+      sees an empty cache and starts its own download.
+      State checked before an await may be stale after the await. The fix is to store the in-flight
+      Task in a dictionary before awaiting, so the second call finds it and awaits the same task. And
+      after the await, re-check the state instead of assuming nothing changed while isolated work paused.
+
 sources:
   - "The Swift Programming Language: Concurrency (Actors, Sendable types) — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/"
   - "WWDC21: Protect mutable state with Swift actors — https://developer.apple.com/videos/play/wwdc2021/10133/"

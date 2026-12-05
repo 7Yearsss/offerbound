@@ -62,6 +62,19 @@ questions:
       and await all results together, so time is roughly the slowest call. Because it's structured,
       if one throws or the screen's task is cancelled, the other child tasks are cancelled too.
 
+  - id: q3
+    prompt: "A search screen fires a request on every keystroke, and old results sometimes replace newer ones. How do you fix it with Swift concurrency?"
+    difficulty: 2
+    time_sec: 120
+    rubric: [r3, r4]
+    reference_answer: >
+      Each keystroke starts an unstructured task, and they finish in any order. Keep the current task
+      and cancel it when the text changes, then start a new one. Inside, sleep briefly as a debounce and
+      check Task.isCancelled before showing results, so a cancelled search never overwrites newer ones.
+      In SwiftUI the simplest version is the task modifier with id set to the query: when the query
+      changes, SwiftUI cancels the old task and starts a new one. Avoid Task.detached here, because it
+      isn't cancelled with the view.
+
 sources:
   - "The Swift Programming Language: Concurrency — https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/"
   - "WWDC21: Explore structured concurrency in Swift — https://developer.apple.com/videos/play/wwdc2021/10134/"
