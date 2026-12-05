@@ -10,8 +10,10 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator
+from typing import Any
 
-from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, StopResponse, cli, inference, llm
+from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, ModelSettings, cli, inference, llm
 from livekit.plugins import elevenlabs, silero
 
 from app import db
@@ -59,20 +61,41 @@ def follow_ups(chat: ChatModel, config: Settings, device_id: uuid.UUID | None):
     return ask
 
 
+class ScriptedModel(llm.LLM):
+    """Fills the session's model slot so every user turn, spoken or typed, goes through `llm_node`, which answers
+    from the script. Nothing calls `chat`."""
+
+    def chat(self, **_: Any) -> llm.LLMStream:  # pyright: ignore[reportIncompatibleMethodOverride]
+        raise NotImplementedError("the interviewer's lines come from InterviewScript")
+
+
 class InterviewerAgent(Agent):
     def __init__(self, script: InterviewScript, ctx: JobContext) -> None:
-        super().__init__(instructions="You are a calm, experienced interviewer.")
+        super().__init__(instructions="You are a calm, experienced interviewer.", allow_interruptions=False)
         self.script = script
         self.ctx = ctx
 
     async def on_enter(self) -> None:
-        await self.play(self.script.opening())
+        for text in await self.perform(self.script.opening()):
+            self.session.say(text, allow_interruptions=False)
 
-    async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage) -> None:
-        await self.play(await self.script.answered(new_message.text_content or ""))
-        raise StopResponse()  # The script speaks; there is no free-form reply.
+    async def llm_node(
+        self, chat_ctx: llm.ChatContext, tools: list[llm.Tool], model_settings: ModelSettings
+    ) -> AsyncIterator[str]:
+        answer = next(
+            (
+                item.text_content or ""
+                for item in reversed(chat_ctx.items)
+                if item.type == "message" and item.role == "user"
+            ),
+            "",
+        )
+        for text in await self.perform(await self.script.answered(answer)):
+            yield text + " "
 
-    async def play(self, steps: list[Step]) -> None:
+    async def perform(self, steps: list[Step]) -> list[str]:
+        """Sends the app its events and returns the lines to speak."""
+        lines: list[str] = []
         for step in steps:
             if isinstance(step, Tell):
                 try:
@@ -81,9 +104,10 @@ class InterviewerAgent(Agent):
                 except Exception:  # No app in the room (console, debugger): the spoken interview goes on.
                     log.debug("Could not send %s to the app", step.data, exc_info=True)
             elif isinstance(step, Say):
-                self.session.say(step.text, allow_interruptions=False)
+                lines.append(step.text)
         if self.script.finished:
             asyncio.get_running_loop().call_later(8, self.ctx.shutdown, "interview finished")
+        return lines
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
@@ -103,6 +127,7 @@ async def interview(ctx: JobContext) -> None:
     await ctx.connect()
     session = AgentSession(
         stt=elevenlabs.STT(),
+        llm=ScriptedModel(),
         tts=elevenlabs.TTS(voice_id=config.voice_id, model="eleven_flash_v2_5"),
         vad=ctx.proc.userdata["vad"],
         turn_detection=inference.TurnDetector(),
