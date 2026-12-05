@@ -43,6 +43,8 @@
 
 ## D. AI 服务（server/）
 
+施工顺序和细节以 [12 AI 接入设计](12-ai-integration.md) §10 为准；下面是原始条目。
+
 - [ ] D1 ai 模块：LLM / STT / TTS 端口和适配器，经 new-api 网关
 - [ ] D2 单题评分 Judge：带锚点、证据、3 次采样中位数
 - [ ] D3 实时面试 WebSocket：流式 STT、轮次判断、Speaker 流式 TTS、打断
